@@ -16,7 +16,8 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "e2e:claude": "node eval/claude-hooks.mjs"
   },
   "engines": {
     "node": ">=20"

@@ -8,7 +8,9 @@ import { normalize, checkConfig } from "../src/config.mjs";
 import { resolveLedger, configHome, readSettings, CONFIG, expand } from "../src/resolve.mjs";
 import { init, dayZeroText, slugify, STORES, BOARDS } from "../src/init.mjs";
 import { parseBoardFile, addTask, moveTask } from "../src/board.mjs";
-import { install, AGENTS, parseAgents, detectAgents, guide } from "../src/install.mjs";
+import { install, AGENTS, parseAgents, detectAgents, guide, claudeHome } from "../src/install.mjs";
+import { runGuard, installHooks, uninstallHooks, GUARD_TIMEOUT } from "../src/hooks.mjs";
+import { scan } from "../src/guard.mjs";
 
 const HELP = `askflow — from ask to verified
 
@@ -34,6 +36,9 @@ Setup
       --agent <list>            claude, codex, cursor, gemini, generic or all; comma-separated
       --project <dir>           project folder for the agents set up per project (default: current)
       --dry-run                 show what would be written
+      --hooks                   instead: add the security check to Claude Code (~/.claude/settings.json),
+                                showing the change first; --yes applies it without asking
+  askflow uninstall --hooks     remove askflow's hooks and nothing else (--yes: without asking)
   askflow guide [role]          print the workflow, or one role: archivist | pr-reviewer | verifier
 
 Daily use (run from anywhere inside the project)
@@ -53,10 +58,16 @@ Initial load
   askflow import <file.jsonl> [--apply]   validate a batch of events; --apply appends it
   askflow day-zero                        declare day zero: from then on the book only grows
 
+Security check (run by the agent's hook, not by hand)
+  askflow hook guard --agent claude   reads the hook input on stdin, answers in the agent's format
+  askflow guard sample <dir>          how many prompts in a folder would be blocked, by type (one prompt
+                                      per .txt or .md file, or one {"prompt": …} per line of a .jsonl);
+                                      it prints types and places, never the values
+
 Any command accepts --ledger <dir> (or ASKFLOW_LEDGER) to point at a ledger explicitly.
 Exit codes: 0 ok · 1 error · 3 this directory has no ledger.`;
 
-const BOOLEAN = new Set(["yes", "apply", "history", "ignore", "dry-run", "help"]);
+const BOOLEAN = new Set(["yes", "apply", "history", "ignore", "dry-run", "help", "hooks"]);
 const parseArgs = (argv) => {
   const flags = {}, rest = [];
   for (let i = 0; i < argv.length; i++) {
@@ -189,12 +200,92 @@ const runInit = async (flags) => {
   else console.log("To set the workflow up for a coding agent (Claude Code, Codex, Cursor, Gemini CLI…): askflow install");
 };
 
+// The ledger only grows, so a secret written into it could never be taken out: the same check runs first.
+const checkSecrets = (events, config) => {
+  for (const e of events) {
+    const found = scan(JSON.stringify(e), { contacts: config.guard.contacts });
+    const block = found.filter((f) => f.action === "block");
+    if (block.length) fail(`Nothing was written: ${e.item ?? "the event"} (${e.type}) contains ${[...new Set(block.map((f) => f.label))].join(", ")}. Take the value out and log it again.`);
+    const warn = found.filter((f) => f.action === "warn");
+    if (warn.length) console.error(`Note: ${e.item ?? "the event"} (${e.type}) contains ${[...new Set(warn.map((f) => f.label))].join(", ")}; the ledger keeps it for good.`);
+  }
+};
+
+const confirm = async (text) => {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try { return /^y/i.test((await question(rl, `${text} [y/N]: `)).trim()); } finally { rl.close(); }
+};
+
+const runHooks = async (flags, remove) => {
+  const o = { claudeHome: claudeHome(), home: configHome(), today: today() };
+  let plan;
+  try { plan = remove ? uninstallHooks({ ...o, dryRun: true }) : installHooks({ ...o, dryRun: true }); } catch (x) { fail(x.message); }
+  if (remove ? plan.nothing : plan.upToDate) {
+    console.log(remove ? "Nothing to remove: askflow's hooks are not installed." : `Already up to date: the security check is in ${plan.settings}.`);
+    for (const w of plan.warnings ?? []) console.log(`Warning: ${w}`);
+    return;
+  }
+  if (remove) { if (plan.diff) console.log(plan.diff); for (const f of plan.removed) console.log(`would remove ${f}`); }
+  else {
+    if (plan.diff) console.log(`${plan.settings}:\n${plan.diff}`);
+    for (const f of plan.filesChanged) console.log(`would write ${f}`);
+    console.log(`The check runs on every message in every folder; it blocks the message if it fails or takes longer than ${GUARD_TIMEOUT} seconds.`);
+    for (const w of plan.warnings) console.log(`Warning: ${w}`);
+  }
+  if (flags["dry-run"]) return console.log("Dry run: nothing was written.");
+  if (!flags.yes) {
+    if (!process.stdin.isTTY) fail("Nothing was written. Run it again with --yes to apply these changes.");
+    if (!(await confirm("Apply these changes?"))) return console.log("Nothing was written.");
+  }
+  let r;
+  try { r = remove ? uninstallHooks(o) : installHooks(o); } catch (x) { fail(x.message); }
+  if (remove) {
+    for (const c of r.changed) console.log(`removed askflow's hooks from ${c.file}`);
+    for (const b of r.backups) console.log(`kept the previous version as ${b}`);
+    for (const p of r.problems) console.error(p);
+  } else {
+    console.log(`The security check is in ${r.settings}.`);
+    if (r.backup) console.log(`kept the previous version as ${r.backup}`);
+    console.log(`To remove it: askflow uninstall --hooks (or, without askflow: node ${join(o.home, "hooks", "remove-hooks.mjs")})`);
+  }
+};
+
 const { flags, rest } = parseArgs(process.argv.slice(2));
 const [command, arg] = rest;
 
 if (flags.help || !command || command === "help") console.log(HELP);
 else if (command === "init") await runInit(flags);
-else if (command === "install") {
+else if (command === "install" && flags.hooks) await runHooks(flags, false);
+else if (command === "uninstall") {
+  if (!flags.hooks) fail("askflow uninstall --hooks removes askflow's hooks. The skill and agents in ~/.claude are plain files you can delete.");
+  await runHooks(flags, true);
+} else if (command === "hook") {
+  if (arg !== "guard") fail("Usage: askflow hook guard --agent claude (the agent's hook runs it, with its input on stdin).");
+  try { process.stdout.write(runGuard({ raw: readFileSync(0, "utf8"), agent: flags.agent || "claude", home: configHome() })); }
+  catch (x) { console.error(`askflow hook guard: ${x.message}`); process.exit(1); }
+} else if (command === "guard") {
+  if (arg !== "sample" || !rest[2]) fail("Usage: askflow guard sample <dir>");
+  const dir = resolve(expand(rest[2]));
+  if (!existsSync(dir)) fail(`Folder not found: ${dir}`);
+  const terms = readSettings(configHome()).guard?.terms ?? [];
+  const prompts = [];
+  for (const f of readdirSync(dir).sort()) {
+    const text = readFileSync(join(dir, f), "utf8");
+    if (/\.(txt|md)$/.test(f)) prompts.push({ where: f, text });
+    else if (f.endsWith(".jsonl")) text.split("\n").forEach((l, i) => { if (!l.trim()) return; try { const p = JSON.parse(l).prompt; if (typeof p === "string") prompts.push({ where: `${f}:${i + 1}`, text: p }); } catch { console.error(`${f}:${i + 1}: not JSON, skipped`); } });
+  }
+  const types = {}, blocked = [];
+  for (const p of prompts) {
+    const b = scan(p.text, { terms }).filter((x) => x.action === "block");
+    if (!b.length) continue;
+    blocked.push(`${p.where}: ${b.map((x) => `${x.label} at line ${x.line}, column ${x.column}`).join("; ")}`);
+    for (const x of b) types[x.type] = (types[x.type] ?? 0) + 1;
+  }
+  const pct = prompts.length ? ((100 * blocked.length) / prompts.length).toFixed(1) : "0.0";
+  console.log(`${prompts.length} prompts · ${blocked.length} would be blocked (${pct}%)`);
+  if (blocked.length) console.log(`By type: ${Object.entries(types).map(([k, v]) => `${k}: ${v}`).join(" · ")}\n${blocked.map((b) => `- ${b}`).join("\n")}`);
+  console.log("Check each one: a block of something that is not a secret or personal data is a false positive.");
+} else if (command === "install") {
   const project = resolve(expand(flags.project ?? process.cwd()));
   const agents = await chooseAgents(flags, project, ["claude"]);
   if (!agents.length) console.log("Nothing chosen, nothing written.");
@@ -225,6 +316,7 @@ else if (command === "install") {
   if (!existsSync(join(l.dir, "DAY-ZERO"))) fail("Day zero has not been declared: load earlier asks with `askflow import`, then run `askflow day-zero`.");
   let e;
   try { e = l.L.log(l.events, JSON.parse(arg ?? ""), today()); } catch (x) { fail(x.message); }
+  checkSecrets([e], l.config);
   appendFileSync(join(l.dir, "events.jsonl"), JSON.stringify(e) + "\n");
   console.log(`${e.item} · ${e.type} logged. Regenerate the views with: askflow views`);
 } else if (command === "import") {
@@ -232,6 +324,7 @@ else if (command === "install") {
   if (!arg || !existsSync(arg)) fail(`Batch file not found: ${arg ?? "(none given)"}`);
   let added;
   try { added = l.L.importBatch(l.events, parse(readFileSync(arg, "utf8")), today()); } catch (x) { fail(x.message); }
+  checkSecrets(added, l.config);
   const opened = added.filter((e) => e.type === "opened");
   const range = opened.length ? ` (${opened[0].item} … ${opened.at(-1).item})` : "";
   if (flags.apply) {

@@ -58,6 +58,71 @@ Nothing of yours is overwritten: in `AGENTS.md` and `GEMINI.md` only the text be
 `<!-- askflow:start -->` and `<!-- askflow:end -->` markers is ever replaced, and a whole file that already
 exists and differs is kept as `<name>.bak-<date>`.
 
+## The security check
+
+Before each message reaches the model, askflow can check it for secrets and personal data, on your machine,
+with code alone: no network and no model, because asking a model to look for secrets would already be
+sending them to it. It runs on every message in every folder where the hook is installed, with or without
+a ledger, including results that background agents and other sessions send to the conversation.
+
+```
+askflow install --hooks          # shows the change to ~/.claude/settings.json and asks before applying it
+askflow uninstall --hooks        # removes askflow's hooks and nothing else
+```
+
+The installer keeps a copy of the settings file (`settings.json.bak-askflow-<date>`), keeps every hook that
+is not askflow's, never adds itself twice, and records the absolute paths of Node and askflow. `--dry-run`
+shows the change and writes nothing; without a terminal it needs `--yes`.
+
+| Found in the message | How | What happens |
+|---|---|---|
+| API keys and tokens in known formats, private keys, connection strings with a password | the format | blocked |
+| Any other key or password written next to a word such as `token`, `key`, `secret` or `password` | the word, plus a value that looks random | blocked |
+| DNI, NIE, IBAN and card numbers | the format **and** the check digit, so a commit id or an order number passes | blocked |
+| Email addresses and phone numbers | the format | passes, and the agent is told not to copy them into files, commits, logs or the ledger; `guard.contacts: "block"` in a project's configuration blocks them there |
+| Your own confidential terms | a local list in `~/.config/askflow/settings.json`: `{"guard": {"terms": [{"term": "…", "action": "block"}]}}` | blocked, or a warning with `"action": "warn"` |
+
+**When a message is blocked** you see the type of each value and where it is (line and column), never the
+value itself. A copy of the message with each value replaced by a mark such as `[SECRET_1]` is saved in
+`~/.config/askflow/blocked/` (readable only by you, deleted after 7 days), ready to send instead. If the
+block is wrong, the message shows a code: send the same message again with `askflow:allow <code>` as its
+first line. The code exists only after a block, works once, only for that exact message, for 10 minutes.
+What is logged (`~/.config/askflow/guard-log.jsonl`, kept 90 days) is the date, the action and the types,
+never the value. `askflow log` and `askflow import` run the same check, so a secret never enters the
+ledger, which cannot be edited afterwards.
+
+**If the check cannot run, the message is blocked**, with an explanation that tells the cases apart: Node
+is no longer where it was (upgraded, removed, or the agent was started from an app with another
+environment), askflow is no longer where it was (uninstalled or reinstalled elsewhere), or the check itself
+failed. It also blocks if the check takes longer than 5 seconds. To remove the hooks without askflow:
+`node ~/.config/askflow/hooks/remove-hooks.mjs`.
+
+`askflow guard sample <dir>` runs the check over a folder of your own prompts (one per `.txt` or `.md`
+file, or one `{"prompt": …}` per line of a `.jsonl`) and says how many would be blocked and why, without
+showing the values, so you can measure wrong blocks on your real messages. Keep that folder outside any
+repository.
+
+### Limits
+
+These are not covered. Know them before relying on the check.
+
+- **A key in an unknown format, with no word such as `token`, `key` or `secret` next to it, is not
+  detected.** A bare random string could be a key or a hash; askflow does not guess.
+- **The message can stay on disk.** Blocking keeps it away from the model, but Claude Code may still keep
+  the text in its local history and transcript. If a blocked value was a real secret, rotate it.
+- **Blocking on failure needs Claude Code 2.1.295 or later**, the first with `"onFailure": "block"`. On an
+  older version a failure or a timeout lets the message through unchecked; the installer warns about it.
+- **Only Claude Code has the hook for now.** In any other agent no message is checked.
+- **Messages that are not yours are not told apart.** Claude Code runs the same hook for background agent
+  results, scheduled tasks and messages from other sessions, and does not say which is which. The check
+  treats them all as yours; when one is blocked, its content is kept in the redacted copy and the block
+  message says so.
+- **Sensitive data described in words** (a medical case, a negotiation) is not detected unless it is in
+  your list of terms. **Text inside images and attached documents is not checked**; askflow says so when
+  a message has attachments.
+- **How many good messages it blocks** depends on your messages: measure it with `askflow guard sample`.
+- Windows is not tested: the hook is a POSIX shell script.
+
 ## Set a project up
 
 ```
@@ -392,10 +457,19 @@ npm link      # run your working copy as `askflow`
 npm test
 ```
 
-How the code is laid out: `src/engine.mjs` (the ledger) and `src/board.mjs` (the Markdown board) are pure —
-text in, text out, no file access — and know nothing about any project. `src/config.mjs` holds the
-defaults of the per-project configuration. `src/init.mjs`, `src/install.mjs` and `src/resolve.mjs` set
-projects and agents up and find the ledger. `bin/askflow.mjs` is the command line that ties them together.
+How the code is laid out: `src/engine.mjs` (the ledger), `src/board.mjs` (the Markdown board) and
+`src/guard.mjs` (the security check) are pure — text in, text out, no file access — and know nothing about
+any project. `src/config.mjs` holds the defaults of the per-project configuration. `src/init.mjs`,
+`src/install.mjs` and `src/resolve.mjs` set projects and agents up and find the ledger. `src/hooks.mjs`
+runs the security check as an agent hook and installs it; `src/remove-hooks.mjs` adds and removes only
+askflow's entries in a settings file and also works on its own, without askflow. `bin/askflow.mjs` is the
+command line that ties them together.
+
+`eval/` holds checks against a real agent, which `npm test` never runs because they use your account:
+`npm run e2e:claude` lists the cases and their cost, and `npm run e2e:claude -- --yes` runs them, each in a
+temporary folder, with `--setting-sources project` and `--no-session-persistence` so none of your own
+settings, hooks or history are involved. Test secrets are made up and built at run time
+(`test/fixtures/secrets.mjs`), so the repository holds nothing that looks like a real key.
 
 What a change needs to be merged:
 
