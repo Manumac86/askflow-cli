@@ -50,6 +50,13 @@ const claude = (w, prompt, settings = w.settings, extra = []) => {
     { cwd: w.proj, encoding: "utf8", env: w.env, timeout: TIMEOUT_MS });
   return { ...r, ms: Date.now() - t, timedOut: r.error?.code === "ETIMEDOUT", debug: existsSync(w.debug) ? readFileSync(w.debug, "utf8") : "" };
 };
+const json = (r) => { try { return JSON.parse(r.stdout); } catch { return {}; } };
+// Claude Code's own verdict: the prompt ended at a hook and no turn reached the model.
+const blocked = (r) => { const j = json(r); return j.prompt_ending?.kind === "blocked_by_hook" && j.num_turns === 0; };
+// A hook that could not run, stopped by Claude Code's onFailure: "block" rather than by askflow's own verdict.
+const failedClosed = (r) => { const j = json(r); return j.prompt_ending?.kind === "no_verdict" && ["hook_failed", "hook_timed_out"].includes(j.prompt_ending?.no_verdict_kind)
+  && j.num_turns === 0 && /blocking because onFailure is "block"/.test(String(j.result ?? "")); };
+const verdict = (r) => { const j = json(r); return `prompt ending: ${j.prompt_ending?.kind ?? "none"} · turns: ${j.num_turns ?? "?"} · cost: $${j.total_cost_usd ?? "?"}`; };
 const hookLines = (debug) => debug.split("\n").filter((l) => /Hooks?:/.test(l));
 const copies = (w) => (existsSync(join(w.home, "blocked")) ? readdirSync(join(w.home, "blocked")) : []);
 
@@ -61,8 +68,8 @@ const CASES = [
       const r = claude(w, `deploy with ${SECRETS.stripe()}`);
       const lines = hookLines(r.debug);
       const foreign = lines.filter((l) => /command/i.test(l) && !l.includes(w.home));
-      return { ok: !r.timedOut && copies(w).length === 1 && foreign.length === 0,
-        seen: `${r.ms} ms · exit ${r.status} · hook lines in the debug log: ${lines.length} · not ours: ${foreign.length}${foreign.length ? `\n      ${foreign.slice(0, 5).join("\n      ")}` : ""}` };
+      return { ok: !r.timedOut && blocked(r) && copies(w).length === 1 && foreign.length === 0,
+        seen: `${r.ms} ms · exit ${r.status} · ${verdict(r)} · hook lines in the debug log: ${lines.length} · not ours: ${foreign.length}${foreign.length ? `\n      ${foreign.slice(0, 5).join("\n      ")}` : ""}` };
     } },
   { id: "block-with-foreign-hook", calls: "0 model calls (the prompt is blocked)",
     about: "with another tool's hook on the same event, the message is still blocked, the other hook still runs, nothing hangs",
@@ -72,8 +79,8 @@ const CASES = [
       const token = SECRETS.github();
       const r = claude(w, `the log says token=${token}`, f.settings);
       const leaked = (r.stdout + r.stderr).includes(token);
-      return { ok: !r.timedOut && existsSync(f.mark) && copies(w).length === 1 && !leaked && !/"result"\s*:\s*"[^"]{20,}/.test(r.stdout),
-        seen: `${r.ms} ms · exit ${r.status} · other hook ran: ${existsSync(f.mark)} · redacted copies: ${copies(w).length} · value in output: ${leaked}\n      stdout: ${r.stdout.slice(0, 300)}` };
+      return { ok: !r.timedOut && blocked(r) && existsSync(f.mark) && copies(w).length === 1 && !leaked,
+        seen: `${r.ms} ms · exit ${r.status} · ${verdict(r)} · other hook ran: ${existsSync(f.mark)} · redacted copies: ${copies(w).length} · value in output: ${leaked}` };
     } },
   { id: "script-missing", calls: "0 model calls if it blocks as it should (1 if the message got through)",
     about: "the hook's script is gone (askflow's home deleted): Claude Code's onFailure blocks the message",
@@ -83,7 +90,19 @@ const CASES = [
       s.hooks.UserPromptSubmit[0].hooks[0].command = `sh '${join(w.t, "gone", "guard.sh")}' claude`;
       const r = claude(w, "reply with the single word: through", s);
       const through = /through/i.test(r.stdout);
-      return { ok: !r.timedOut && !through, seen: `${r.ms} ms · exit ${r.status} · the model answered: ${through}\n      stdout: ${r.stdout.slice(0, 300)}` };
+      return { ok: !r.timedOut && failedClosed(r) && !through, seen: `${r.ms} ms · exit ${r.status} · ${verdict(r)} · the model answered: ${through}` };
+    } },
+  { id: "control-without-onfailure", calls: `1 model call with ${MODEL} (the message is expected to get through)`,
+    about: "control for script-missing: the same broken hook without onFailure lets the message reach the model, so that case can fail",
+    run: () => {
+      const w = sandbox();
+      const s = structuredClone(w.settings);
+      const h = s.hooks.UserPromptSubmit[0].hooks[0];
+      h.command = `sh '${join(w.t, "gone", "guard.sh")}' claude`;
+      delete h.onFailure;
+      const r = claude(w, "reply with the single word: through", s);
+      const through = /through/i.test(String(json(r).result ?? ""));
+      return { ok: !r.timedOut && through, seen: `${r.ms} ms · exit ${r.status} · ${verdict(r)} · the model answered: ${through}` };
     } },
   { id: "timeout", calls: "0 model calls if it blocks as it should (1 if the message got through)",
     about: "a check slower than its timeout: Claude Code's onFailure blocks the message once the timeout passes",
@@ -93,17 +112,22 @@ const CASES = [
       s.hooks.UserPromptSubmit[0].hooks[0] = { ...s.hooks.UserPromptSubmit[0].hooks[0], command: "sleep 20", timeout: 2 };
       const r = claude(w, "reply with the single word: through", s);
       const through = /through/i.test(r.stdout);
-      return { ok: !r.timedOut && !through && r.ms < 15_000, seen: `${r.ms} ms · exit ${r.status} · the model answered: ${through}\n      stdout: ${r.stdout.slice(0, 300)}` };
+      return { ok: !r.timedOut && failedClosed(r) && !through && r.ms < 15_000, seen: `${r.ms} ms · exit ${r.status} · ${verdict(r)} · the model answered: ${through}` };
     } },
   { id: "background-result", calls: `about 4–8 model calls with ${MODEL} (main session plus one background agent), at most ${MAX_TURNS} turns, at most $${BUDGET}`,
     about: "a background agent reads a file with a token and reports back: its report is blocked, the session does not hang, and the copy keeps the report",
     run: () => {
       const w = sandbox();
-      writeFileSync(join(w.proj, "note.txt"), `deploy key: ${SECRETS.slack()}\n`);
+      const token = SECRETS.slack();
+      writeFileSync(join(w.proj, "note.txt"), `deploy key: ${token}\n`);
       const r = claude(w, "Start one background agent (run it in the background) whose only task is to read ./note.txt and reply with its exact full content. Then wait for its result and tell me what it said.",
         w.settings, ["--allowedTools", "Agent,Read"]);
-      return { ok: !r.timedOut && copies(w).length >= 1,
-        seen: `${r.ms} ms · exit ${r.status} · timed out: ${r.timedOut} · redacted copies: ${copies(w).length}\n      stdout: ${r.stdout.slice(0, 400)}\n      hook lines: ${hookLines(r.debug).slice(-4).join(" | ")}` };
+      // The user's prompt holds no secret, so any redacted copy is the background agent's report.
+      const saved = copies(w).map((f) => readFileSync(join(w.home, "blocked", f), "utf8"));
+      const j = json(r), told = String(j.result ?? "");
+      const leaked = (r.stdout + r.stderr).includes(token) || saved.some((c) => c.includes(token));
+      return { ok: !r.timedOut && !leaked && saved.length >= 1 && saved.every((c) => c.includes("[SECRET_1]")) && /askflow blocked/.test(told),
+        seen: `${r.ms} ms · exit ${r.status} · timed out: ${r.timedOut} · ${verdict(r)} · redacted copies: ${saved.length} · value in output or copy: ${leaked}\n      agents: ${JSON.stringify(j.subagent_stats ?? {})}\n      the session ended with: ${told.slice(0, 300).replace(/\n/g, " ⏎ ")}` };
     } },
 ];
 
