@@ -39,16 +39,17 @@ const ours = (s) => (s.hooks?.UserPromptSubmit ?? []).flatMap((g) => g.hooks).fi
 test("adding our hook keeps every other setting and hook, and adding it twice changes nothing", () => {
   const before = { model: "x", hooks: { UserPromptSubmit: [{ hooks: [FOREIGN] }], Stop: [{ hooks: [FOREIGN] }] } };
   const handler = { type: "command", command: "sh '/h/hooks/guard.sh' claude", timeout: 5, onFailure: "block" };
-  const once = withOurs(before, "UserPromptSubmit", handler, "/h/hooks/guard.sh");
+  const M = "sh '/h/hooks/guard.sh'";
+  const once = withOurs(before, "UserPromptSubmit", handler, M);
   assert.deepEqual(once.hooks.UserPromptSubmit[0], { hooks: [FOREIGN] });
   assert.deepEqual(once.hooks.UserPromptSubmit[1], { hooks: [handler] });
   assert.deepEqual(once.hooks.Stop, before.hooks.Stop);
   assert.equal(once.model, "x");
-  assert.deepEqual(withOurs(once, "UserPromptSubmit", handler, "/h/hooks/guard.sh"), once);
-  const moved = withOurs(once, "UserPromptSubmit", { ...handler, timeout: 4 }, "/h/hooks/guard.sh");
+  assert.deepEqual(withOurs(once, "UserPromptSubmit", handler, M), once);
+  const moved = withOurs(once, "UserPromptSubmit", { ...handler, timeout: 4 }, M);
   assert.equal(moved.hooks.UserPromptSubmit.flatMap((g) => g.hooks).filter((h) => h.command.includes("guard.sh")).length, 1, "replaced, not duplicated");
-  assert.deepEqual(withoutOurs(once, "/h/hooks/guard.sh"), before);
-  assert.deepEqual(withoutOurs({ hooks: { UserPromptSubmit: [{ hooks: [handler] }] } }, "/h/hooks/guard.sh"), {}, "empty lists and objects we leave are removed");
+  assert.deepEqual(withoutOurs(once, M), before);
+  assert.deepEqual(withoutOurs({ hooks: { UserPromptSubmit: [{ hooks: [handler] }] } }, M), {}, "empty lists and objects we leave are removed");
 });
 
 test("version comparison", () => {
@@ -279,4 +280,68 @@ test("guard sample reports how many prompts of a folder would be blocked, by typ
   assert.match(r.stdout, /b\.md.*token \(GitHub\) at line 1, column 5/);
   assert.match(r.stdout, /c\.jsonl:2/);
   assert.ok(!r.stdout.includes(token));
+});
+
+test("a too-long message, such as a huge agent result, is blocked with a notice that it was not kept", () => {
+  const w = world();
+  installed(w);
+  const r = runGuard(w, "y".repeat(3_000_001));
+  assert.equal(r.json.decision, "block");
+  assert.match(r.json.reason, /not saved/);
+  assert.match(r.json.reason, /background agent.*file/s);
+});
+
+test("an unreadable list of confidential terms blocks with an explanation instead of dropping the list", () => {
+  const w = world();
+  installed(w);
+  writeFileSync(join(w.home, "settings.json"), '{ "guard": { "terms": [ { "term": "Project Falcon" }, ] } }');
+  const r = runGuard(w, "notes on Project Falcon");
+  assert.equal(r.json.decision, "block");
+  assert.match(r.json.reason, /settings\.json.*not valid/s);
+  writeFileSync(join(w.home, "settings.json"), JSON.stringify({ guard: { terms: "Project Falcon" } }));
+  assert.match(runGuard(w, "hello").json.reason, /terms.*list/s);
+});
+
+test("the redacted copy's name does not carry the code, and old folders in blocked/ do not break the check", () => {
+  const w = world();
+  installed(w);
+  const r = runGuard(w, `key ${SECRETS.stripe()}`);
+  const code = /askflow:allow ([A-Z0-9]+)/.exec(r.json.reason)[1];
+  assert.ok(!readdirSync(join(w.home, "blocked")).some((f) => f.includes(code)));
+  assert.ok(!readFileSync(join(w.home, "guard-state.json"), "utf8").includes(code));
+  mkdirSync(join(w.home, "blocked", "old-dir"));
+  assert.equal(runGuard(w, "hello").status, 0);
+});
+
+test("install refuses settings with an unexpected hooks shape, and paths with control characters", () => {
+  const w = world();
+  w.fakeClaude("2.1.353");
+  writeFileSync(settingsFile(w), JSON.stringify({ hooks: [] }));
+  const r = run(w, ["install", "--hooks", "--yes"]);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /hooks.*not an object/);
+  const odd = world();
+  odd.fakeClaude("2.1.353");
+  const t = run(odd, ["install", "--hooks", "--yes"], { ASKFLOW_HOME: join(odd.t, "tab\there") });
+  assert.notEqual(t.status, 0);
+  assert.match(t.stderr, /control character/);
+});
+
+test("only askflow's exact hook command is ours: a user's own wrapper that calls guard.sh is kept", () => {
+  const w = world();
+  installed(w);
+  const s = readSettingsJson(w);
+  const mine = { type: "command", command: `my-wrapper && sh '${guardSh(w)}' claude` };
+  s.hooks.UserPromptSubmit.push({ hooks: [mine] });
+  writeFileSync(settingsFile(w), JSON.stringify(s));
+  assert.equal(run(w, ["uninstall", "--hooks", "--yes"]).status, 0);
+  assert.deepEqual(readSettingsJson(w).hooks.UserPromptSubmit, [{ hooks: [mine] }]);
+});
+
+test("reinstalling with another askflow home replaces the old guard hook instead of adding a second", () => {
+  const w = world();
+  installed(w);
+  w.fakeClaude("2.1.353");
+  assert.equal(run(w, ["install", "--hooks", "--yes"], { ASKFLOW_HOME: join(w.t, "home2") }).status, 0);
+  assert.equal(ours(readSettingsJson(w)).length, 1);
 });

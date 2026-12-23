@@ -1,7 +1,7 @@
 // The security check: finds secrets and personal data in a message with code alone — no network, no model,
 // because asking a model to look for secrets would already be sending them to it.
 // Pure: text in, findings out. A finding says what it is and where; it never carries the value.
-import { createHash } from "node:crypto";
+import { scryptSync, timingSafeEqual } from "node:crypto";
 
 export const MAX_CHARS = 3_000_000; // beyond this a message is not scanned, and so it is blocked
 export const ALLOW_TTL_MS = 10 * 60 * 1000;
@@ -11,10 +11,26 @@ const ALLOW = /^askflow:allow ([A-Z0-9]{6,12})[ \t]*(?:\r?\n|$)/;
 const PLACEHOLDER = /^(?:x+|\*+|\.+|password|passwd|pass|secret|changeme|example|placeholder|your[-_a-z]*|<[^>]*>|\$\{[^}]*\}|\$[A-Z_]+|\{\{[^}]*\}\}|%[a-z_]+%|test|dummy|redacted|\[[^\]]*\])$/i;
 const entropy = (s) => { const f = {}; for (const c of s) f[c] = (f[c] ?? 0) + 1; return Object.values(f).reduce((h, n) => h - (n / s.length) * Math.log2(n / s.length), 0); };
 const classes = (s) => [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(s)).length;
-// Random-looking: letters and digits mixed, and either three kinds of character (base64-like) or long hex-like
-// noise. A snake_case name such as expires_in_seconds has no digits and is not a key.
-const keyLike = (v) => v.length >= 16 && !PLACEHOLDER.test(v) && /\d/.test(v) && /[A-Za-z]/.test(v) && entropy(v) >= 3 &&
-  (classes(v) >= 3 || (v.length >= 20 && entropy(v) >= 3.2));
+// Made of words: most of its letters form word-like pieces (user-profile-v2, created_at_desc, UserCache).
+// A random key mixes case inside each piece and has few vowels, so its pieces are short or not word-like.
+const wordy = (v) => {
+  // Split where identifiers split (separators and camelCase), never at digits: a random key is one long
+  // piece with digits inside it, and such a piece is not a word.
+  const pieces = v.split(/[^A-Za-z0-9]+|(?<=[a-z])(?=[A-Z])/).map((p) => p.replace(/^\d+|\d+$/g, "")).filter(Boolean);
+  const letters = v.replace(/[^A-Za-z]/g, "").length;
+  const vowels = (p) => (p.match(/[aeiouy]/gi) ?? []).length / p.length;
+  const words = pieces.filter((p) => p.length >= 4 && /^(?:[A-Z]?[a-z]+|[A-Z]+)$/.test(p) && vowels(p) >= 0.25 && vowels(p) <= 0.65 && !/[^aeiouy]{4}/i.test(p));
+  return !/^[0-9a-f]+$/i.test(v) && letters > 0 && words.reduce((n, p) => n + p.length, 0) / letters >= 0.7;
+};
+const FILLER = /replace|example|your|placeholder|dummy|changeme|xxxx/i;
+// Random-looking: letters and digits mixed, not made of words, and either three kinds of character
+// (base64-like) or long hex-like noise. A snake_case name such as expires_in_seconds is not a key.
+const keyLike = (v) => {
+  if (v.length < 16 || PLACEHOLDER.test(v) || FILLER.test(v) || !/[A-Za-z]/.test(v) || wordy(v)) return false;
+  if (/^[0-9a-f]+$/i.test(v)) return v.length >= 20 && /\d/.test(v) && entropy(v) >= 2.8;            // hex
+  if (/[a-z]/.test(v) && /[A-Z]/.test(v)) return (/\d/.test(v) || v.length >= 20) && entropy(v) >= 3; // base64-like
+  return /\d/.test(v) && entropy(v) >= 3 && (classes(v) >= 3 || (v.length >= 20 && entropy(v) >= 3.2)); // one case + digits
+};
 const passwordLike = (v) => v.length >= 8 && !PLACEHOLDER.test(v) && classes(v) >= 3;
 
 const luhn = (digits) => {
@@ -31,9 +47,11 @@ const DNI_LETTERS = "TRWAGMYFPDXBNJZSQVHLCKE";
 // the value) and `valid` (a check on the value, such as its control digit). `action` is block unless said.
 // Patterns use bounded repetition only, so a long message is scanned in linear time.
 const CHECKS = [
-  { type: "privateKey", label: "private key", re: /-----BEGIN (?:[A-Z]{2,10} ){0,3}PRIVATE KEY(?: BLOCK)?-----/g },
+  // The whole block, up to its END line; without one, the base64 lines that follow the header.
+  { type: "privateKey", label: "private key",
+    re: /-----BEGIN (?:[A-Z]{2,10} ){0,3}PRIVATE KEY(?: BLOCK)?-----(?:[\s\S]{0,16000}?-----END (?:[A-Z]{2,10} ){0,3}PRIVATE KEY(?: BLOCK)?-----|(?:\r?\n[A-Za-z0-9+/=:, -]{1,200}){0,300})/g },
   { type: "anthropic", label: "API key (Anthropic)", re: /\bsk-ant-[A-Za-z0-9_-]{20,200}/g },
-  { type: "openai", label: "API key (OpenAI)", re: /\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,200}/g, valid: (v) => !v.startsWith("sk-ant-") && classes(v.slice(3)) >= 2 },
+  { type: "openai", label: "API key (OpenAI)", re: /\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,200}/g, valid: (v) => !v.startsWith("sk-ant-") && /\d/.test(v) && !wordy(v.slice(3)) && !FILLER.test(v) },
   { type: "github", label: "token (GitHub)", re: /\b(?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{22,255})/g },
   { type: "gitlab", label: "token (GitLab)", re: /\bglpat-[A-Za-z0-9_-]{20,64}/g },
   { type: "aws", label: "access key (AWS)", re: /\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b/g },
@@ -44,9 +62,12 @@ const CHECKS = [
   { type: "jwt", label: "JSON web token", re: /\beyJ[A-Za-z0-9_-]{8,2000}\.eyJ[A-Za-z0-9_-]{8,4000}\.[A-Za-z0-9_-]{8,2000}/g },
   { type: "connection", label: "connection string with a password", group: 1,
     re: /\b[a-z][a-z0-9+.-]{1,20}:\/\/[^\s:/@]{1,128}:([^\s@/]{1,256})@[^\s/]{1,256}/gi, valid: (v) => !PLACEHOLDER.test(decodeURIComponent(v.replace(/%(?![0-9a-f]{2})/gi, ""))) },
-  { type: "bearer", label: "bearer token", group: 1, re: /\bBearer\s{1,4}([A-Za-z0-9_\-.=~+/]{20,4000})/g, valid: keyLike },
+  { type: "bearer", label: "bearer token", group: 1, re: /\bBearer\s{1,4}([A-Za-z0-9_\-.=~+/]{20,4000})/gi, valid: keyLike },
+  { type: "basic", label: "user and password (Basic authorization)", group: 1, re: /\bBasic\s{1,4}([A-Za-z0-9+/]{8,2000}={0,2})/gi,
+    valid: (v) => { const d = Buffer.from(v, "base64").toString("utf8"); return /^[^:\s]{1,256}:\S{4,}$/.test(d) && !PLACEHOLDER.test(d.split(":")[1]); } },
+  // The word may end an identifier (GITHUB_TOKEN=, "access_token":, accessToken:) as in .env files and JSON.
   { type: "keyword", label: "key or password next to a word such as «token» or «key»", group: 2,
-    re: /\b(api[_-]?key|apikey|secret[_-]?key|client[_-]?secret|secret|token|access[_-]?key|private[_-]?key|auth[_-]?token|password|passwd|pwd)\b["']?\s{0,4}[:=]\s{0,4}["']?([^\s"',;]{8,512})/gi,
+    re: /(?<![A-Za-z0-9_.-])[A-Za-z0-9_.-]{0,40}?(api[_-]?key|apikey|key|secret|token|credentials?|auth|password|passwd|pwd)["']?\s{0,4}[:=]\s{0,4}["']?([^\s"',;]{8,512})/gi,
     valid: (v, m) => (/^(password|passwd|pwd)$/i.test(m[1]) ? passwordLike(v) : keyLike(v)) },
   { type: "iban", label: "IBAN", group: 0, re: /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}\b/g, trim: true },
   { type: "card", label: "card number", re: /\b\d(?:[ -]?\d){12,18}\b/g, valid: (v) => { const d = v.replace(/\D/g, ""); return CARD_PREFIX.test(d) && luhn(d); } },
@@ -68,10 +89,15 @@ const trimIban = (raw) => {
   return null;
 };
 
-const position = (text, index) => {
-  let line = 1, start = 0;
-  for (let i = text.indexOf("\n"); i !== -1 && i < index; i = text.indexOf("\n", i + 1)) { line++; start = i + 1; }
-  return { line, column: index - start + 1 };
+// Line and column of each index, from one pass over the text and a binary search per finding.
+const positions = (text) => {
+  const starts = [0];
+  for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
+  return (index) => {
+    let lo = 0, hi = starts.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid] <= index) lo = mid; else hi = mid - 1; }
+    return { line: lo + 1, column: index - starts[lo] + 1 };
+  };
 };
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -96,10 +122,17 @@ export const scan = (text, { contacts = "warn", terms = [] } = {}) => {
     const re = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(term.trim())}(?![\\p{L}\\p{N}])`, "giu");
     for (let m; (m = re.exec(text)); ) hits.push({ type: "term", label: "confidential term from your list", action: action === "warn" ? "warn" : "block", index: m.index, length: m[0].length, priority: CHECKS.length });
   }
-  const kept = [];
-  for (const h of hits.sort((a, b) => a.priority - b.priority || a.index - b.index))
-    if (!kept.some((k) => h.index < k.index + k.length && k.index < h.index + h.length)) kept.push(h);
-  return kept.sort((a, b) => a.index - b.index).map(({ priority, ...h }) => ({ ...h, ...position(text, h.index) }));
+  // Overlaps: a map of the characters already taken, so the cost grows with the text, not with the findings².
+  const taken = new Uint8Array(text.length + 1), kept = [];
+  for (const h of hits.sort((a, b) => a.priority - b.priority || a.index - b.index)) {
+    let free = true;
+    for (let i = h.index; i < h.index + Math.max(h.length, 1) && free; i++) if (taken[i]) free = false;
+    if (!free) continue;
+    taken.fill(1, h.index, h.index + Math.max(h.length, 1));
+    kept.push(h);
+  }
+  const at = positions(text);
+  return kept.sort((a, b) => a.index - b.index).map(({ priority, ...h }) => ({ ...h, ...at(h.index) }));
 };
 
 const MARK = { iban: "IBAN", card: "CARD", dni: "ID", nie: "ID", term: "TERM", email: "EMAIL", phone: "PHONE" };
@@ -121,12 +154,18 @@ export const describe = (findings) => findings.map((f) => `- ${f.label} at line 
 
 // ── One message ───────────────────────────────────────────────────────────────────────────────────────
 const normalize = (s) => s.replace(/\r\n/g, "\n").replace(/\s+$/, "");
-const digest = (salt, text) => createHash("sha256").update(`${salt}\0${normalize(text)}`).digest("hex");
+// The only thing kept on disk for a pending code: a slow, salted hash of the code and the message together.
+// Neither can be read back from it, and guessing either one (a short message with a DNI, or the code) costs
+// a slow hash per guess, with both unknown at once.
+const MAX_CODES = 5;
+const verifier = (salt, code, text) => scryptSync(`${code}\0${normalize(text)}`, salt, 32, { N: 16384, r: 8, p: 1 }).toString("hex");
+const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 // Decides on one message. `state` holds the pending allow codes (each a salted hash of the message it was
 // issued for, never the message); `rand()` gives fresh random strings. Returns the new state to keep.
 //   pass     nothing to block (warnings may still be in `findings`)
-//   block    something to block: `code` lets the user send this exact message once, within ALLOW_TTL_MS
+//   block    something to block: `code` lets the user send this exact message once, within ALLOW_TTL_MS.
+//            A message too long to check has no code and no redacted copy (`redacted` is undefined).
 //   allowed  the message carried a valid code for itself; it goes through and the code is spent
 export const decide = ({ prompt = "", state = {}, now, rand, contacts, terms }) => {
   const codes = (state.codes ?? []).filter((c) => c.expires > now);
@@ -140,11 +179,11 @@ export const decide = ({ prompt = "", state = {}, now, rand, contacts, terms }) 
   const blocking = findings.filter((f) => f.action === "block");
   if (!blocking.length) return { verdict: "pass", findings, state: { ...state, codes } };
   if (allow) {
-    const hit = codes.find((c) => c.code === allow[1] && c.hash === digest(c.salt, body));
+    const hit = codes.find((c) => same(c.verifier, verifier(c.salt, allow[1], body)));
     if (hit) return { verdict: "allowed", findings, state: { ...state, codes: codes.filter((c) => c !== hit) } };
   }
   const code = rand().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8).padEnd(6, "0");
   const salt = rand();
   return { verdict: "block", findings, code, redacted: redact(body, findings),
-    state: { ...state, codes: [...codes, { code, salt, hash: digest(salt, body), expires: now + ALLOW_TTL_MS }] } };
+    state: { ...state, codes: [...codes, { salt, verifier: verifier(salt, code, body), expires: now + ALLOW_TTL_MS }].slice(-MAX_CODES) } };
 };

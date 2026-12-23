@@ -10,8 +10,8 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { decide, describe, ALLOW_TTL_MS } from "./guard.mjs";
 import { normalize, checkConfig } from "./config.mjs";
-import { resolveLedger, readSettings, CONFIG } from "./resolve.mjs";
-import { withOurs, removeInstalled } from "./remove-hooks.mjs";
+import { resolveLedger, CONFIG } from "./resolve.mjs";
+import { withOurs, withoutMatching, removeInstalled } from "./remove-hooks.mjs";
 
 export const GUARD_TIMEOUT = 5;               // seconds the agent waits for the check; a timeout blocks
 export const ON_FAILURE_SINCE = "2.1.295";    // first Claude Code that honours "onFailure": "block"
@@ -52,9 +52,21 @@ const projectGuard = (cwd, home, state) => {
   return { contacts: "warn", note: `askflow: the configuration at ${file} is not valid, so the security check is using its defaults; the gate 0 help is off until it is fixed.`, seen };
 };
 
+// The user's own list of confidential terms is part of the check, so a list that cannot be read blocks
+// (with the reason) rather than silently checking without it.
+const userTerms = (home) => {
+  const file = join(home, "settings.json");
+  if (!existsSync(file)) return { terms: [] };
+  let s;
+  try { s = JSON.parse(readFileSync(file, "utf8")); } catch { return { problem: `${file} is not valid JSON, so your list of confidential terms cannot be read.` }; }
+  const terms = s?.guard?.terms ?? [];
+  if (!Array.isArray(terms) || terms.some((t) => typeof t?.term !== "string")) return { problem: `«guard.terms» in ${file} must be a list of {"term": "…", "action": "block" | "warn"}.` };
+  return { terms };
+};
+
 const purge = (home, now) => {
   const dir = join(home, "blocked");
-  if (existsSync(dir)) for (const f of readdirSync(dir)) { const p = join(dir, f); if (now - statSync(p).mtimeMs > COPY_DAYS * DAY) rmSync(p, { force: true }); }
+  if (existsSync(dir)) for (const f of readdirSync(dir)) { const p = join(dir, f); const st = statSync(p); if (st.isFile() && now - st.mtimeMs > COPY_DAYS * DAY) rmSync(p, { force: true }); }
   const log = join(home, "guard-log.jsonl");
   if (!existsSync(log)) return;
   const lines = readFileSync(log, "utf8").split("\n").filter(Boolean);
@@ -70,7 +82,9 @@ export const blockMessage = ({ findings, code, copy, agent }) => [
   "askflow blocked this message: it was not sent to the model.",
   "Found:", ...describe(findings.filter((f) => f.action === "block")),
   ...(copy ? [`A copy with those values replaced by marks is in ${copy}: send that instead.`,
-    "If the message came from a background agent or another session rather than from you, its content is not lost: that copy keeps it, without the blocked values."] : []),
+    "If the message came from a background agent or another session rather than from you, its content is not lost: that copy keeps it, without the blocked values."]
+    : ["The message was not saved, because it could not be checked.",
+      "If it came from a background agent or another session, its content is not kept: ask it to write its result to a file and tell you the file's name instead."]),
   ...(code ? ["If this is a false positive, send the same message again with this as its first line:", `askflow:allow ${code}`,
     `The code works once, only for this exact message, for the next ${ALLOW_TTL_MS / 60000} minutes.`] : []),
   ...(agent === "claude" ? ["The text may still be in Claude Code's local history: if a value was a real secret, rotate it."] : []),
@@ -84,8 +98,12 @@ export const runGuard = ({ raw, agent = "claude", home, now = Date.now() }) => {
   const statePath = join(home, "guard-state.json");
   const state = readJson(statePath, {});
   const project = projectGuard(input.cwd, home, state);
-  const terms = readSettings(home).guard?.terms ?? [];
-  const r = decide({ prompt, state, now, rand, contacts: project.contacts, terms });
+  const own = userTerms(home);
+  if (own.problem) {
+    record(home, { date: new Date(now).toISOString(), agent, action: "failed", types: ["terms-unreadable"] });
+    return render(agent, { block: `askflow blocked this message without checking it: ${own.problem}\nFix that file and send the message again. Nothing was saved.` });
+  }
+  const r = decide({ prompt, state, now, rand, contacts: project.contacts, terms: own.terms });
   const notes = [];
   if (project.note) { notes.push(project.note); r.state.warned = [...(r.state.warned ?? []), project.seen].slice(-20); }
   writePrivate(statePath, JSON.stringify(r.state));
@@ -94,7 +112,7 @@ export const runGuard = ({ raw, agent = "claude", home, now = Date.now() }) => {
 
   if (r.verdict === "block") {
     let copy = null;
-    if (r.redacted !== undefined) { copy = join(home, "blocked", `${date.replace(/[:.]/g, "-")}-${r.code}.txt`); writePrivate(copy, r.redacted); }
+    if (r.redacted !== undefined) { copy = join(home, "blocked", `${date.replace(/[:.]/g, "-")}-${rand().slice(0, 6).toLowerCase()}.txt`); writePrivate(copy, r.redacted); }
     record(home, { date, agent, action: "blocked", types: unique(r.findings.filter((f) => f.action === "block")) });
     const reason = [blockMessage({ findings: r.findings, code: r.code, copy, agent }), ...notes].join("\n\n");
     return render(agent, { block: reason });
@@ -189,15 +207,23 @@ const paths = (home, claudeHome) => ({
 // Plans (and unless dryRun, applies) the Claude Code hook. Returns the diff and the warnings to show.
 export const installHooks = ({ claudeHome, home, today, dryRun = false, version = claudeVersion(), node = process.execPath, bin = BIN }) => {
   const p = paths(home, claudeHome);
+  for (const [what, path] of [["askflow home", home], ["Claude Code folder", claudeHome], ["Node", node], ["askflow", bin]])
+    if (/[\x00-\x1f\x7f]/.test(path)) throw new Error(`The path of the ${what} has a control character (a tab or a line break), which the hook cannot quote safely: ${JSON.stringify(path)}. Nothing was changed.`);
   const beforeText = existsSync(p.settings) ? readFileSync(p.settings, "utf8") : "";
   let before;
   try { before = beforeText.trim() ? JSON.parse(beforeText) : {}; } catch { throw new Error(`${p.settings} is not valid JSON: nothing was changed. Fix it, then run askflow install --hooks again.`); }
-  const handler = { type: "command", command: `sh ${shq(p.script)} claude`, timeout: GUARD_TIMEOUT, onFailure: "block" };
-  const after = withOurs(before, "UserPromptSubmit", handler, p.script);
+  if (before === null || typeof before !== "object" || Array.isArray(before)) throw new Error(`${p.settings} does not hold a JSON object: nothing was changed.`);
+  if (before.hooks !== undefined && (before.hooks === null || typeof before.hooks !== "object" || Array.isArray(before.hooks))) throw new Error(`«hooks» in ${p.settings} is not an object: nothing was changed. Fix it by hand first.`);
+  if (before.hooks?.UserPromptSubmit !== undefined && !Array.isArray(before.hooks.UserPromptSubmit)) throw new Error(`«hooks.UserPromptSubmit» in ${p.settings} is not a list: nothing was changed. Fix it by hand first.`);
+  const marker = `sh ${shq(p.script)}`;
+  const handler = { type: "command", command: `${marker} claude`, timeout: GUARD_TIMEOUT, onFailure: "block" };
+  // An earlier install from another askflow home wrote the same form of command: it is replaced too.
+  const earlier = (h) => typeof h?.command === "string" && /^sh '[^']*\/hooks\/guard\.sh' [a-z]+$/.test(h.command);
+  const after = withOurs(withoutMatching(before, earlier), "UserPromptSubmit", handler, marker);
   const files = {
     [p.script]: guardScript({ node, bin, home, settingsFiles: [p.settings] }),
     [p.remover]: readFileSync(join(SOURCE, "src", "remove-hooks.mjs"), "utf8"),
-    [p.manifest]: JSON.stringify({ settingsFiles: [p.settings], markers: [p.script], files: [p.script, p.remover, p.manifest] }, null, 2) + "\n",
+    [p.manifest]: JSON.stringify({ settingsFiles: [p.settings], markers: [marker], files: [p.script, p.remover, p.manifest] }, null, 2) + "\n",
   };
   const settingsChanged = JSON.stringify(after) !== JSON.stringify(before);
   const filesChanged = Object.entries(files).filter(([f, t]) => !existsSync(f) || readFileSync(f, "utf8") !== t).map(([f]) => f);

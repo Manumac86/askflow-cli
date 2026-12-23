@@ -77,10 +77,11 @@ shows the change and writes nothing; without a terminal it needs `--yes`.
 | Found in the message | How | What happens |
 |---|---|---|
 | API keys and tokens in known formats, private keys, connection strings with a password | the format | blocked |
-| Any other key or password written next to a word such as `token`, `key`, `secret` or `password` | the word, plus a value that looks random | blocked |
+| Any other key or password after a word such as `token`, `key`, `secret` or `password`, also at the end of a name (`GITHUB_TOKEN=`, `"access_token":`, `accessToken:`), as in `.env` files and JSON | the word, plus a value that looks random and is not made of words (`user-profile-v2` is a name, not a key) | blocked |
+| Bearer tokens and `Authorization: Basic` with a user and password | the format | blocked |
 | DNI, NIE, IBAN and card numbers | the format **and** the check digit, so a commit id or an order number passes | blocked |
 | Email addresses and phone numbers | the format | passes, and the agent is told not to copy them into files, commits, logs or the ledger; `guard.contacts: "block"` in a project's configuration blocks them there |
-| Your own confidential terms | a local list in `~/.config/askflow/settings.json`: `{"guard": {"terms": [{"term": "…", "action": "block"}]}}` | blocked, or a warning with `"action": "warn"` |
+| Your own confidential terms | a local list in `~/.config/askflow/settings.json`: `{"guard": {"terms": [{"term": "…", "action": "block"}]}}` | blocked, or a warning with `"action": "warn"`. If that file cannot be read, every message is blocked until it is fixed, rather than checked without your list |
 
 **When a message is blocked** you see the type of each value and where it is (line and column), never the
 value itself. A copy of the message with each value replaced by a mark such as `[SECRET_1]` is saved in
@@ -107,11 +108,17 @@ repository.
 These are not covered. Know them before relying on the check.
 
 - **A key in an unknown format, with no word such as `token`, `key` or `secret` next to it, is not
-  detected.** A bare random string could be a key or a hash; askflow does not guess.
+  detected.** A bare random string could be a key or a hash; askflow does not guess. Even after such a
+  word, a short random value can be taken for a name: in a test of 10,000 random keys per kind, up to
+  0.3% of 20-character keys passed, and none of 32 characters or more.
 - **The message can stay on disk.** Blocking keeps it away from the model, but Claude Code may still keep
   the text in its local history and transcript. If a blocked value was a real secret, rotate it.
 - **Blocking on failure needs Claude Code 2.1.295 or later**, the first with `"onFailure": "block"`. On an
   older version a failure or a timeout lets the message through unchecked; the installer warns about it.
+  When the hook's own script is missing or the check takes longer than 5 seconds, askflow cannot answer
+  at all: blocking then depends only on Claude Code honouring `onFailure`.
+- **A message longer than 3,000,000 characters is blocked without being checked or saved.** If it was a
+  background agent's result, ask the agent to write it to a file instead.
 - **Only Claude Code has the hook for now.** In any other agent no message is checked.
 - **Messages that are not yours are not told apart.** Claude Code runs the same hook for background agent
   results, scheduled tasks and messages from other sessions, and does not say which is which. The check

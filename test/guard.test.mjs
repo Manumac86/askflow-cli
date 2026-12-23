@@ -124,3 +124,60 @@ test("scanning a large paste stays fast and a huge one is blocked as unchecked",
   assert.equal(r.verdict, "block");
   assert.deepEqual(r.findings.map((f) => f.type), ["too-long"]);
 });
+
+// ── Findings of the independent review ──────────────────────────────────────────────────────────────────
+test("the whole private key is blocked and redacted, not only its header", () => {
+  const key = SECRETS.privateKey();
+  const text = `here:\n${key}\nthanks`;
+  const out = redact(text, scan(text));
+  assert.equal(out, "here:\n[SECRET_1]\nthanks");
+  const headless = key.split("\n").slice(1).join("\n");
+  assert.ok(!out.includes(headless.split("\n")[0]));
+});
+
+test("a keyword at the end of an identifier counts, as in .env files and OAuth answers", () => {
+  const v = SECRETS.github().slice(4);
+  for (const t of [`GITHUB_TOKEN=${v}`, `AWS_SECRET_ACCESS_KEY=${v.slice(0, 20)}/${v.slice(20)}`, `DB_PASSWORD=Xy7${v.slice(0, 9)}!`,
+    `{"access_token":"${v}","refresh_token":"1//${v}"}`, `{"accessToken": "${v}"}`, `key: ${v}`, `STRIPE_SECRET = ${v}`])
+    assert.equal(verdict(scan(t)), "block", t.replace(v, "<value>"));
+  for (const t of ["max_tokens = 4096000000000000000", "primary key: users_id_column_name", "the monkey: banana_bread_recipe"])
+    assert.equal(verdict(scan(t)), "pass", t);
+});
+
+test("Basic and lowercase bearer credentials are blocked; a package name starting with sk- is not", () => {
+  const basic = Buffer.from(`admin:${SECRETS.github().slice(4, 20)}`).toString("base64");
+  assert.equal(verdict(scan(`Authorization: Basic ${basic}`)), "block");
+  assert.equal(verdict(scan(`authorization: bearer ${SECRETS.github().slice(4)}`)), "block");
+  assert.equal(verdict(scan("pip install sk-learn-preprocessing-utils")), "pass");
+});
+
+test("a NIE with the wrong control letter passes", () => {
+  const n = SECRETS.nie();
+  assert.equal(verdict(scan(`NIE ${n}`)), "block");
+  assert.equal(verdict(scan(`NIE ${n.slice(0, 8)}${n[8] === "T" ? "R" : "T"}`)), "pass");
+});
+
+test("a log with a finding on every line is still scanned in linear time", () => {
+  const log = Array.from({ length: 20000 }, (_, i) => `line ${i} user${i}@example.com ok`).join("\n");
+  const t = performance.now();
+  const found = scan(log);
+  assert.equal(found.length, 20000);
+  assert.equal(found.at(-1).line, 20000);
+  assert.ok(performance.now() - t < 500, `${(performance.now() - t).toFixed(0)} ms`);
+});
+
+test("the state on disk holds neither the code nor anything fast to guess the message from", () => {
+  const msg = `DNI ${dni()}`;
+  const b = decide({ prompt: msg, state: {}, now: NOW, rand });
+  const saved = JSON.stringify(b.state);
+  assert.ok(!saved.includes(b.code), "the code is not stored");
+  assert.ok(!saved.includes(msg));
+  assert.equal(decide({ prompt: `askflow:allow ${b.code}\n${msg}`, state: b.state, now: NOW + 1, rand }).verdict, "allowed");
+});
+
+test("a message too long to check says it was not kept, so nothing is lost without notice", () => {
+  const r = decide({ prompt: "x".repeat(3_000_001), state: {}, now: NOW, rand });
+  assert.equal(r.verdict, "block");
+  assert.equal(r.redacted, undefined);
+  assert.equal(r.code, undefined);
+});

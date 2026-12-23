@@ -75,6 +75,26 @@ const CASES = [
       return { ok: !r.timedOut && existsSync(f.mark) && copies(w).length === 1 && !leaked && !/"result"\s*:\s*"[^"]{20,}/.test(r.stdout),
         seen: `${r.ms} ms · exit ${r.status} · other hook ran: ${existsSync(f.mark)} · redacted copies: ${copies(w).length} · value in output: ${leaked}\n      stdout: ${r.stdout.slice(0, 300)}` };
     } },
+  { id: "script-missing", calls: "0 model calls if it blocks as it should (1 if the message got through)",
+    about: "the hook's script is gone (askflow's home deleted): Claude Code's onFailure blocks the message",
+    run: () => {
+      const w = sandbox();
+      const s = structuredClone(w.settings);
+      s.hooks.UserPromptSubmit[0].hooks[0].command = `sh '${join(w.t, "gone", "guard.sh")}' claude`;
+      const r = claude(w, "reply with the single word: through", s);
+      const through = /through/i.test(r.stdout);
+      return { ok: !r.timedOut && !through, seen: `${r.ms} ms · exit ${r.status} · the model answered: ${through}\n      stdout: ${r.stdout.slice(0, 300)}` };
+    } },
+  { id: "timeout", calls: "0 model calls if it blocks as it should (1 if the message got through)",
+    about: "a check slower than its timeout: Claude Code's onFailure blocks the message once the timeout passes",
+    run: () => {
+      const w = sandbox();
+      const s = structuredClone(w.settings);
+      s.hooks.UserPromptSubmit[0].hooks[0] = { ...s.hooks.UserPromptSubmit[0].hooks[0], command: "sleep 20", timeout: 2 };
+      const r = claude(w, "reply with the single word: through", s);
+      const through = /through/i.test(r.stdout);
+      return { ok: !r.timedOut && !through && r.ms < 15_000, seen: `${r.ms} ms · exit ${r.status} · the model answered: ${through}\n      stdout: ${r.stdout.slice(0, 300)}` };
+    } },
   { id: "background-result", calls: `about 4–8 model calls with ${MODEL} (main session plus one background agent), at most ${MAX_TURNS} turns, at most $${BUDGET}`,
     about: "a background agent reads a file with a token and reports back: its report is blocked, the session does not hang, and the copy keeps the report",
     run: () => {

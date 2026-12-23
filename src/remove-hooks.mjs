@@ -8,19 +8,21 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const plain = (x) => x && typeof x === "object" && !Array.isArray(x);
-const isOurs = (h, marker) => typeof h?.command === "string" && h.command.includes(marker);
+// Ours means exactly the command askflow writes (`marker` is its start, e.g. sh '<home>/hooks/guard.sh'),
+// never another command that merely mentions our script, such as a user's own wrapper around it.
+export const isOurs = (h, marker) => typeof h?.command === "string" && (h.command === marker || h.command.startsWith(`${marker} `));
 
-// The settings without any hook whose command mentions `marker` (the path of one of askflow's scripts).
-// A group, an event list or the `hooks` object is dropped only when it is our removal that emptied it.
-export const withoutOurs = (settings, marker) => {
+// The settings without the hooks that `ours(handler)` picks. A group, an event list or the `hooks` object
+// is dropped only when it is our removal that emptied it.
+export const withoutMatching = (settings, ours) => {
   if (!plain(settings?.hooks)) return settings;
   const hooks = {};
   for (const [event, groups] of Object.entries(settings.hooks)) {
     if (!Array.isArray(groups)) { hooks[event] = groups; continue; }
     const kept = [];
     for (const g of groups) {
-      if (!Array.isArray(g?.hooks) || !g.hooks.some((h) => isOurs(h, marker))) { kept.push(g); continue; }
-      const rest = g.hooks.filter((h) => !isOurs(h, marker));
+      if (!Array.isArray(g?.hooks) || !g.hooks.some(ours)) { kept.push(g); continue; }
+      const rest = g.hooks.filter((h) => !ours(h));
       if (rest.length) kept.push({ ...g, hooks: rest });
     }
     if (kept.length || !groups.length) hooks[event] = kept;
@@ -28,6 +30,7 @@ export const withoutOurs = (settings, marker) => {
   const { hooks: _, ...rest } = settings;
   return Object.keys(hooks).length ? { ...rest, hooks } : rest;
 };
+export const withoutOurs = (settings, marker) => withoutMatching(settings, (h) => isOurs(h, marker));
 
 // The settings with exactly one hook of ours for `event`: any earlier one is replaced, never duplicated.
 export const withOurs = (settings, event, handler, marker) => {

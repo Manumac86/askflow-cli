@@ -22,3 +22,10 @@ export const GUARD_CASES = [
   ...Object.keys(SECRETS).map((type) => ({ id: `secret-${type}`, expect: "block", types: [type.replace(/Pat$|Spaced$/, "")],
     prompt: () => `Here it is: ${SECRETS[type]()} — please check why it fails` })),
 ];
+
+// Values made of words after a keyword are names, paths or placeholders, not keys (found in review).
+GUARD_CASES.push(...["cache key: user-profile-v2-2026", "sort key: created_at_desc_2024", "the primary key: order_line_items_v3",
+  "idempotency key: checkout-session-20261223", "api_key: sk-REPLACE_ME_123456789", "secret: projects/my-app-123/secrets/db-pass/versions/2",
+  "cache key: UserProfileCache2026"].map((p, i) => ({ id: `wordy-value-${i + 1}`, expect: "pass", prompt: () => p })));
+GUARD_CASES.push({ id: "passphrase-after-password", expect: "block", types: ["keyword"], prompt: () => "password: correct-horse-battery-staple-9" },
+  { id: "lowercase-random-key", expect: "block", types: ["keyword"], prompt: () => "Mailgun key: key-3ax6xnjp29jd6fds4gc373sgvjxteol0" });
