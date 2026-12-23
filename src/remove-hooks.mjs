@@ -39,6 +39,12 @@ export const withOurs = (settings, event, handler, marker) => {
   return { ...base, hooks: { ...hooks, [event]: [...(Array.isArray(hooks[event]) ? hooks[event] : []), { hooks: [handler] }] } };
 };
 
+// The settings with one more group for `event`, after the groups already there.
+export const addGroup = (settings, event, group) => {
+  const hooks = plain(settings?.hooks) ? settings.hooks : {};
+  return { ...settings, hooks: { ...hooks, [event]: [...(Array.isArray(hooks[event]) ? hooks[event] : []), group] } };
+};
+
 const stamp = () => new Date().toISOString().slice(0, 10);
 const backupOf = (file, today) => {
   let bak = `${file}.bak-askflow-${today}`;

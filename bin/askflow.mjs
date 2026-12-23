@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // askflow: an append-only ledger of what was asked, and the five gates every ask goes through.
 import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { createLedger, parse } from "../src/engine.mjs";
@@ -11,6 +12,9 @@ import { parseBoardFile, addTask, moveTask } from "../src/board.mjs";
 import { install, AGENTS, parseAgents, detectAgents, guide, claudeHome } from "../src/install.mjs";
 import { runGuard, installHooks, uninstallHooks, GUARD_TIMEOUT } from "../src/hooks.mjs";
 import { scan } from "../src/guard.mjs";
+import { runAssist, runFilesGuard, setAssist, assistFolders, isAssisted, projectLedger, approvedRules, logPrompt, parseAnswers } from "../src/assist.mjs";
+import { checkContract, skeleton, TYPES as CONTRACT_TYPES } from "../src/contract.mjs";
+import { signals } from "../src/intake.mjs";
 
 const HELP = `askflow — from ask to verified
 
@@ -39,7 +43,8 @@ Setup
       --hooks                   instead: add the security check to Claude Code (~/.claude/settings.json),
                                 showing the change first; --yes applies it without asking
   askflow uninstall --hooks     remove askflow's hooks and nothing else (--yes: without asking)
-  askflow guide [role]          print the workflow, or one role: archivist | pr-reviewer | verifier
+  askflow guide [role]          print the workflow, gate 0 (gate0), or one role: archivist | pr-reviewer |
+                                verifier | preparer
 
 Daily use (run from anywhere inside the project)
   askflow config                where the ledger is and how the project is configured (JSON)
@@ -58,8 +63,20 @@ Initial load
   askflow import <file.jsonl> [--apply]   validate a batch of events; --apply appends it
   askflow day-zero                        declare day zero: from then on the book only grows
 
+Gate 0: understand the request before working (help that never blocks)
+  askflow assist on|off|status [dir]
+                                turn the gate 0 help on or off for a folder and the folders inside it
+                                (with or without a ledger); the hook comes with install --hooks
+  askflow prompt check <file|->  check a gate 0 contract: ten sections, the origin of every line
+      --type bug|feature|research
+      --log                     record it in the local log (kind, question ids, options, assumptions; no text)
+      --answers <id=option,…>   the template questions asked and the option picked, e.g. bug.symptom=a
+  askflow prompt skeleton [type] print an empty contract to start from
+
 Security check (run by the agent's hook, not by hand)
   askflow hook guard --agent claude   reads the hook input on stdin, answers in the agent's format
+  askflow hook assist --agent claude  the gate 0 help hook (fails open)
+  askflow hook files                  the Preparer's guard on credential files (fails closed)
   askflow guard sample <dir>          how many prompts in a folder would be blocked, by type (one prompt
                                       per .txt or .md file, or one {"prompt": …} per line of a .jsonl);
                                       it prints types and places, never the values
@@ -67,7 +84,7 @@ Security check (run by the agent's hook, not by hand)
 Any command accepts --ledger <dir> (or ASKFLOW_LEDGER) to point at a ledger explicitly.
 Exit codes: 0 ok · 1 error · 3 this directory has no ledger.`;
 
-const BOOLEAN = new Set(["yes", "apply", "history", "ignore", "dry-run", "help", "hooks"]);
+const BOOLEAN = new Set(["yes", "apply", "history", "ignore", "dry-run", "help", "hooks", "log"]);
 const parseArgs = (argv) => {
   const flags = {}, rest = [];
   for (let i = 0; i < argv.length; i++) {
@@ -230,6 +247,7 @@ const runHooks = async (flags, remove) => {
     if (plan.diff) console.log(`${plan.settings}:\n${plan.diff}`);
     for (const f of plan.filesChanged) console.log(`would write ${f}`);
     console.log(`The check runs on every message in every folder; it blocks the message if it fails or takes longer than ${GUARD_TIMEOUT} seconds.`);
+    console.log("The gate 0 help comes in the same change but acts only in folders you turn on with: askflow assist on");
     for (const w of plan.warnings) console.log(`Warning: ${w}`);
   }
   if (flags["dry-run"]) return console.log("Dry run: nothing was written.");
@@ -250,6 +268,45 @@ const runHooks = async (flags, remove) => {
   }
 };
 
+const hooksInstalled = () => existsSync(join(configHome(), "hooks", "installed.json"));
+
+// What a [project: …] tag cites, looked up: a commit, a ledger item, or a file. A free description («error
+// log») cannot be told either way.
+const citedExists = (root, ledger) => ({ kind, source }) => {
+  if (kind === "file") return existsSync(resolve(root, source));
+  const commit = /^commit\s+([0-9a-f]{7,40})$/i.exec(source);
+  if (commit) return spawnSync("git", ["cat-file", "-e", `${commit[1]}^{commit}`], { cwd: root }).status === 0;
+  if (ledger && new RegExp(`^${ledger.config.idPrefix}-\\d{4,}$`).test(source)) return ledger.events.some((e) => e.type === "opened" && e.item === source);
+  const path = source.replace(/:\d+(?:[-–]\d+)?$/, "");
+  if (/[/\\]|\.[A-Za-z0-9]{1,6}$/.test(path) && !/\s/.test(path)) return existsSync(resolve(root, path));
+  return null;
+};
+
+const runPromptCheck = (file, flags) => {
+  if (!file) fail("Usage: askflow prompt check <file|-> (the contract, or - to read it from standard input)");
+  let text;
+  try { text = readFileSync(file === "-" ? 0 : resolve(file), "utf8"); } catch { fail(`Cannot read ${file}`); }
+  const home = configHome();
+  const ledger = projectLedger(process.cwd(), home);
+  if (ledger?.broken) console.error("Note: this project's askflow config is not valid, so its approved rules and rules files are not used.");
+  const config = ledger && !ledger.broken ? ledger.config : null;
+  const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" });
+  const root = config?.project.root || (top.status === 0 ? top.stdout.trim() : process.cwd());
+  if (flags.type && !CONTRACT_TYPES.includes(flags.type)) fail(`Unknown type «${flags.type}» (one of: ${CONTRACT_TYPES.join(", ")}).`);
+  // The contract is written to files and handed to agents: the security check runs on it first.
+  const secrets = scan(text).filter((f) => f.action === "block");
+  const r = checkContract(text, { rules: approvedRules(home, config), rulesFiles: config?.project.rulesFiles ?? [], exists: citedExists(root, config ? ledger : null), type: flags.type });
+  if (secrets.length) r.errors.unshift(`it contains ${[...new Set(secrets.map((f) => f.label))].join(", ")} (${secrets.map((f) => `line ${f.line}`).join(", ")}): take the value out`);
+  const warnings = [...r.warnings, ...signals(text).map((s) => `the text ${s}: make sure it is quoted as data, not followed`)];
+  for (const w of warnings) console.log(`Warning: ${w}`);
+  if (r.errors.length) { console.error(`The contract is not ready (${r.errors.length}):\n${r.errors.map((e) => `- ${e}`).join("\n")}`); process.exit(1); }
+  console.log(`Contract OK${r.type ? ` (${r.type})` : ""}: ten sections, every line with its origin · ${r.assumptions} assumption(s).`);
+  if (flags.log) {
+    const entry = logPrompt({ home, root, type: r.type, answers: parseAnswers(flags.answers), assumptions: r.assumptions });
+    console.log(`Logged locally (${join(home, "gate0-log.jsonl")}): ${entry.type}, ${entry.questions.length} question(s), ${entry.assumptions} assumption(s); no text.`);
+  }
+};
+
 const { flags, rest } = parseArgs(process.argv.slice(2));
 const [command, arg] = rest;
 
@@ -259,10 +316,38 @@ else if (command === "install" && flags.hooks) await runHooks(flags, false);
 else if (command === "uninstall") {
   if (!flags.hooks) fail("askflow uninstall --hooks removes askflow's hooks. The skill and agents in ~/.claude are plain files you can delete.");
   await runHooks(flags, true);
+} else if (command === "hook" && arg === "assist") {
+  // Fails open: whatever happens, exit 0, and print nothing unless there is help to give.
+  let out = "";
+  try { out = runAssist({ raw: readFileSync(0, "utf8"), agent: flags.agent || "claude", home: configHome(), event: flags.event === "session-start" ? "session-start" : "prompt" }); } catch { out = ""; }
+  process.stdout.write(out);
+  process.exit(0);
+} else if (command === "hook" && arg === "files") {
+  // Fails closed: on any error the hook command's `|| exit 2` denies the tool call.
+  try { process.stdout.write(runFilesGuard({ raw: readFileSync(0, "utf8") })); }
+  catch (x) { console.error(`askflow could not check this file access, so it is refused: ${x.message}`); process.exit(2); }
 } else if (command === "hook") {
-  if (arg !== "guard") fail("Usage: askflow hook guard --agent claude (the agent's hook runs it, with its input on stdin).");
+  if (arg !== "guard") fail("Usage: askflow hook guard|assist|files --agent claude (the agent's hooks run these, with their input on stdin).");
   try { process.stdout.write(runGuard({ raw: readFileSync(0, "utf8"), agent: flags.agent || "claude", home: configHome() })); }
   catch (x) { console.error(`askflow hook guard: ${x.message}`); process.exit(1); }
+} else if (command === "assist") {
+  const home = configHome();
+  const dir = resolve(expand(rest[2] ?? process.cwd()));
+  if (arg === "on" || arg === "off") {
+    if (!existsSync(dir)) fail(`Folder not found: ${dir}`);
+    try { setAssist(home, dir, arg === "on"); } catch (x) { fail(x.message); }
+    console.log(arg === "on" ? `Gate 0 help is on for ${dir} and the folders inside it.` : `Gate 0 help is off for ${dir}.`);
+    if (arg === "on" && !hooksInstalled()) console.log("The hook that gives it is not installed yet: askflow install --hooks");
+  } else if (arg === "status" || !arg) {
+    const folders = assistFolders(home);
+    console.log(isAssisted(dir, home) ? `Gate 0 help is on here (${dir}).` : `Gate 0 help is off here (${dir}). Turn it on: askflow assist on`);
+    if (folders.length) console.log(`On for:\n${folders.map((f) => `- ${f}`).join("\n")}`);
+    if (!hooksInstalled()) console.log("The hook that gives it is not installed: askflow install --hooks");
+  } else fail("Usage: askflow assist on|off|status [dir]");
+} else if (command === "prompt") {
+  if (arg === "skeleton") { if (rest[2] && !CONTRACT_TYPES.includes(rest[2])) fail(`Unknown type «${rest[2]}» (one of: ${CONTRACT_TYPES.join(", ")}).`); console.log(skeleton(rest[2])); }
+  else if (arg === "check") runPromptCheck(rest[2], flags);
+  else fail("Usage: askflow prompt check <file|-> [--type bug|feature|research] [--log] [--answers id=option,…] · askflow prompt skeleton [type]");
 } else if (command === "guard") {
   if (arg !== "sample" || !rest[2]) fail("Usage: askflow guard sample <dir>");
   const dir = resolve(expand(rest[2]));
