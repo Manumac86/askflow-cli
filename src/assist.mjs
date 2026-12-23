@@ -5,11 +5,11 @@
 // It acts only in folders where it was turned on (`askflow assist on`), with or without a ledger. It reads
 // git and the ledger to give the agent facts, and keeps per session only whether the first message has had
 // its help; it never stores the text of a message.
-import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, realpathSync, statSync, renameSync } from "node:fs";
 import { dirname, join, resolve, sep, isAbsolute } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { classify, fullContext, signals, HINT } from "./intake.mjs";
+import { classify, fullContext, signals, HINT, ALLOW_LINE } from "./intake.mjs";
 import { scan } from "./guard.mjs";
 import { resolveLedger, CONFIG } from "./resolve.mjs";
 import { normalize, checkConfig } from "./config.mjs";
@@ -24,7 +24,13 @@ const DONE = ["verified", "closed"];
 const readJson = (file, fallback) => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return fallback; } };
 const real = (p) => { try { return realpathSync(p); } catch { return resolve(p); } };
 const within = (dir, root) => dir === root || dir.startsWith(root.endsWith(sep) ? root : root + sep);
-const writePrivate = (file, text) => { mkdirSync(dirname(file), { recursive: true, mode: 0o700 }); writeFileSync(file, text, { mode: 0o600 }); };
+// Written to a temporary file and renamed, so two sessions writing at once never leave a half-written file.
+const writePrivate = (file, text) => {
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  const tmp = `${file}.${process.pid}-${Date.now()}.tmp`;
+  writeFileSync(tmp, text, { mode: 0o600 });
+  renameSync(tmp, file);
+};
 
 // ── Where the help is on ────────────────────────────────────────────────────────────────────────────────
 const settingsFile = (home) => join(home, "settings.json");
@@ -116,7 +122,8 @@ export const runAssist = ({ raw, agent = "claude", home, now = Date.now(), event
     const kind = classify(prompt, { first: !seen || seen.again });
     if (kind === "skip") return "";
     // A message the security check blocks never reaches the model: it gets no help and changes no state.
-    if (scan(prompt).some((f) => f.action === "block")) return "";
+    // One that starts with an allow code is the check's to decide; if it lets it through, it gets help.
+    if (!ALLOW_LINE.test(prompt) && scan(prompt).some((f) => f.action === "block")) return "";
     const ledger = projectLedger(cwd, home);
     if (ledger?.broken) return ""; // the security check reports a broken config, once; the help stays off
     if (kind === "hint") return render(agent, HINT);
@@ -127,8 +134,9 @@ export const runAssist = ({ raw, agent = "claude", home, now = Date.now(), event
       signals: signals(prompt),
       unattended: !!(env.ASKFLOW_UNATTENDED || env.CI),
     });
-    state.sessions[id] = { at: now, again: false };
-    writePrivate(statePath(home), JSON.stringify(state));
+    const latest = loadState(home, now); // another session may have written since this one read
+    latest.sessions[id] = { at: now, again: false };
+    writePrivate(statePath(home), JSON.stringify(latest));
     return render(agent, text);
   } catch {
     return "";
@@ -143,22 +151,25 @@ export const render = (agent, context) => {
 };
 
 // ── The Preparer's guard on credential files (fails closed: the hook command adds `|| exit 2`) ──────────
-const WALK_LIMIT = 20_000;
+const WALK_LIMIT = 200_000, WALK_MS = 2000;   // the hook's own timeout is 5 s, and a timeout refuses
 const SKIP = new Set(["node_modules", ".git", ".hg", ".svn"]);
-// Every file under `dir`, relative to it, or null when there are more than WALK_LIMIT.
-export const listFiles = (dir) => {
+const target = (p) => { try { return realpathSync(p); } catch { return null; } };
+// Every file under `dir`, relative to it (a link as { path, target }), or null when there are more than
+// WALK_LIMIT or listing takes longer than WALK_MS: the caller then refuses rather than guess.
+export const listFiles = (dir, { started = Date.now() } = {}) => {
   const out = [];
   if (!existsSync(dir)) return out;
-  if (!statSync(dir).isDirectory()) return [dir.split(sep).at(-1)];
+  if (!statSync(dir).isDirectory()) return [{ path: dir.split(sep).at(-1), target: target(dir) }];
   const stack = [""];
   while (stack.length) {
+    if (Date.now() - started > WALK_MS) return null;
     const rel = stack.pop();
     let entries;
     try { entries = readdirSync(join(dir, rel), { withFileTypes: true }); } catch { continue; }
     for (const e of entries) {
       const p = rel ? `${rel}/${e.name}` : e.name;
       if (e.isDirectory()) { if (!SKIP.has(e.name)) stack.push(p); continue; }
-      out.push(p);
+      out.push(e.isSymbolicLink() ? { path: p, target: target(join(dir, p)) } : p);
       if (out.length > WALK_LIMIT) return null;
     }
   }
@@ -170,7 +181,7 @@ export const runFilesGuard = ({ raw }) => {
   const cwd = typeof input?.cwd === "string" ? input.cwd : process.cwd();
   const tool = String(input?.tool_name ?? "");
   const args = input?.tool_input ?? {};
-  const r = checkToolUse(tool, args, { list: (p) => listFiles(resolve(cwd, p)) });
+  const r = checkToolUse(tool, args, { list: (p) => listFiles(resolve(cwd, p)), real: (p) => target(resolve(cwd, String(p ?? ""))) ?? String(p ?? "") });
   if (r.allow) return "";
   return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: r.reason } }) + "\n";
 };

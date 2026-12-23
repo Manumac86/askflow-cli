@@ -273,12 +273,13 @@ const hooksInstalled = () => existsSync(join(configHome(), "hooks", "installed.j
 // What a [project: …] tag cites, looked up: a commit, a ledger item, or a file. A free description («error
 // log») cannot be told either way.
 const citedExists = (root, ledger) => ({ kind, source }) => {
-  if (kind === "file") return existsSync(resolve(root, source));
+  const inside = (p) => { const full = resolve(root, p); return (full === root || full.startsWith(root + "/")) && existsSync(full); };
+  if (kind === "file") return inside(source);
   const commit = /^commit\s+([0-9a-f]{7,40})$/i.exec(source);
   if (commit) return spawnSync("git", ["cat-file", "-e", `${commit[1]}^{commit}`], { cwd: root }).status === 0;
-  if (ledger && new RegExp(`^${ledger.config.idPrefix}-\\d{4,}$`).test(source)) return ledger.events.some((e) => e.type === "opened" && e.item === source);
+  if (/^[A-Z]+-\d{4,}$/.test(source)) return !!ledger && ledger.events.some((e) => e.type === "opened" && e.item === source);
   const path = source.replace(/:\d+(?:[-–]\d+)?$/, "");
-  if (/[/\\]|\.[A-Za-z0-9]{1,6}$/.test(path) && !/\s/.test(path)) return existsSync(resolve(root, path));
+  if (/[/\\]|\.[A-Za-z0-9]{1,6}$/.test(path) && !/\s/.test(path)) return inside(path);
   return null;
 };
 

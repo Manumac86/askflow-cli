@@ -3,7 +3,7 @@
 // ASKFLOW_CLAUDE_HOME: nothing touches the real ones.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, realpathSync, chmodSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, realpathSync, chmodSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -383,4 +383,37 @@ test("gate0.rules in the config: well-formed or refused; a 0.1 config is still v
   assert.deepEqual(checkConfig(normalize({ ...base, gate0: { rules: [{ id: "bugs-need-a-test", text: "x", applies: ["bug"] }] } })), []);
   for (const rules of ["x", [{ id: "Bad Id", text: "x" }], [{ id: "a", text: "" }], [{ id: "a", text: "x", applies: ["chore"] }], [{ id: "a", text: "x" }, { id: "a", text: "y" }]])
     assert.ok(checkConfig(normalize({ ...base, gate0: { rules } })).some((e) => /gate0\.rules/.test(e)), JSON.stringify(rules));
+});
+
+// ── Findings of the independent review ────────────────────────────────────────────────────────────────
+test("review 2: through the real hook, a link to .env and a name in capitals are refused", () => {
+  const w = world();
+  writeFileSync(join(w.root, ".env"), "TOKEN=x\n");
+  spawnSync("ln", ["-s", ".env", "notes.txt"], { cwd: w.root });
+  assert.ok(denied(filesHook(w, "Read", { file_path: join(w.root, "notes.txt") })));
+  assert.ok(denied(filesHook(w, "Grep", { pattern: "TOKEN", path: "notes.txt" })));
+  assert.ok(denied(filesHook(w, "Read", { file_path: join(w.root, ".ENV") })));
+  assert.ok(denied(filesHook(w, "Grep", { pattern: "TOKEN", glob: "*.txt" })), "the link is in reach of the search");
+});
+
+test("review 9: the Preparer's hook also blocks when it times out", () => {
+  const front = /^---\n([\s\S]*?)\n---/.exec(readFileSync(fileURLToPath(new URL("../agents/askflow-preparer.md", import.meta.url)), "utf8"))[1];
+  assert.match(front, /onFailure: block/);
+});
+
+test("review 10: a citation outside the project, or a ledger item with no ledger, does not count as existing", () => {
+  const w = world();
+  for (const cite of ["../../../../etc/hosts", "A-0001"]) {
+    const r = run(w, ["prompt", "check", "-"], { input: contract(w, { context: `See it. [project: ${cite}]` }) });
+    assert.equal(r.status, 1, cite);
+    assert.match(r.stderr, /is not in the project/);
+  }
+});
+
+test("review 11: a message with an allow code gets help when it is the first; state writes are atomic", () => {
+  const w = world();
+  on(w);
+  assert.ok(assist(w, `askflow:allow ABCDEF12\narregla el login, el token es ${SECRETS.github()}`).context);
+  assert.deepEqual(readFileSync(join(w.home, "assist-state.json"), "utf8").startsWith("{"), true);
+  assert.equal(readdirSync(w.home).filter((f) => f.endsWith(".tmp")).length, 0, "no temporary file left behind");
 });

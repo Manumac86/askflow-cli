@@ -210,6 +210,11 @@ contract or of an answer. Entries older than 90 days are deleted.
   gate 0. How well it does that is measured with a model (`npm run eval:gate0`), not guaranteed.
 - **Whether the agent asks well, assumes visibly and keeps to your scope depends on the model.** askflow
   checks the contract's structure and origins with code; the rest is measured with the model cases.
+- **The Preparer's guard on credential files goes by name and location**: `.env`, keys, `credentials.json`,
+  `~/.ssh` and the like, in any case and through links. A secret in a file with an ordinary name is not
+  recognised. A search is checked against the files it would reach, except inside `node_modules`, `.git`
+  and other version-control folders; one over more than 200,000 files, or that takes more than 2 seconds
+  to list, is refused.
 - **Only Claude Code gets the help as a hook for now.**
 
 ## Set a project up

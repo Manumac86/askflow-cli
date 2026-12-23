@@ -11,6 +11,7 @@ hooks:
         - type: command
           command: "askflow hook files || exit 2"
           timeout: 5
+          onFailure: block
 ---
 
 You prepare work; you never do it. From the user's literal text and the facts of the project you write the
