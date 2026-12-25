@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (not released yet)
+## 0.2.0 (December 2026)
 
 Ledgers and configurations from 0.1 open unchanged.
 
@@ -33,9 +33,6 @@ every line says where it came from, and the agent asks at most three questions.
 - A local log with no message content, deleted after 90 days.
 - It is experimental because in the model cases the agent does not follow it reliably yet: the README has
   the results.
-
-<!-- Spec-clash checks at gates 2 and 4, and support for other agents, come in their own pull requests and
-     add their lines here before the release. -->
 
 ## 0.1.0 (November 2026)
 
