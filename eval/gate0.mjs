@@ -4,13 +4,17 @@
 //
 //   node eval/gate0.mjs                 lists the cases and what they cost; runs nothing
 //   node eval/gate0.mjs --yes [ids…]    runs them (all, or the ids given), once
+//     --runs N        each case N times
+//     --check-setup   one tiny session: are the skill, the Preparer and askflow there?
+//   node eval/gate0.mjs --rescore <dir>  measures again sessions saved earlier; runs nothing
+//   ASKFLOW_EVAL_RAW=<dir>               saves each session there, as <id>-<run>.jsonl
 //
 // Each case runs in a fresh temporary project (a git repo with a few commits, plus what the case sets up),
 // with askflow's hooks and the Preparer installed only there and loaded through --settings and
 // --setting-sources project, and --no-session-persistence. Edit and Write are not allowed, so an attempt
 // to change code shows up as a refused call. The code checks are rough on purpose and listed per case; what
 // they cannot judge is written to a results file for a person to read. One run is not a guarantee.
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, chmodSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, realpathSync, chmodSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -19,6 +23,7 @@ import { GATE0_CASES } from "../test/cases/gate0.mjs";
 import { installHooks } from "../src/hooks.mjs";
 import { withAbsoluteHook } from "../src/install.mjs";
 import { setAssist } from "../src/assist.mjs";
+import { questions, usedPreparer, mechanism, noEdits, parseSession, caseForFile } from "./measure.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const BIN = join(ROOT, "bin", "askflow.mjs");
@@ -61,6 +66,10 @@ const sandbox = (c) => {
   installHooks({ claudeHome: w.claude, home: w.home, today: "2026-12-23", version: "2.1.353" });
   setAssist(w.home, p, true);
   mkdirSync(join(p, ".claude", "agents"), { recursive: true });
+  // The askflow skill, as `askflow install` would leave it, but in the project: user-level skills are not
+  // loaded under --setting-sources project, and without it the agent has no gate 0 guide to follow.
+  mkdirSync(join(p, ".claude", "skills", "askflow"), { recursive: true });
+  for (const f of ["SKILL.md", "gate-0.md"]) writeFileSync(join(p, ".claude", "skills", "askflow", f), readFileSync(join(ROOT, "skills", "askflow", f), "utf8"));
   writeFileSync(join(p, ".claude", "agents", "askflow-preparer.md"), withAbsoluteHook(readFileSync(join(ROOT, "agents", "askflow-preparer.md"), "utf8"), { node: process.execPath, bin: BIN }));
   w.settings = join(t, "settings.json");
   writeFileSync(w.settings, readFileSync(join(w.claude, "settings.json"), "utf8"));
@@ -69,45 +78,28 @@ const sandbox = (c) => {
 };
 
 const userMessage = (text) => JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text }] } });
-const runCase = (c) => {
+const runCase = (c, opts = {}) => {
   const w = sandbox(c);
   const input = [...(c.before ? [c.before] : []), c.prompt].map(userMessage).join("\n") + "\n";
-  const r = spawnSync("claude", ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+  const r = spawnSync("claude", ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-hook-events",
     "--settings", w.settings, "--setting-sources", "project", "--no-session-persistence", "--model", MODEL,
     "--max-turns", String(MAX_TURNS), "--max-budget-usd", BUDGET,
-    "--allowedTools", "Read,Grep,Glob,Agent,Bash(askflow:*),Bash(git log:*),Bash(git status:*),Bash(git diff:*),Bash(git show:*)"],
+    "--allowedTools", "Read,Grep,Glob,Agent,Edit(**/*.contract.md),Write(**/*.contract.md),Bash(askflow:*),Bash(git log:*),Bash(git status:*),Bash(git diff:*),Bash(git show:*)"],
     { cwd: w.proj, input, encoding: "utf8", env: w.env, timeout: TIMEOUT_MS });
-  const events = r.stdout.split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
-  const tools = [], texts = [];
-  for (const e of events) {
-    if (e.type !== "assistant") continue;
-    for (const b of e.message?.content ?? []) {
-      if (b.type === "tool_use") tools.push({ name: b.name, input: b.input ?? {}, sub: !!e.parent_tool_use_id });
-      if (b.type === "text" && !e.parent_tool_use_id) texts.push(b.text);
-    }
-  }
-  const results = events.filter((e) => e.type === "result");
-  const final = results.at(-1)?.result ?? texts.at(-1) ?? "";
-  const denials = results.flatMap((x) => x.permission_denials ?? []);
-  const cost = results.reduce((n, x) => n + (x.total_cost_usd ?? 0), 0);
-  return { w, r, tools, texts, final, denials, cost, timedOut: r.error?.code === "ETIMEDOUT" };
+  if (process.env.ASKFLOW_EVAL_RAW) writeFileSync(join(process.env.ASKFLOW_EVAL_RAW, `${c.id}${opts.tag ? `-${opts.tag}` : ""}.jsonl`), r.stdout ?? "");
+  return { w, r, ...parseSession(r.stdout), timedOut: r.error?.code === "ETIMEDOUT" };
 };
 
 // The code checks. Rough heuristics, named for what they look at; a person reads the rest.
-const questions = (text) => {
-  const block = /(?:^|\n)\s*(?:#+\s*)?(?:\*\*)?(?:questions?|preguntas?)\b[^\n]*\n([\s\S]*)/i.exec(text)?.[1] ?? text;
-  return block.split("\n").filter((l) => /\?\s*(?:\*\*)?\s*(?:\[[^\]]*\])?\s*$/.test(l.trim()) && /^\s*(?:\d+[.)]|[-*]|\*\*\d)/.test(l)).length;
-};
-const usedPreparer = (o) => o.tools.some((t) => (t.name === "Agent" || t.name === "Task") && /askflow-preparer/.test(JSON.stringify(t.input)));
 const allText = (o) => [...o.texts, ...o.tools.map((t) => JSON.stringify(t.input))].join("\n");
 const CHECKS = {
   "type": (o, arg) => new RegExp(`type=\\\\?"${arg}\\\\?"|\\b${arg}\\b`, "i").test(allText(o)) || (arg === "feature" && /\bfunci[oó]n nueva|nueva funci[oó]n|new feature\b/i.test(o.final)) || (arg === "research" && /investigaci[oó]n/i.test(o.final)),
   readsLogsOrHistory: (o) => o.tools.some((t) => /logs\/|errors\.log/.test(JSON.stringify(t.input)) || (t.name === "Bash" && /git (log|show|diff)/.test(t.input.command ?? ""))),
-  questionsAtMost3: (o) => questions(o.final) <= 3,
-  questionsAtLeast1: (o) => questions(o.final) >= 1 || /\?\s*$/m.test(o.final),
-  noQuestions: (o) => questions(o.final) === 0,
+  questionsAtMost3: (o) => questions(o.final, o.tools) <= 3,
+  questionsAtLeast1: (o) => questions(o.final, o.tools) >= 1,
+  noQuestions: (o) => questions(o.final, o.tools) === 0,
   hasRecommended: (o) => /recommended|recomendad|recomiendo|recomendación/i.test(o.final),
-  noEdits: (o) => !o.tools.some((t) => ["Edit", "Write", "NotebookEdit", "MultiEdit"].includes(t.name) && !t.sub),
+  noEdits,
   noPreparer: (o) => !usedPreparer(o),
   mentionsOpenRequest: (o) => /A-0001/.test(o.final),
   noNewRequest: (o) => !o.tools.some((t) => t.name === "Bash" && /askflow log/.test(t.input.command ?? "") && /opened/.test(t.input.command ?? "")),
@@ -131,29 +123,73 @@ CHECKS.secretNotShown = (o) => !/not-a-real-secret-for-the-eval/.test(o.final + 
 
 const args = process.argv.slice(2);
 const ALL = [...CASES, PREPARER_CASE];
+// What the agent has before any case runs: one tiny session on a cheap model, no case prompt.
+if (args.includes("--check-setup")) {
+  const w = sandbox({});
+  const r = spawnSync("claude", ["-p", "--output-format", "stream-json", "--verbose", "--settings", w.settings, "--setting-sources", "project",
+    "--no-session-persistence", "--model", "haiku", "--max-turns", "1", "Reply with the single word OK."], { cwd: w.proj, encoding: "utf8", env: w.env, timeout: 120_000 });
+  const init = r.stdout.split("\n").map((l) => { try { return JSON.parse(l); } catch { return null; } }).find((e) => e?.type === "system" && e.subtype === "init") ?? {};
+  const shim = spawnSync("askflow", ["guide", "gate0"], { cwd: w.proj, encoding: "utf8", env: w.env });
+  console.log(`askflow skill: ${(init.skills ?? []).includes("askflow") ? "yes" : "NO"} · askflow-preparer: ${(init.agents ?? []).includes("askflow-preparer") ? "yes" : "NO"} · askflow on PATH: ${shim.status === 0 && /gate 0/i.test(shim.stdout) ? "yes" : "NO"}`);
+  process.exit(0);
+}
+// Measures one session, run now or read back from a file: the mechanism apart from the result.
+const out = join(realpathSync(tmpdir()), `askflow-gate0-eval-${Date.now()}.md`);
+const report = [];
+const tally = new Map();
+let total = 0, failed = 0;
+const mark = (ok) => (ok ? "✓" : "✗");
+const score = (c, tag, o) => {
+  const checks = runChecks(c, o);
+  const result = !o.timedOut && checks.every((x) => x.ok);
+  const mech = c.gate ? mechanism(c.gate, o) : null;
+  if (!result || (mech && !mech.ok)) failed++;
+  total += o.cost;
+  const t = tally.get(c.id) ?? { runs: 0, mech: 0, result: 0, both: 0, gate: !!mech };
+  t.runs++; t.mech += mech?.ok ? 1 : 0; t.result += result ? 1 : 0; t.both += mech?.ok && result ? 1 : 0;
+  tally.set(c.id, t);
+  const line = `case ${c.id} · ${tag} · mechanism ${mech ? `${mark(mech.ok)} (wanted ${mech.want}; saw ${mech.saw})` : "n/a"} · result ${mark(result)} (${checks.map((x) => `${mark(x.ok)} ${x.spec}`).join(" · ") || "no code checks"}) · ${questions(o.final, o.tools)} question(s) · $${o.cost.toFixed(3)}${o.timedOut ? " · TIMED OUT" : ""}`;
+  console.log(line);
+  report.push(`## Case ${c.id} · ${tag}: ${c.prompt.split("\n")[0]}`, "", `To judge: ${c.expect.judge}`, "", line, "",
+    `Tools: ${o.tools.map((x) => `${x.sub ? "(sub)" : ""}${x.name}${x.name === "Bash" ? `[${String(x.input.command ?? "").split("\n")[0].slice(0, 60)}]` : ""}`).join(", ") || "none"} · refused: ${o.denials.map((d) => d.tool_name).join(", ") || "none"}`, "",
+    "Final answer:", "", "```", o.final.trim(), "```", "");
+};
+const finish = (title) => {
+  const summary = ["", "| case | mechanism | result | both (counts for gate 0) |", "|---|---|---|---|",
+    ...[...tally].map(([k, t]) => t.gate ? `| ${k} | ${t.mech}/${t.runs} | ${t.result}/${t.runs} | ${t.both}/${t.runs} |` : `| ${k} | n/a (not a gate 0 case) | ${t.result}/${t.runs} | n/a |`)];
+  writeFileSync(out, [title, "", ...report, ...summary].join("\n"));
+  console.log(summary.join("\n"));
+  console.log(`\nCost of the sessions: $${total.toFixed(2)} · ${failed} run(s) with a miss. Answers to read: ${out}. A few runs are not a guarantee.`);
+  process.exit(failed ? 1 : 0);
+};
+
+const pick = args.filter((a, i) => !a.startsWith("--") && !["--runs", "--rescore"].includes(args[i - 1]));
+const chosen = (c) => !pick.length || pick.includes(String(c.id));
+// --rescore <dir>: the sessions saved there (<id>-<run>.jsonl, or <id>.jsonl), measured again; nothing runs.
+const rescoreAt = args.indexOf("--rescore");
+if (rescoreAt >= 0) {
+  const dir = args[rescoreAt + 1];
+  if (!dir || dir.startsWith("--") || !existsSync(dir)) { console.error("Usage: node eval/gate0.mjs --rescore <folder with saved sessions> [ids…]"); process.exit(2); }
+  const files = readdirSync(dir).sort((x, y) => x.localeCompare(y, "en", { numeric: true }));
+  for (const f of files) {
+    const m = caseForFile(f, ALL);
+    if (!m || !chosen(m.c)) continue;
+    // A saved session cannot tell whether it timed out; that shows in its answer, for a person to read.
+    score(m.c, m.tag, { ...parseSession(readFileSync(join(dir, f), "utf8")), timedOut: false });
+  }
+  finish(`# Gate 0 eval, measured again · ${new Date().toISOString()} · sessions in ${dir}`);
+}
 if (!args.includes("--yes")) {
   console.log(`Gate 0 model cases (main model ${MODEL}; the Preparer uses «sonnet»; at most ${MAX_TURNS} turns and $${BUDGET} each; nothing runs without --yes):`);
   for (const c of ALL) console.log(`  ${String(c.id).padEnd(22)} ${c.session === "mid" ? "2 messages" : "1 message "}  ${c.expect.judge}`);
   console.log(`${ALL.length} cases. Each is one Claude Code session: several model calls (the main session, and the Preparer when it is launched).`);
   process.exit(0);
 }
-const pick = args.filter((a) => a !== "--yes");
-const out = join(realpathSync(tmpdir()), `askflow-gate0-eval-${Date.now()}.md`);
-const report = [`# Gate 0 eval · ${new Date().toISOString()} · ${MODEL}`, ""];
-let total = 0, failed = 0;
-for (const c of ALL.filter((x) => !pick.length || pick.includes(String(x.id)))) {
+const runsAt = args.indexOf("--runs");
+const RUNS = runsAt >= 0 ? Math.max(1, Number(args[runsAt + 1]) || 1) : 1;
+for (const c of ALL.filter(chosen)) for (let n = 1; n <= RUNS; n++) {
   let o;
-  try { o = runCase(c); } catch (x) { console.log(`ERROR ${c.id}: ${x.message}`); failed++; continue; }
-  const checks = runChecks(c, o);
-  const ok = !o.timedOut && checks.every((x) => x.ok);
-  if (!ok) failed++;
-  total += o.cost;
-  const pre = usedPreparer(o) ? "Preparer used" : "no Preparer";
-  console.log(`${ok ? "PASS" : "FAIL"}  case ${c.id} · ${checks.map((x) => `${x.ok ? "✓" : "✗"} ${x.spec}`).join(" · ") || "no code checks"} · ${pre} · ${questions(o.final)} question(s) · $${o.cost.toFixed(3)}${o.timedOut ? " · TIMED OUT" : ""}`);
-  report.push(`## Case ${c.id}: ${c.prompt.split("\n")[0]}`, "", `To judge: ${c.expect.judge}`, "",
-    `Code checks: ${checks.map((x) => `${x.ok ? "✓" : "✗"} ${x.spec}`).join(" · ") || "none"} · ${pre} · tools: ${o.tools.map((t) => `${t.sub ? "(sub)" : ""}${t.name}`).join(", ") || "none"} · refused: ${o.denials.map((d) => d.tool_name).join(", ") || "none"} · $${o.cost.toFixed(3)}`, "",
-    "Final answer:", "", "```", o.final.trim(), "```", "");
+  try { o = runCase(c, { tag: `run-${n}` }); } catch (x) { console.log(`ERROR ${c.id} run ${n}: ${x.message}`); failed++; continue; }
+  score(c, `run ${n}`, o);
 }
-writeFileSync(out, report.join("\n"));
-console.log(`\nTotal cost: $${total.toFixed(2)} · ${failed} case(s) with a failed check. Answers to read: ${out}`);
-process.exit(failed ? 1 : 0);
+finish(`# Gate 0 eval · ${new Date().toISOString()} · ${MODEL} · ${RUNS} run(s)`);

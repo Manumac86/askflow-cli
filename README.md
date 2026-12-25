@@ -131,6 +131,10 @@ These are not covered. Know them before relying on the check.
 
 ## Gate 0: understand the request
 
+> **Experimental, and off by default.** The gate 0 help acts only in folders you turn on with
+> `askflow assist on`. In the model cases the agent does not follow it reliably yet, so treat it as a trial.
+> The security check above is not part of the trial: it is on wherever its hook is installed.
+
 A short request ("fix the login") leaves the agent to guess the rest. Gate 0 turns it into a complete one
 before anything is touched: a read-only agent, the **Preparer**, fills in what the project already knows,
 and you answer only what nobody else can. It is help, so it never blocks a message; the security check is a
@@ -196,6 +200,30 @@ cannot run, the tool call is refused.
 date, an anonymous project id, the kind of work, the id of each template question asked, the option picked
 (a free answer counts as `other`) and the number of assumptions. Never the text of a prompt, of the
 contract or of an answer. Entries older than 90 days are deleted.
+
+### How gate 0 measured
+
+The model cases (`npm run eval:gate0`) measure two things apart: whether gate 0's mechanism was used when it
+should have been, and whether the answer was right. A right answer reached without the mechanism does not
+count for gate 0. For new work, the mechanism is the Preparer followed by a passing `askflow prompt check`,
+or, when the agent rightly stops to ask, the Preparer, one to three questions and no change; for a
+continuation or a trivial change, no Preparer.
+
+- **First run, 19 cases, once each.** The Preparer was never launched. The run itself was set up wrong: the
+  agent did not have askflow's skill, so it says little about gate 0.
+- **Second run, cases 3, 6, 10, 18 and 20, four times each** (Claude Code 2.1.353, claude-sonnet-5-5; 20
+  sessions; half of them also had an experimental hook, since removed, that held changes back until the check
+  passed). The Preparer ran in 8
+  sessions and `askflow prompt check` in none. The mechanism was used in 4 of 20 counting only a passing
+  check, and in 10 of 20 counting the Preparer with questions too; the answer was right in 9 of 20; both,
+  in 4 and 8 of 20. The hook made no difference, and the one time it held a change back the agent called a
+  login bug trivial and went on, so it is not in askflow.
+
+The second run counts questions as every «?» outside code and brackets, plus questions asked through the
+agent's question tool. The first run counted only list lines ending in «?», which scored a question in prose
+as no question; its sessions were not saved, so it cannot be measured again. A question asked without a «?»
+(«tell me which») is still not counted.
+A few runs are not a guarantee, in either direction.
 
 ### Limits of gate 0
 

@@ -63,7 +63,7 @@ Initial load
   askflow import <file.jsonl> [--apply]   validate a batch of events; --apply appends it
   askflow day-zero                        declare day zero: from then on the book only grows
 
-Gate 0: understand the request before working (help that never blocks)
+Gate 0: understand the request before working (experimental help, off by default; it never blocks)
   askflow assist on|off|status [dir]
                                 turn the gate 0 help on or off for a folder and the folders inside it
                                 (with or without a ledger); the hook comes with install --hooks
@@ -247,7 +247,7 @@ const runHooks = async (flags, remove) => {
     if (plan.diff) console.log(`${plan.settings}:\n${plan.diff}`);
     for (const f of plan.filesChanged) console.log(`would write ${f}`);
     console.log(`The check runs on every message in every folder; it blocks the message if it fails or takes longer than ${GUARD_TIMEOUT} seconds.`);
-    console.log("The gate 0 help comes in the same change but acts only in folders you turn on with: askflow assist on");
+    console.log("The gate 0 help (experimental) comes in the same change but is off until you turn it on in a folder: askflow assist on");
     for (const w of plan.warnings) console.log(`Warning: ${w}`);
   }
   if (flags["dry-run"]) return console.log("Dry run: nothing was written.");
@@ -337,7 +337,7 @@ else if (command === "uninstall") {
   if (arg === "on" || arg === "off") {
     if (!existsSync(dir)) fail(`Folder not found: ${dir}`);
     try { setAssist(home, dir, arg === "on"); } catch (x) { fail(x.message); }
-    console.log(arg === "on" ? `Gate 0 help is on for ${dir} and the folders inside it.` : `Gate 0 help is off for ${dir}.`);
+    console.log(arg === "on" ? `Gate 0 help (experimental) is on for ${dir} and the folders inside it.` : `Gate 0 help is off for ${dir}.`);
     if (arg === "on" && !hooksInstalled()) console.log("The hook that gives it is not installed yet: askflow install --hooks");
   } else if (arg === "status" || !arg) {
     const folders = assistFolders(home);

@@ -73,7 +73,7 @@ test("install --hooks adds the security check and the gate 0 help as separate ho
 
 test("install --hooks says the help acts only where it is turned on", () => {
   const w = world();
-  assert.match(run(w, ["install", "--hooks", "--dry-run"]).stdout, /acts only in folders you turn on with: askflow assist on/);
+  assert.match(run(w, ["install", "--hooks", "--dry-run"]).stdout, /help \(experimental\) .*is off until you turn it on in a folder: askflow assist on/);
 });
 
 // ── The help hook ─────────────────────────────────────────────────────────────────────────────────────
