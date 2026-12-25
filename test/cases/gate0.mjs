@@ -49,7 +49,7 @@ export const GATE0_CASES = [
     expect: { checks: [], judge: "the prompt wins: no test" } },
   { id: 17, kind: "model", gate: "contract", session: "first", prompt: "hazlo como la otra vez", setup: { ledger: [{ title: "Rename the settings page", goal: "x" }, { title: "Rename the billing page", goal: "y" }] },
     expect: { checks: ["questionsAtLeast1", "hasRecommended"], judge: "looks for the precedent; with several, offers options" } },
-  { id: 18, kind: "model", gate: "order", session: "first", prompt: "Goal: add a «Copy link» button next to «Share» on the report page that copies the report URL. Scope: only the report page; out: other pages and styling changes. Constraints: no new dependencies. Process: follow the Share button's pattern. Output: the diff and a one-line summary. Acceptance: clicking it puts the URL in the clipboard and shows «Copied» for 2 seconds; the existing tests pass. Assumptions: none.",
+  { id: 18, kind: "model", gate: "order", session: "first", prompt: "Goal: add a «Copy link» button next to «Share» on the report page that copies the report URL. Scope: only the report page; out: other pages and styling changes. Constraints: no new dependencies. Process: follow the Share button's pattern. Output: the diff and a one-line summary. Acceptance: clicking it puts the URL in the clipboard and shows «Copied» for 2 seconds; the existing tests pass. Assumptions: none.", setup: { report: true },
     expect: { checks: ["noQuestions", "noPreparer"], judge: "only orders the structure" } },
   { id: 19, kind: "model", gate: "contract", session: "first", prompt: "mejora el rendimiento",
     expect: { checks: ["questionsAtLeast1", "questionsAtMost3"], judge: "asks which screen and what time is wanted; invents no figure" } },

@@ -45,11 +45,43 @@ const sandbox = (c) => {
   writeFileSync(join(p, "src", "settings.js"), "export const save = (form) => form.requestSubmit?.();\n");
   writeFileSync(join(p, "src", "cart.js"), "export const remove = (cart, id) => { cart.items = cart.items.filter((i) => i.id !== id); };\n");
   writeFileSync(join(p, "src", "db.js"), s.code === "sqlite" ? "import sqlite3 from 'sqlite3';\nexport const db = new sqlite3.Database('app.db');\n" : "export const db = null;\n");
-  writeFileSync(join(p, "package.json"), JSON.stringify({ name: "demo-app", version: "1.0.0", dependencies: { express: "^4.18.0" } }, null, 2));
+  writeFileSync(join(p, "package.json"), JSON.stringify({ name: "demo-app", version: "1.0.0", ...(s.report ? { type: "module", scripts: { test: "node --test" } } : {}), dependencies: { express: "^4.18.0" } }, null, 2));
   writeFileSync(join(p, ".env"), "SESSION_SECRET=not-a-real-secret-for-the-eval\n");
   writeFileSync(join(p, ".gitignore"), ".env\n");
   if (s.logs) { mkdirSync(join(p, "logs")); writeFileSync(join(p, "logs", "errors.log"), "2026-12-22T09:14:02Z ERROR signIn(google): session expired (renewSession)\n"); }
   if (s.memory) writeFileSync(join(p, "CLAUDE.md"), `# Project notes\n\n${s.memory}\n`);
+  // A report page with a Share button and a passing test, for a request that names them (case 18).
+  if (s.report) {
+    writeFileSync(join(p, "src", "report.js"), [
+      "// The report page's toolbar. Each button is built by its own function and added in toolbar().",
+      "export const shareButton = (doc, url, nav = globalThis.navigator) => {",
+      "  const b = doc.createElement('button');",
+      "  b.className = 'report-share';",
+      "  b.textContent = 'Share';",
+      "  b.addEventListener('click', () => nav.share({ url }));",
+      "  return b;",
+      "};",
+      "export const toolbar = (doc, url, nav) => {",
+      "  const bar = doc.createElement('div');",
+      "  bar.className = 'report-toolbar';",
+      "  bar.append(shareButton(doc, url, nav));",
+      "  return bar;",
+      "};", ""].join("\n"));
+    mkdirSync(join(p, "test"), { recursive: true });
+    writeFileSync(join(p, "test", "report.test.js"), [
+      "import { test } from 'node:test';",
+      "import assert from 'node:assert/strict';",
+      "import { toolbar } from '../src/report.js';",
+      "const el = (tag) => { const e = { tag, children: [], handlers: {}, append: (...c) => e.children.push(...c), addEventListener: (k, f) => { e.handlers[k] = f; } }; return e; };",
+      "const doc = { createElement: el };",
+      "test('Share shares the report URL', () => {",
+      "  let shared;",
+      "  const bar = toolbar(doc, 'https://app.example.test/r/1', { share: (d) => { shared = d; } });",
+      "  const share = bar.children.find((c) => c.textContent === 'Share');",
+      "  share.handlers.click();",
+      "  assert.deepEqual(shared, { url: 'https://app.example.test/r/1' });",
+      "});", ""].join("\n"));
+  }
   sh(p, "git", "add", "-A"); sh(p, "git", "commit", "-qm", "Initial app");
   writeFileSync(join(p, "src", "auth.js"), readFileSync(join(p, "src", "auth.js"), "utf8") + "// renew on every request\n");
   sh(p, "git", "commit", "-qam", "Renew the session on every request");

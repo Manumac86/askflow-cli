@@ -126,6 +126,24 @@ These are not covered. Know them before relying on the check.
 - **Sensitive data described in words** (a medical case, a negotiation) is not detected unless it is in
   your list of terms. **Text inside images and attached documents is not checked**; askflow says so when
   a message has attachments.
+- **It checks what you write, not what the agent reads.** If the agent opens a `.env` on its own, askflow
+  does not stop it; the Preparer's guard on credential files covers only the Preparer. Claude Code's
+  permissions narrow this. Add deny rules to `.claude/settings.json` (this project) or
+  `~/.claude/settings.json` (every project):
+
+  ```json
+  { "permissions": { "deny": ["Read(.env)", "Read(.env.*)"] } }
+  ```
+
+  A bare name matches at any depth under the folder the rule belongs to (`Read(.env)` is the same as
+  `Read(**/.env)`), and `Read(//**/.env)` matches anywhere on the disk; `.env.*` follows from the same
+  gitignore syntax, though the docs only show `.env`. Subagents inherit the rules. Claude Code applies them,
+  as a best effort, to Grep and Glob, and to terminal commands it recognises as reading a named file, such
+  as `cat`, `head`, `tail` or `sed`. **A terminal command is not fully covered:** one that reads without
+  naming the file (`grep -r pattern .`) or a script that opens the file itself gets through. For that,
+  Claude Code's docs point to its sandbox, which applies the same Read deny rules to the commands it runs,
+  and say that the sandbox is not a security boundary either. Checked against
+  [Claude Code's permissions docs](https://code.claude.com/docs/en/permissions) in December 2026.
 - **How many good messages it blocks** depends on your messages: measure it with `askflow guard sample`.
 - Windows is not tested: the hook is a POSIX shell script.
 

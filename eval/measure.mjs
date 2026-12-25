@@ -3,7 +3,8 @@
 
 // Real questions to the user: sentences that end in «?», outside code and outside brackets (where options
 // and examples go: «Dime cuál (¿login, carrito?)» is one question's option, not a question). A question
-// asked through the AskUserQuestion tool counts too.
+// asked through the AskUserQuestion tool counts too. A question with no «?» («dime cuál», «tell me which»)
+// is not seen: a known gap, left as is so that runs stay comparable.
 export const questions = (text, tools = []) => {
   const plain = String(text ?? "")
     .replace(/```[\s\S]*?(?:```|$)/g, " ")
