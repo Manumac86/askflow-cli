@@ -12,7 +12,7 @@ import { parseBoardFile, addTask, moveTask } from "../src/board.mjs";
 import { install, AGENTS, parseAgents, detectAgents, guide, claudeHome } from "../src/install.mjs";
 import { runGuard, installHooks, uninstallHooks, GUARD_TIMEOUT } from "../src/hooks.mjs";
 import { scan } from "../src/guard.mjs";
-import { runAssist, runFilesGuard, setAssist, assistFolders, isAssisted, projectLedger, approvedRules, logPrompt, parseAnswers } from "../src/assist.mjs";
+import { runAssist, runFilesGuard, runWorkGate, clearWork, logTrivial, TRIVIAL_WORDS, assistRoot, setAssist, assistFolders, isAssisted, projectLedger, approvedRules, logPrompt, parseAnswers } from "../src/assist.mjs";
 import { checkContract, skeleton, TYPES as CONTRACT_TYPES } from "../src/contract.mjs";
 import { signals } from "../src/intake.mjs";
 
@@ -67,6 +67,7 @@ Gate 0: understand the request before working (help that never blocks)
   askflow assist on|off|status [dir]
                                 turn the gate 0 help on or off for a folder and the folders inside it
                                 (with or without a ledger); the hook comes with install --hooks
+  askflow work trivial <why>     let a trivial change through without a contract; the reason is logged
   askflow prompt check <file|->  check a gate 0 contract: ten sections, the origin of every line
       --type bug|feature|research
       --log                     record it in the local log (kind, question ids, options, assumptions; no text)
@@ -77,6 +78,7 @@ Security check (run by the agent's hook, not by hand)
   askflow hook guard --agent claude   reads the hook input on stdin, answers in the agent's format
   askflow hook assist --agent claude  the gate 0 help hook (fails open)
   askflow hook files                  the Preparer's guard on credential files (fails closed)
+  askflow hook work --agent claude    gate 0's control: changes wait for the prompt check (fails open)
   askflow guard sample <dir>          how many prompts in a folder would be blocked, by type (one prompt
                                       per .txt or .md file, or one {"prompt": …} per line of a .jsonl);
                                       it prints types and places, never the values
@@ -302,6 +304,7 @@ const runPromptCheck = (file, flags) => {
   for (const w of warnings) console.log(`Warning: ${w}`);
   if (r.errors.length) { console.error(`The contract is not ready (${r.errors.length}):\n${r.errors.map((e) => `- ${e}`).join("\n")}`); process.exit(1); }
   console.log(`Contract OK${r.type ? ` (${r.type})` : ""}: ten sections, every line with its origin · ${r.assumptions} assumption(s).`);
+  if (clearWork({ home, cwd: process.cwd() })) console.log("Gate 0: the prompt is checked, so changes can go ahead in this project.");
   if (flags.log) {
     const entry = logPrompt({ home, root, type: r.type, answers: parseAnswers(flags.answers), assumptions: r.assumptions });
     console.log(`Logged locally (${join(home, "gate0-log.jsonl")}): ${entry.type}, ${entry.questions.length} question(s), ${entry.assumptions} assumption(s); no text.`);
@@ -321,6 +324,12 @@ else if (command === "uninstall") {
   // Fails open: whatever happens, exit 0, and print nothing unless there is help to give.
   let out = "";
   try { out = runAssist({ raw: readFileSync(0, "utf8"), agent: flags.agent || "claude", home: configHome(), event: flags.event === "session-start" ? "session-start" : "prompt" }); } catch { out = ""; }
+  process.stdout.write(out);
+  process.exit(0);
+} else if (command === "hook" && arg === "work") {
+  // Gate 0's control. Fails open: whatever happens, exit 0; it prints only a denial.
+  let out = "";
+  try { out = runWorkGate({ raw: readFileSync(0, "utf8"), home: configHome() }); } catch { out = ""; }
   process.stdout.write(out);
   process.exit(0);
 } else if (command === "hook" && arg === "files") {
@@ -345,6 +354,17 @@ else if (command === "uninstall") {
     if (folders.length) console.log(`On for:\n${folders.map((f) => `- ${f}`).join("\n")}`);
     if (!hooksInstalled()) console.log("The hook that gives it is not installed: askflow install --hooks");
   } else fail("Usage: askflow assist on|off|status [dir]");
+} else if (command === "work") {
+  const home = configHome();
+  if (arg === "trivial") {
+    const reason = rest.slice(2).join(" ").trim();
+    if (reason.split(/\s+/).filter(Boolean).length < TRIVIAL_WORDS) fail(`askflow work trivial needs a reason of ${TRIVIAL_WORDS} words or more: why this change needs no contract.`);
+    const root = assistRoot(process.cwd(), home);
+    if (!root) { console.log("Gate 0 help is off here, so nothing was waiting."); process.exit(0); }
+    clearWork({ home, cwd: process.cwd() });
+    logTrivial({ home, root, reason });
+    console.log(`Gate 0: recorded as trivial (${join(home, "gate0-log.jsonl")}); changes can go ahead in this project.`);
+  } else fail("Usage: askflow work trivial <why this change needs no contract>");
 } else if (command === "prompt") {
   if (arg === "skeleton") { if (rest[2] && !CONTRACT_TYPES.includes(rest[2])) fail(`Unknown type «${rest[2]}» (one of: ${CONTRACT_TYPES.join(", ")}).`); console.log(skeleton(rest[2])); }
   else if (arg === "check") runPromptCheck(rest[2], flags);

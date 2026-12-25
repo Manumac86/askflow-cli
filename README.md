@@ -199,6 +199,13 @@ contract or of an answer. Entries older than 90 days are deleted.
 
 ### Limits of gate 0
 
+- **The control in code (Claude Code) holds only the first message of a session.** After it, and after a
+  compaction or /clear, edits and commands that do not clearly read wait until `askflow prompt check` passes
+  or `askflow work trivial "<why>"` records why no contract is needed. New work later in the same session is
+  left to the agent. A check in a project lets every session waiting there go ahead. It fails open, so a
+  fault in it lets the call through; it covers Edit, Write, MultiEdit, NotebookEdit and Bash, not tools from
+  MCP servers; and a command counts as a read only when askflow can tell, so an unusual one waits too.
+
 - **The Preparer's two-minute limit is an instruction, not a guarantee.** No agent offers a time limit per
   subagent; askflow caps its turns instead.
 - **A result from a background agent is recognised only by how Claude Code delivers it today.** Claude Code

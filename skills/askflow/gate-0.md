@@ -9,8 +9,15 @@ block, is a separate hook.)
 - **A new piece of work**: apply it.
 - **A continuation** of the current work, a command, or a short confirmation such as "yes" or "go on":
   do not.
-- **A trivial change** ("change the button's text to Send") or a request that **already says everything**:
-  skip the Preparer and order the structure yourself.
+- **A trivial change** ("change the button's text to Send"): skip the Preparer and the contract, and run
+  `askflow work trivial "<why it needs no contract>"` before changing anything; the reason is logged.
+- A request that **already says everything**: skip the Preparer, order the structure yourself and check it.
+
+In Claude Code, where the help is on, this is enforced: after the first message of a session (or the first
+after a compaction or /clear), editing or writing files and any command that is not clearly a read are
+denied until `askflow prompt check` passes or `askflow work trivial` records why it is not needed. Reading,
+searching, launching the Preparer, every askflow command and writing the contract itself (a file ending in
+`.contract.md`) always go through. The control fails open and never replaces the agent's own permissions.
 
 The help hook tells you when a session starts. Later in a session, a long message gets one line reminding
 you to check whether it starts new work; a short one gets nothing, and this instruction still holds.

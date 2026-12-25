@@ -163,6 +163,16 @@ test("C4: the first message gets data, the contract and the rule for asking, in 
   assert.ok(small.length < MAX_CONTEXT && !small.includes("<project-data"), "with no data, no empty data block (C5)");
 });
 
+test("the help opens with the first step, says changes wait for the check, and is short", () => {
+  const t = fullContext("arregla el login", {});
+  const first = t.split("\n")[0];
+  assert.match(first, /^askflow gate 0\. First step for new work: launch the askflow-preparer agent/);
+  assert.match(first, /changes to the project wait until `askflow prompt check` passes/i);
+  assert.match(t, /askflow work trivial/);
+  assert.match(t, /\.contract\.md/);
+  assert.ok(t.length <= 1100, `${t.length} characters of fixed text`);
+});
+
 test("C6: with a ledger, at most five open requests, related ones first", () => {
   const requests = [
     { id: "A-0001", title: "Change the footer" }, { id: "A-0002", title: "Export reports to PDF" }, { id: "A-0003", title: "Dark mode" },

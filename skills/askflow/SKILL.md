@@ -81,7 +81,8 @@ Either way the ledger rules. A task is done on the board only after gate 5.
 ## Gate 0 — Understand the request
 
 Before new work — not a continuation, a command, a confirmation or a trivial change — turn the request into
-the ten-section contract, with the origin of every line, and check it with `askflow prompt check <file>`.
+the ten-section contract, with the origin of every line, and check it with `askflow prompt check <file>`
+(a trivial change: `askflow work trivial "<why>"`). Where the help is on, Claude Code denies edits until then.
 The `askflow-preparer` agent fills it (read-only); you ask the user at most three questions, only when the
 answer changes the work, cannot be found, and a mistake would be costly. The full rules and the three
 templates (bug, feature, research) are in `gate-0.md` next to this file, or `askflow guide gate0`. Gate 0

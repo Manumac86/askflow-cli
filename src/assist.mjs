@@ -16,6 +16,7 @@ import { normalize, checkConfig } from "./config.mjs";
 import { createLedger, parse } from "./engine.mjs";
 import { QUESTION_IDS } from "./templates.mjs";
 import { checkToolUse } from "./files.mjs";
+import { decideTool } from "./workgate.mjs";
 
 export const ASSIST_TIMEOUT = 2;             // seconds the agent waits for the help; then the message goes on
 const GIT_MS = 400, SESSION_DAYS = 7, LOG_DAYS = 90, DAY = 86_400_000;
@@ -39,6 +40,12 @@ export const assistFolders = (home) => {
   return Array.isArray(s?.assist?.folders) ? s.assist.folders.filter((f) => typeof f === "string") : [];
 };
 export const isAssisted = (cwd, home) => !!cwd && assistFolders(home).some((f) => within(real(cwd), real(f)));
+// The folder turned on that holds `cwd` (the innermost one), or null.
+export const assistRoot = (cwd, home) => {
+  if (!cwd) return null;
+  const here = real(cwd);
+  return assistFolders(home).map(real).filter((f) => within(here, f)).sort((a, b) => b.length - a.length)[0] ?? null;
+};
 // Turns the help on or off for a folder (and the folders inside it). Other settings are left as they are.
 export const setAssist = (home, dir, on) => {
   const file = settingsFile(home);
@@ -137,6 +144,8 @@ export const runAssist = ({ raw, agent = "claude", home, now = Date.now(), event
     const latest = loadState(home, now); // another session may have written since this one read
     latest.sessions[id] = { at: now, again: false };
     writePrivate(statePath(home), JSON.stringify(latest));
+    // New work: changes in this session wait for its prompt check (the control below).
+    if (id) { const w = loadWork(home, now); w.sessions[id] = { root: assistRoot(cwd, home), at: now }; writePrivate(workPath(home), JSON.stringify(w)); }
     return render(agent, text);
   } catch {
     return "";
@@ -149,6 +158,44 @@ export const render = (agent, context) => {
   if (agent === "claude") return JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: context } }) + "\n";
   return "";
 };
+
+// ── Gate 0's control in code (workgate.mjs decides). Fails OPEN, like the help ─────────────────────────────
+// Per session it keeps only that new work is waiting and in which folder; never a message's text.
+const workPath = (home) => join(home, "gate0-work.json");
+const loadWork = (home, now) => {
+  const s = readJson(workPath(home), {});
+  const sessions = {};
+  for (const [id, v] of Object.entries(s?.sessions ?? {})) if (v && typeof v.root === "string" && now - (v.at ?? 0) <= SESSION_DAYS * DAY) sessions[id] = v;
+  return { sessions };
+};
+// PreToolUse input in, the agent's answer out ("" = say nothing). Never throws.
+export const runWorkGate = ({ raw, home, now = Date.now() }) => {
+  try {
+    const input = JSON.parse(raw);
+    const id = String(input?.session_id ?? "");
+    const cwd = typeof input?.cwd === "string" && isAbsolute(input.cwd) ? input.cwd : null;
+    if (!id || !cwd || !isAssisted(cwd, home)) return "";
+    const pending = !!loadWork(home, now).sessions[id];
+    const r = decideTool(String(input.tool_name ?? ""), input.tool_input ?? {}, { pending });
+    if (r.allow) return "";
+    return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: r.reason } }) + "\n";
+  } catch {
+    return "";
+  }
+};
+// After a passing prompt check, or a trivial change with its reason: the sessions waiting in this folder
+// (the folder turned on that holds `cwd`) can go ahead. Returns how many were waiting.
+export const clearWork = ({ home, cwd, now = Date.now() }) => {
+  const root = assistRoot(cwd, home);
+  if (!root) return 0;
+  const w = loadWork(home, now);
+  const waiting = Object.keys(w.sessions).filter((id) => w.sessions[id].root === root);
+  if (!waiting.length) return 0;
+  for (const id of waiting) delete w.sessions[id];
+  writePrivate(workPath(home), JSON.stringify(w));
+  return waiting.length;
+};
+export const TRIVIAL_WORDS = 3;
 
 // ── The Preparer's guard on credential files (fails closed: the hook command adds `|| exit 2`) ──────────
 const WALK_LIMIT = 200_000, WALK_MS = 2000;   // the hook's own timeout is 5 s, and a timeout refuses
@@ -187,7 +234,8 @@ export const runFilesGuard = ({ raw }) => {
 };
 
 // ── The local log: what kind of work, which template questions were asked and what was picked ─────────
-// No text: not the prompt, not the contract, not free answers (they count as «other»). Kept 90 days.
+// No text from the user: not the prompt, not the contract, not free answers (they count as «other»); only the
+// reason the agent gives for a trivial change. Kept 90 days.
 export const LOG = "gate0-log.jsonl";
 export const projectId = (root) => createHash("sha256").update(real(root)).digest("hex").slice(0, 12);
 const OPTION = /^(?:[a-d]|recommended|other)$/;
@@ -195,11 +243,15 @@ export const parseAnswers = (text) => String(text ?? "").split(",").map((s) => s
   const [id, opt] = pair.split("=").map((x) => x?.trim() ?? "");
   return { id: QUESTION_IDS.has(id) ? id : "other", option: OPTION.test(opt) ? opt : "other" };
 });
-export const logPrompt = ({ home, root, type, answers = [], assumptions = 0, now = Date.now() }) => {
+const appendLog = (home, entry, now) => {
   const file = join(home, LOG);
-  const entry = { date: new Date(now).toISOString(), project: projectId(root), type: type ?? "none", questions: answers, assumptions };
   mkdirSync(home, { recursive: true });
   const kept = existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean).filter((l) => { try { return now - Date.parse(JSON.parse(l).date) <= LOG_DAYS * DAY; } catch { return false; } }) : [];
   writePrivate(file, [...kept, JSON.stringify(entry)].map((l) => l + "\n").join(""));
   return entry;
 };
+export const logPrompt = ({ home, root, type, answers = [], assumptions = 0, now = Date.now() }) =>
+  appendLog(home, { date: new Date(now).toISOString(), project: projectId(root), type: type ?? "none", questions: answers, assumptions }, now);
+// A change let through as trivial keeps its reason: the one text this log holds, written by the agent.
+export const logTrivial = ({ home, root, reason, now = Date.now() }) =>
+  appendLog(home, { date: new Date(now).toISOString(), project: projectId(root), type: "trivial", reason: String(reason).replace(/\s+/g, " ").trim().slice(0, 200) }, now);

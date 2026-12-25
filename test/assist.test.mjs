@@ -417,3 +417,99 @@ test("review 11: a message with an allow code gets help when it is the first; st
   assert.deepEqual(readFileSync(join(w.home, "assist-state.json"), "utf8").startsWith("{"), true);
   assert.equal(readdirSync(w.home).filter((f) => f.endsWith(".tmp")).length, 0, "no temporary file left behind");
 });
+
+// ── Gate 0's control in code: changes wait until the prompt of new work has been checked ────────────────
+const work = (w, tool, toolInput, { session = "s1", cwd = w.root, raw } = {}) => {
+  const input = raw ?? JSON.stringify({ session_id: session, cwd, hook_event_name: "PreToolUse", tool_name: tool, tool_input: toolInput });
+  const r = run(w, ["hook", "work", "--agent", "claude"], { input, cwd });
+  const out = r.stdout.trim() ? JSON.parse(r.stdout).hookSpecificOutput : null;
+  return { ...r, denied: out?.permissionDecision === "deny", reason: out?.permissionDecisionReason };
+};
+
+test("install --hooks adds the control as a separate PreToolUse hook that fails open; uninstall removes it", () => {
+  const w = world();
+  const foreign = { type: "command", command: "/opt/other/pre-tool.sh" };
+  writeFileSync(join(w.claude, "settings.json"), JSON.stringify({ hooks: { PreToolUse: [{ matcher: "Bash", hooks: [foreign] }] } }));
+  assert.equal(run(w, ["install", "--hooks", "--yes"]).status, 0);
+  const pre = settings(w).hooks.PreToolUse;
+  const ours = pre.find((g) => g.hooks.some((h) => h.command.includes("hook work")));
+  assert.equal(pre[0].hooks[0].command, foreign.command, "the other tool's hook stays first");
+  assert.equal(ours.matcher, "Edit|Write|MultiEdit|NotebookEdit|Bash");
+  assert.equal(ours.hooks[0].onFailure, undefined, "a fault in it lets the call through");
+  assert.ok(ours.hooks[0].timeout <= 2);
+  assert.match(ours.hooks[0].command, /^'\/[^']+' '\/[^']+askflow\.mjs' hook work --agent claude$/);
+  assert.match(run(w, ["install", "--hooks", "--yes"]).stdout, /Already up to date/);
+  assert.equal(run(w, ["uninstall", "--hooks", "--yes"]).status, 0);
+  assert.deepEqual(settings(w), { hooks: { PreToolUse: [{ matcher: "Bash", hooks: [foreign] }] } });
+});
+
+test("new work: edits wait until prompt check passes; reading, the Preparer and askflow go through meanwhile", () => {
+  const w = world();
+  on(w);
+  assert.ok(assist(w, "arregla el login").context);
+  const edit = work(w, "Edit", { file_path: join(w.root, "app.js"), old_string: "x", new_string: "y" });
+  assert.equal(edit.status, 0);
+  assert.ok(edit.denied, "the edit waits");
+  assert.match(edit.reason, /askflow-preparer[\s\S]*askflow prompt check[\s\S]*askflow work trivial/);
+  assert.ok(work(w, "Bash", { command: "npm install left-pad" }).denied);
+  for (const [tool, input] of [["Read", { file_path: join(w.root, "app.js") }], ["Bash", { command: "git log -5" }],
+    ["Agent", { subagent_type: "askflow-preparer", prompt: "x" }], ["Write", { file_path: join(w.t, "login.contract.md"), content: "x" }]])
+    assert.equal(work(w, tool, input).denied, false, tool);
+  assert.equal(work(w, "Edit", { file_path: join(w.root, "app.js") }, { session: "s2" }).denied, false, "another session has nothing pending");
+  // A failing contract changes nothing; a passing one lets the changes through.
+  const file = join(w.t, "login.contract.md");
+  writeFileSync(file, contract(w, { context: "See it. [project: src/missing.ts]" }));
+  assert.equal(run(w, ["prompt", "check", file]).status, 1);
+  assert.ok(work(w, "Edit", { file_path: join(w.root, "app.js") }).denied);
+  writeFileSync(file, contract(w));
+  const ok = run(w, ["prompt", "check", file]);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /changes can go ahead/);
+  assert.equal(work(w, "Edit", { file_path: join(w.root, "app.js") }).denied, false);
+  assert.ok(!readFileSync(join(w.home, "gate0-work.json"), "utf8").includes("arregla"), "the state keeps no message text");
+});
+
+test("continuations add nothing to wait for, and keep what was already waiting", () => {
+  const w = world();
+  on(w);
+  assist(w, "arregla el login");
+  assert.equal(assist(w, "1a, 2b y 3a").context, null);
+  assert.ok(work(w, "Edit", { file_path: join(w.root, "app.js") }).denied, "answering gate 0's questions does not skip its check");
+  const v = world();
+  on(v);
+  assert.equal(work(v, "Edit", { file_path: join(v.root, "app.js") }).denied, false, "no first message seen: nothing pending");
+});
+
+test("askflow work trivial needs a reason, records it, and lets the change through", () => {
+  const w = world();
+  on(w);
+  assist(w, "cambia el texto del botón a Enviar");
+  assert.ok(work(w, "Edit", { file_path: join(w.root, "app.js") }).denied);
+  const none = run(w, ["work", "trivial"]);
+  assert.equal(none.status, 1);
+  assert.match(none.stderr, /needs a reason/);
+  assert.equal(run(w, ["work", "trivial", "ok"]).status, 1, "one word is not a reason");
+  const r = run(w, ["work", "trivial", "only", "a", "button", "label", "changes"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(work(w, "Edit", { file_path: join(w.root, "app.js") }).denied, false);
+  const log = readFileSync(join(w.home, "gate0-log.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  assert.equal(log.at(-1).type, "trivial");
+  assert.equal(log.at(-1).reason, "only a button label changes");
+});
+
+test("the control does nothing where the help is off, and fails open on anything it cannot read", () => {
+  const w = world();
+  assist(w, "arregla el login");
+  assert.equal(work(w, "Edit", { file_path: join(w.root, "app.js") }).denied, false, "help off: no control");
+  on(w);
+  assist(w, "arregla el login");
+  for (const raw of ["not json", "", "{\"tool_name\":\"Edit\"}"]) {
+    const r = work(w, "Edit", {}, { raw });
+    assert.equal(r.status, 0, raw);
+    assert.equal(r.stdout, "", raw);
+  }
+  writeFileSync(join(w.home, "gate0-work.json"), "{broken");
+  const r = work(w, "Edit", { file_path: join(w.root, "app.js") });
+  assert.equal(r.status, 0);
+  assert.equal(r.denied, false, "a broken state file lets the call through");
+});
