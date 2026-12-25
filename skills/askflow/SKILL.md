@@ -78,6 +78,16 @@ Either way the ledger rules. A task is done on the board only after gate 5.
    summary; the main session does not absorb that context.
 7. Only the main session writes to the ledger and to the board. Agents read and report.
 
+## Gate 0 — Understand the request
+
+Before new work — not a continuation, a command, a confirmation or a trivial change — turn the request into
+the ten-section contract, with the origin of every line, and check it with `askflow prompt check <file>`.
+The `askflow-preparer` agent fills it (read-only); you ask the user at most three questions, only when the
+answer changes the work, cannot be found, and a mistake would be costly. The full rules and the three
+templates (bug, feature, research) are in `gate-0.md` next to this file, or `askflow guide gate0`. Gate 0
+works in any folder, with or without a ledger; with one, what it clarifies feeds the goal and the criteria
+of gate 1.
+
 ## Gate 1 — Entry: the goal
 
 First search the ledger for the item (by the client's alias, title or surface).

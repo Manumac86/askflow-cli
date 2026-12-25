@@ -17,7 +17,8 @@
   ],
   "scripts": {
     "test": "node --test",
-    "e2e:claude": "node eval/claude-hooks.mjs"
+    "e2e:claude": "node eval/claude-hooks.mjs",
+    "eval:gate0": "node eval/gate0.mjs"
   },
   "engines": {
     "node": ">=20"

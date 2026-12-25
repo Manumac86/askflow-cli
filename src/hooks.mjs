@@ -2,7 +2,8 @@
 // the wrapper script the agent calls, and installing or removing it in the agent's settings.
 //
 // Two paths, never mixed: this check fails CLOSED (if it cannot run, the message is blocked with an
-// explanation); the gate 0 help fails open. The decision itself is in guard.mjs, which is pure.
+// explanation); the gate 0 help (assist.mjs) fails open. The decision itself is in guard.mjs, which is pure.
+// The installer puts both hooks in, as separate entries.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, readdirSync, statSync, rmSync, chmodSync, appendFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { randomBytes } from "node:crypto";
@@ -11,7 +12,8 @@ import { fileURLToPath } from "node:url";
 import { decide, describe, ALLOW_TTL_MS } from "./guard.mjs";
 import { normalize, checkConfig } from "./config.mjs";
 import { resolveLedger, CONFIG } from "./resolve.mjs";
-import { withOurs, withoutMatching, removeInstalled } from "./remove-hooks.mjs";
+import { withOurs, withoutMatching, addGroup, removeInstalled } from "./remove-hooks.mjs";
+import { ASSIST_TIMEOUT } from "./assist.mjs";
 
 export const GUARD_TIMEOUT = 5;               // seconds the agent waits for the check; a timeout blocks
 export const ON_FAILURE_SINCE = "2.1.295";    // first Claude Code that honours "onFailure": "block"
@@ -214,16 +216,25 @@ export const installHooks = ({ claudeHome, home, today, dryRun = false, version 
   try { before = beforeText.trim() ? JSON.parse(beforeText) : {}; } catch { throw new Error(`${p.settings} is not valid JSON: nothing was changed. Fix it, then run askflow install --hooks again.`); }
   if (before === null || typeof before !== "object" || Array.isArray(before)) throw new Error(`${p.settings} does not hold a JSON object: nothing was changed.`);
   if (before.hooks !== undefined && (before.hooks === null || typeof before.hooks !== "object" || Array.isArray(before.hooks))) throw new Error(`«hooks» in ${p.settings} is not an object: nothing was changed. Fix it by hand first.`);
-  if (before.hooks?.UserPromptSubmit !== undefined && !Array.isArray(before.hooks.UserPromptSubmit)) throw new Error(`«hooks.UserPromptSubmit» in ${p.settings} is not a list: nothing was changed. Fix it by hand first.`);
+  for (const event of ["UserPromptSubmit", "SessionStart"])
+    if (before.hooks?.[event] !== undefined && !Array.isArray(before.hooks[event])) throw new Error(`«hooks.${event}» in ${p.settings} is not a list: nothing was changed. Fix it by hand first.`);
   const marker = `sh ${shq(p.script)}`;
   const handler = { type: "command", command: `${marker} claude`, timeout: GUARD_TIMEOUT, onFailure: "block" };
-  // An earlier install from another askflow home wrote the same form of command: it is replaced too.
-  const earlier = (h) => typeof h?.command === "string" && /^sh '[^']*\/hooks\/guard\.sh' [a-z]+$/.test(h.command);
-  const after = withOurs(withoutMatching(before, earlier), "UserPromptSubmit", handler, marker);
+  // The gate 0 help: a separate hook that fails open (no onFailure, a short timeout), so a fault in it never
+  // holds a message back. It is installed everywhere but acts only in folders turned on with `askflow assist on`.
+  const assistMarker = `${shq(node)} ${shq(bin)} hook assist`;
+  const assist = { type: "command", command: `${assistMarker} --agent claude`, timeout: ASSIST_TIMEOUT };
+  const assistAgain = { type: "command", command: `${assistMarker} --agent claude --event session-start`, timeout: ASSIST_TIMEOUT };
+  // An earlier install (from another askflow home or another Node) wrote the same form of command: replaced too.
+  const earlier = (h) => typeof h?.command === "string" && (/^sh '[^']*\/hooks\/guard\.sh' [a-z]+$/.test(h.command) || /^'[^']*' '[^']*\/bin\/askflow\.mjs' hook assist( |$)/.test(h.command));
+  let after = withoutMatching(before, earlier);
+  after = withOurs(after, "UserPromptSubmit", handler, marker);
+  after = addGroup(after, "UserPromptSubmit", { hooks: [assist] });
+  after = addGroup(after, "SessionStart", { matcher: "compact|clear", hooks: [assistAgain] });
   const files = {
     [p.script]: guardScript({ node, bin, home, settingsFiles: [p.settings] }),
     [p.remover]: readFileSync(join(SOURCE, "src", "remove-hooks.mjs"), "utf8"),
-    [p.manifest]: JSON.stringify({ settingsFiles: [p.settings], markers: [marker], files: [p.script, p.remover, p.manifest] }, null, 2) + "\n",
+    [p.manifest]: JSON.stringify({ settingsFiles: [p.settings], markers: [marker, assistMarker], files: [p.script, p.remover, p.manifest] }, null, 2) + "\n",
   };
   const settingsChanged = JSON.stringify(after) !== JSON.stringify(before);
   const filesChanged = Object.entries(files).filter(([f, t]) => !existsSync(f) || readFileSync(f, "utf8") !== t).map(([f]) => f);

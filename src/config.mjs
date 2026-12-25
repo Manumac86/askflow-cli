@@ -1,7 +1,8 @@
 // Project configuration: everything that is specific to one project lives here, never in the engine.
 // The engine reads: idPrefix, origins, protections, done.gapLabel, board.enabled/doneStates/foreign,
 // (the CLI also reads board.mode/file/states/taskPrefix to keep the Markdown board),
-// spec.enabled, gaps, backlog.marks and summary.needsInput; the security check reads guard.contacts.
+// spec.enabled, gaps, backlog.marks and summary.needsInput; the security check reads guard.contacts and
+// gate 0 reads gate0.rules.
 // The rest is read by the skill and the agents.
 
 export const DEFAULTS = {
@@ -66,6 +67,11 @@ export const DEFAULTS = {
   guard: {
     contacts: "warn",       // emails and phone numbers in a message: "warn" (default) or "block"
   },
+  gate0: {
+    rules: [],              // approved rules gate 0 applies, written by hand: {"id": "bugs-need-a-test",
+                            //   "text": "Every bug fix comes with a test that failed before it", "applies": ["bug"]}
+                            //   (applies: bug | feature | research; leave it out for every kind of work)
+  },
   protections: ["unit", "e2e", "manual", "none", "unknown"],
   summary: { needsInput: "decision|decide|confirm|contradict" },
 };
@@ -101,6 +107,13 @@ export const checkConfig = (cfg) => {
     if (!cfg.board.file) errors.push("config: «board.file» is required for a Markdown board");
   }
   if (!["warn", "block"].includes(cfg.guard?.contacts)) errors.push("config: «guard.contacts» must be warn or block");
+  const rules = cfg.gate0?.rules;
+  if (!Array.isArray(rules)) errors.push("config: «gate0.rules» must be a list");
+  else rules.forEach((r, i) => {
+    if (!r || typeof r.id !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(r.id) || typeof r.text !== "string" || !r.text.trim()) errors.push(`config: «gate0.rules» ${i + 1} needs an «id» (lowercase letters, digits and dashes) and a «text»`);
+    else if (r.applies !== undefined && (!Array.isArray(r.applies) || r.applies.some((t) => !["bug", "feature", "research"].includes(t)))) errors.push(`config: «gate0.rules» «${r.id}»: «applies» is a list of bug, feature, research`);
+  });
+  if (Array.isArray(rules) && new Set(rules.map((r) => r?.id)).size !== rules.length) errors.push("config: «gate0.rules» has two rules with the same id");
   try { new RegExp(cfg.summary?.needsInput ?? ""); } catch { errors.push("config: «summary.needsInput» is not a valid pattern"); }
   return errors;
 };

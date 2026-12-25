@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, copyFi
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { templatesText } from "./templates.mjs";
 
 const SOURCE = fileURLToPath(new URL("..", import.meta.url));
 export const claudeHome = () => process.env.ASKFLOW_CLAUDE_HOME || join(homedir(), ".claude");
@@ -49,22 +50,24 @@ export const detectAgents = (project, home = homedir()) => {
   return found;
 };
 
-const ROLES = ["archivist", "pr-reviewer", "verifier"];
+const ROLES = ["archivist", "pr-reviewer", "verifier", "preparer"];
 const body = (path) => readFileSync(join(SOURCE, path), "utf8").replace(/^---\n[\s\S]*?\n---\n+/, "");
 
 const ROLE_NOTE = `> **Reading this outside Claude Code.** Where the text below says to launch the \`askflow-archivist\`,
-> \`askflow-pr-reviewer\` or \`askflow-verifier\` agent, the instructions for that role are printed by
-> \`askflow guide archivist\`, \`askflow guide pr-reviewer\` and \`askflow guide verifier\`. If your tool can
+> \`askflow-pr-reviewer\`, \`askflow-verifier\` or \`askflow-preparer\` agent, the instructions for that role
+> are printed by \`askflow guide archivist\`, \`askflow guide pr-reviewer\`, \`askflow guide verifier\` and
+> \`askflow guide preparer\`. If your tool can
 > start a subagent with its own context, start one with that text as its instructions and only the inputs
 > the role names. If it cannot, stop and ask the user to open a fresh session with that text: a role is
 > never played by the session that wrote the code, because its value is that it has not seen your reasoning.
 
 `;
 
-// The workflow (no argument) or one role, as plain Markdown for any agent to read.
+// The workflow (no argument), gate 0, or one role, as plain Markdown for any agent to read.
 export const guide = (role) => {
   if (!role || role === "workflow") return ROLE_NOTE + body("skills/askflow/SKILL.md");
-  if (!ROLES.includes(role)) throw new Error(`Unknown guide «${role}». Choose from: workflow, ${ROLES.join(", ")}.`);
+  if (role === "gate0") return `${body("skills/askflow/gate-0.md").replace(/\n*$/, "\n\n")}${templatesText()}\n`;
+  if (!ROLES.includes(role)) throw new Error(`Unknown guide «${role}». Choose from: workflow, gate0, ${ROLES.join(", ")}.`);
   return body(`agents/askflow-${role}.md`);
 };
 
@@ -91,7 +94,15 @@ const withSection = (text) => {
   return `${text.replace(/\n*$/, "\n\n")}${BLOCK}\n`;
 };
 
-export const install = ({ agents = ["claude"], project, claudeHome: target = claudeHome(), today, dryRun = false } = {}) => {
+// The Preparer's hook on credential files runs `askflow hook files`; installed, it gets the absolute paths of
+// this Node and this askflow, so it does not depend on the agent's PATH. `|| exit 2` makes any failure deny.
+const HOOK_FILES = "askflow hook files || exit 2";
+const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+export const withAbsoluteHook = (text, { node, bin }) =>
+  text.replace(`command: "${HOOK_FILES}"`, () => `command: ${JSON.stringify(`${shq(node)} ${shq(bin)} hook files || exit 2`)}`);
+
+export const install = ({ agents = ["claude"], project, claudeHome: target = claudeHome(), today, dryRun = false,
+  node = process.execPath, bin = join(SOURCE, "bin", "askflow.mjs") } = {}) => {
   const written = [], backups = [], unchanged = [];
   // Replaces a whole file askflow owns, keeping the previous version if it differs.
   const put = (dest, text) => {
@@ -110,8 +121,8 @@ export const install = ({ agents = ["claude"], project, claudeHome: target = cla
     const agent = AGENTS[name];
     if (!agent) throw new Error(`Unknown agent «${name}». Choose from: ${Object.keys(AGENTS).join(", ")}.`);
     if (!agent.file) {
-      const files = ["skills/askflow/SKILL.md", ...readdirSync(join(SOURCE, "agents")).filter((f) => f.endsWith(".md")).sort().map((f) => `agents/${f}`)];
-      for (const f of files) put(join(target, f), readFileSync(join(SOURCE, f), "utf8"));
+      const files = ["skills/askflow/SKILL.md", "skills/askflow/gate-0.md", ...readdirSync(join(SOURCE, "agents")).filter((f) => f.endsWith(".md")).sort().map((f) => `agents/${f}`)];
+      for (const f of files) put(join(target, f), withAbsoluteHook(readFileSync(join(SOURCE, f), "utf8"), { node, bin }));
       continue;
     }
     if (!project) throw new Error(`${agent.label} is set up inside a project: run this from the project folder or pass --project <dir>.`);

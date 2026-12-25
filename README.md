@@ -120,15 +120,148 @@ These are not covered. Know them before relying on the check.
 - **A message longer than 3,000,000 characters is blocked without being checked or saved.** If it was a
   background agent's result, ask the agent to write it to a file instead.
 - **Only Claude Code has the hook for now.** In any other agent no message is checked.
-- **Messages that are not yours are not told apart.** Claude Code runs the same hook for background agent
-  results, scheduled tasks and messages from other sessions, and does not say which is which. The check
-  treats them all as yours; when one is blocked, its content is kept in the redacted copy and the block
-  message says so.
+- **Messages that are not yours are checked as if they were.** Claude Code runs the same hook for
+  background agent results, scheduled tasks and messages from other sessions. The check treats them all
+  as yours; when one is blocked, its content is kept in the redacted copy and the block message says so.
 - **Sensitive data described in words** (a medical case, a negotiation) is not detected unless it is in
   your list of terms. **Text inside images and attached documents is not checked**; askflow says so when
   a message has attachments.
+- **It checks what you write, not what the agent reads.** If the agent opens a `.env` on its own, askflow
+  does not stop it; the Preparer's guard on credential files covers only the Preparer. Claude Code's
+  permissions narrow this. Add deny rules to `.claude/settings.json` (this project) or
+  `~/.claude/settings.json` (every project):
+
+  ```json
+  { "permissions": { "deny": ["Read(.env)", "Read(.env.*)"] } }
+  ```
+
+  A bare name matches at any depth under the folder the rule belongs to (`Read(.env)` is the same as
+  `Read(**/.env)`), and `Read(//**/.env)` matches anywhere on the disk; `.env.*` follows from the same
+  gitignore syntax, though the docs only show `.env`. Subagents inherit the rules. Claude Code applies them,
+  as a best effort, to Grep and Glob, and to terminal commands it recognises as reading a named file, such
+  as `cat`, `head`, `tail` or `sed`. **A terminal command is not fully covered:** one that reads without
+  naming the file (`grep -r pattern .`) or a script that opens the file itself gets through. For that,
+  Claude Code's docs point to its sandbox, which applies the same Read deny rules to the commands it runs,
+  and say that the sandbox is not a security boundary either. Checked against
+  [Claude Code's permissions docs](https://code.claude.com/docs/en/permissions) in December 2026.
 - **How many good messages it blocks** depends on your messages: measure it with `askflow guard sample`.
 - Windows is not tested: the hook is a POSIX shell script.
+
+## Gate 0: understand the request
+
+> **Experimental, and off by default.** The gate 0 help acts only in folders you turn on with
+> `askflow assist on`. In the model cases the agent does not follow it reliably yet, so treat it as a trial.
+> The security check above is not part of the trial: it is on wherever its hook is installed.
+
+A short request ("fix the login") leaves the agent to guess the rest. Gate 0 turns it into a complete one
+before anything is touched: a read-only agent, the **Preparer**, fills in what the project already knows,
+and you answer only what nobody else can. It is help, so it never blocks a message; the security check is a
+separate hook. It works in any folder, with or without a ledger, but only where you turn it on:
+
+```
+askflow install --hooks          # the same change as the security check: it adds both hooks
+askflow assist on                # turn the help on for this folder and the folders inside it
+askflow assist off | status
+```
+
+**What the agent receives.** The first message of a session, and the first after a compaction or `/clear`,
+gets the rules below plus the facts askflow can read with code: the branch and uncommitted changes, the last
+commits, up to five open requests from the ledger (related ones first), what "done" means, and your approved
+rules. Commit messages and request titles go in as data, marked so, never as instructions. A command or a
+short confirmation ("yes", "go on", "2a") gets nothing. A later message of 12 words or more gets one line:
+if it starts new work, apply gate 0. All of it fits in 2,500 characters.
+
+**The contract.** New work starts with ten sections, each between its tags: context, goal, scope,
+constraints, process, behaviour, output, acceptance criteria, examples and assumptions. None is empty (one
+that is not needed says `Not applicable: <why>`), and every line ends with where it came from:
+
+```
+<goal>
+People can sign in with Google again. [prompt + answer]
+</goal>
+<constraints>
+Do not close active sessions. [rule: keep-sessions]
+</constraints>
+```
+
+Goal, scope and constraints accept only your prompt, your answers, an approved rule, a rules file the
+project config declares, or a visible assumption. What the agent read in a file, a commit, a web page or a
+mail is a fact for the context, never what is to be done. `askflow prompt check <file>` checks all of this,
+and that what the contract cites from the project (a file, a commit, a ledger item) exists.
+`askflow prompt skeleton [bug|feature|research]` prints an empty one.
+
+**Questions.** The agent asks only when the answer changes the work, it cannot be found in the code, the
+ledger, the memory or the rules, and a mistake would be costly or cannot be undone: at most three, together,
+each with options and one recommended. Otherwise it writes `Assume: …` and goes on. What a client asked is
+never assumed, and something irreversible always gets a question first. In an unattended run
+(`ASKFLOW_UNATTENDED=1` or `CI`) it asks nothing: it goes on with stated assumptions, or stops if the work
+cannot be undone.
+
+**Templates.** Bug, new feature and research each add what that kind of work needs to know, where to look
+before asking, and a default: a failing test first for a bug, the smallest scope for a feature, read-only
+with a recommendation for research. `askflow guide gate0` prints them.
+
+**Approved rules** are written by hand: in a project's configuration (`gate0.rules`, shared with the team)
+or in `~/.config/askflow/settings.json` (yours alone); a project rule wins over yours with the same id, and
+your prompt wins over both.
+
+```json
+"gate0": { "rules": [{ "id": "bugs-need-a-test", "text": "Every bug fix comes with a test that failed before it", "applies": ["bug"] }] }
+```
+
+**The Preparer** (`askflow-preparer`) has only Read, Grep and Glob: no writing, no commands, no network. A
+hook of its own refuses those three tools on credential files (`.env`, keys, tokens, cloud credentials),
+including a search over a folder that holds one, since a search would return their lines. If that hook
+cannot run, the tool call is refused.
+
+**The local log** (`~/.config/askflow/gate0-log.jsonl`, written by `askflow prompt check --log`) keeps the
+date, an anonymous project id, the kind of work, the id of each template question asked, the option picked
+(a free answer counts as `other`) and the number of assumptions. Never the text of a prompt, of the
+contract or of an answer. Entries older than 90 days are deleted.
+
+### How gate 0 measured
+
+The model cases (`npm run eval:gate0`) measure two things apart: whether gate 0's mechanism was used when it
+should have been, and whether the answer was right. A right answer reached without the mechanism does not
+count for gate 0. For new work, the mechanism is the Preparer followed by a passing `askflow prompt check`,
+or, when the agent rightly stops to ask, the Preparer, one to three questions and no change; for a
+continuation or a trivial change, no Preparer.
+
+- **First run, 19 cases, once each.** The Preparer was never launched. The run itself was set up wrong: the
+  agent did not have askflow's skill, so it says little about gate 0.
+- **Second run, cases 3, 6, 10, 18 and 20, four times each** (Claude Code 2.1.353, claude-sonnet-5-5; 20
+  sessions; half of them also had an experimental hook, since removed, that held changes back until the check
+  passed). The Preparer ran in 8
+  sessions and `askflow prompt check` in none. The mechanism was used in 4 of 20 counting only a passing
+  check, and in 10 of 20 counting the Preparer with questions too; the answer was right in 9 of 20; both,
+  in 4 and 8 of 20. The hook made no difference, and the one time it held a change back the agent called a
+  login bug trivial and went on, so it is not in askflow.
+
+The second run counts questions as every «?» outside code and brackets, plus questions asked through the
+agent's question tool. The first run counted only list lines ending in «?», which scored a question in prose
+as no question; its sessions were not saved, so it cannot be measured again. A question asked without a «?»
+(«tell me which») is still not counted.
+A few runs are not a guarantee, in either direction.
+
+### Limits of gate 0
+
+- **The Preparer's two-minute limit is an instruction, not a guarantee.** No agent offers a time limit per
+  subagent; askflow caps its turns instead.
+- **A result from a background agent is recognised only by how Claude Code delivers it today.** Claude Code
+  2.1.353 sends it as a message that starts with `<task-notification>`, and the help skips those; that is
+  observed behaviour, not documented. Scheduled tasks and messages from other sessions are not told apart
+  from yours, so they can get the help too.
+- **New work in a short message is the agent's call.** "Now let's do the pricing page" has fewer than 12
+  words, so askflow adds nothing; the instruction from the first message is what tells the agent to apply
+  gate 0. How well it does that is measured with a model (`npm run eval:gate0`), not guaranteed.
+- **Whether the agent asks well, assumes visibly and keeps to your scope depends on the model.** askflow
+  checks the contract's structure and origins with code; the rest is measured with the model cases.
+- **The Preparer's guard on credential files goes by name and location**: `.env`, keys, `credentials.json`,
+  `~/.ssh` and the like, in any case and through links. A secret in a file with an ordinary name is not
+  recognised. A search is checked against the files it would reach, except inside `node_modules`, `.git`
+  and other version-control folders; one over more than 200,000 files, or that takes more than 2 seconds
+  to list, is refused.
+- **Only Claude Code gets the help as a hook for now.**
 
 ## Set a project up
 
@@ -464,17 +597,20 @@ npm link      # run your working copy as `askflow`
 npm test
 ```
 
-How the code is laid out: `src/engine.mjs` (the ledger), `src/board.mjs` (the Markdown board) and
-`src/guard.mjs` (the security check) are pure — text in, text out, no file access — and know nothing about
+How the code is laid out: `src/engine.mjs` (the ledger), `src/board.mjs` (the Markdown board),
+`src/guard.mjs` (the security check), and for gate 0 `src/contract.mjs` (the contract and its check),
+`src/intake.mjs` (which messages get help, and what text), `src/templates.mjs` and `src/files.mjs` (the
+Preparer's guard on credential files) are pure — text in, text out, no file access — and know nothing about
 any project. `src/config.mjs` holds the defaults of the per-project configuration. `src/init.mjs`,
 `src/install.mjs` and `src/resolve.mjs` set projects and agents up and find the ledger. `src/hooks.mjs`
-runs the security check as an agent hook and installs it; `src/remove-hooks.mjs` adds and removes only
+runs the security check as an agent hook and installs both hooks; `src/assist.mjs` runs the gate 0 help
+and keeps its local log; `src/remove-hooks.mjs` adds and removes only
 askflow's entries in a settings file and also works on its own, without askflow. `bin/askflow.mjs` is the
 command line that ties them together.
 
 `eval/` holds checks against a real agent, which `npm test` never runs because they use your account:
-`npm run e2e:claude` lists the cases and their cost, and `npm run e2e:claude -- --yes` runs them, each in a
-temporary folder, with `--setting-sources project` and `--no-session-persistence` so none of your own
+`npm run e2e:claude` (the hooks) and `npm run eval:gate0` (the gate 0 cases that need a model, from
+`test/cases/gate0.mjs`) list the cases and their cost, and `-- --yes` runs them, each in a temporary folder, with `--setting-sources project` and `--no-session-persistence` so none of your own
 settings, hooks or history are involved. Test secrets are made up and built at run time
 (`test/fixtures/secrets.mjs`), so the repository holds nothing that looks like a real key.
 
