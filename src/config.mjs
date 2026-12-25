@@ -1,7 +1,8 @@
 // Project configuration: everything that is specific to one project lives here, never in the engine.
 // The engine reads: idPrefix, origins, protections, done.gapLabel, board.enabled/doneStates/foreign,
 // (the CLI also reads board.mode/file/states/taskPrefix to keep the Markdown board),
-// spec.enabled, gaps, backlog.marks and summary.needsInput. The rest is read by the skill and the agents.
+// spec.enabled, gaps, backlog.marks and summary.needsInput; the security check reads guard.contacts.
+// The rest is read by the skill and the agents.
 
 export const DEFAULTS = {
   version: 1,
@@ -62,6 +63,9 @@ export const DEFAULTS = {
     },
   },
   review: { rules: [] },    // product and code rules the PR reviewer enforces
+  guard: {
+    contacts: "warn",       // emails and phone numbers in a message: "warn" (default) or "block"
+  },
   protections: ["unit", "e2e", "manual", "none", "unknown"],
   summary: { needsInput: "decision|decide|confirm|contradict" },
 };
@@ -96,6 +100,7 @@ export const checkConfig = (cfg) => {
     else if (Array.isArray(cfg.board.doneStates) && !cfg.board.doneStates.some((s) => cfg.board.states.includes(s))) errors.push(`config: none of «board.doneStates» is one of «board.states» (${cfg.board.states.join(", ")})`);
     if (!cfg.board.file) errors.push("config: «board.file» is required for a Markdown board");
   }
+  if (!["warn", "block"].includes(cfg.guard?.contacts)) errors.push("config: «guard.contacts» must be warn or block");
   try { new RegExp(cfg.summary?.needsInput ?? ""); } catch { errors.push("config: «summary.needsInput» is not a valid pattern"); }
   return errors;
 };
