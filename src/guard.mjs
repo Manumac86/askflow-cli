@@ -36,11 +36,9 @@ const keyLike = (v) => {
 // is judged on its own value, in the same pass, and only those named with a keyword count. Anywhere else, and
 // for passwords, the value is judged whole, because keys such as Django's contain «&» and «=»; inside a real
 // URL those would be written %26 and %3D.
-const NEXT_PARAM = /&(?=[A-Za-z0-9_.\[\]-]{1,64}=)/;
 const KEY_WORD = /(api[_-]?key|apikey|key|secret|token|credentials?|auth|password|passwd|pwd)$/i;
 const PASSWORD_WORD = /^(password|passwd|pwd)$/i;
 const URL_START = /^[("'<\[]{0,4}(?:[a-z][a-z0-9+.-]{0,20}:\/\/|\/|www\.)/i;
-const MAX_VALUE = 512; // the longest value the keyword pattern takes
 const judge = (word, v) => (PASSWORD_WORD.test(word) ? passwordLike(v) : keyLike(v));
 // For each index: where its run without spaces starts, and the last «?» in that run (-1 if none). Built once
 // per text, the first time a match needs it, so a long message costs one pass.
@@ -65,10 +63,18 @@ const inUrl = (m) => {
 };
 // The name a parameter is judged by: api_key[], api_key[0] and creds[token][0] are named with a keyword too.
 const paramWord = (name) => name.replace(/\[\d*\]/g, "").replace(/[[\]]+/g, "_").replace(/_+$/, "").match(KEY_WORD)?.[1];
-// → the parts of the value to report, as [{ at, length }] from the value's start.
+const URL_REST = /[^\s"',;]*/y;
+// Inside a URL a parameter list may also start at «?» or «#» (a nested URL left unencoded, #access_token=…).
+const ANY_PARAM = /[?&#](?=[A-Za-z0-9_.\[\]-]{1,64}=)/;
+// → { parts: [{ at, length }] from the value's start, end?: where the scan goes on }. As a URL parameter the
+// whole parameter list is read here, straight from the text up to where the URL ends (no 512 cut), and the
+// scan goes on after it, so each character is read once.
 const keywordParts = (v, m) => {
-  if (!inUrl(m)) return judge(m[1], v) ? [{ at: 0, length: v.length }] : [];
-  const out = [], pieces = v.split(NEXT_PARAM), base = m.indices[2][0];
+  if (!inUrl(m)) return { parts: judge(m[1], v) ? [{ at: 0, length: v.length }] : [] };
+  const base = m.indices[2][0];
+  URL_REST.lastIndex = base;
+  const all = URL_REST.exec(m.input)[0];
+  const parts = [], pieces = all.split(ANY_PARAM);
   let at = 0;
   pieces.forEach((piece, i) => {
     const eq = i ? piece.indexOf("=") : -1;
@@ -76,17 +82,11 @@ const keywordParts = (v, m) => {
     const start = at + eq + 1;
     at += piece.length + 1;
     if (!word) return;
-    const password = PASSWORD_WORD.test(word);
-    // A later password parameter keeps the rest of the value, as a password is read whole.
-    let val = password ? v.slice(start) : piece.slice(eq + 1);
-    // The value was cut at MAX_VALUE: its last parameter goes on in the text, so read it to its end (once).
-    if (v.length === MAX_VALUE && (password || i === pieces.length - 1)) {
-      const rest = m.input.slice(base + start, base + start + MAX_VALUE).match(/^[^\s"',;]*/)[0];
-      val = password ? rest : rest.split(NEXT_PARAM)[0];
-    }
-    if (judge(word, val)) out.push({ at: start, length: val.length });
+    // A later password parameter keeps the rest of the URL, as a password is read whole.
+    const val = PASSWORD_WORD.test(word) ? all.slice(start) : piece.slice(eq + 1);
+    if (judge(word, val)) parts.push({ at: start, length: val.length });
   });
-  return out;
+  return { parts, end: base + all.length };
 };
 const passwordLike = (v) => v.length >= 8 && !PLACEHOLDER.test(v) && classes(v) >= 3;
 
@@ -172,8 +172,9 @@ export const scan = (text, { contacts = "warn", terms = [] } = {}) => {
       if (c.trim) { value = trimIban(value); if (!value) continue; }
       if (c.valid && !c.valid(value, m)) continue;
       const action = c.contact ? (contacts === "block" ? "block" : "warn") : "block";
-      for (const p of c.parts ? c.parts(value, m) : [{ at: 0, length: value.length }])
-        hits.push({ type: c.type, label: c.label, action, index: index + p.at, length: p.length, priority });
+      const { parts, end } = c.parts ? c.parts(value, m) : { parts: [{ at: 0, length: value.length }] };
+      for (const p of parts) hits.push({ type: c.type, label: c.label, action, index: index + p.at, length: p.length, priority });
+      if (end > re.lastIndex) re.lastIndex = end;
     }
   });
   for (const { term, action = "block" } of terms) {
