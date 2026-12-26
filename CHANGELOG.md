@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 (December 2026)
+
+- Security check: a link such as `https://…?xyztoken=<short>&src=…&sig=<random>` is no longer blocked as if
+  the rest of the URL were one key. The check drops such a finding only when it is certain the link is
+  harmless; it never blocks anything that 0.2.0 let through.
+
 ## 0.2.0 (December 2026)
 
 Ledgers and configurations from 0.1 open unchanged.

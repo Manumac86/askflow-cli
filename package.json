@@ -1,6 +1,6 @@
 {
   "name": "askflow",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "An append-only ledger of what was asked, plus a five-gate workflow that takes every ask from request to verified.",
   "license": "MIT",
   "type": "module",
