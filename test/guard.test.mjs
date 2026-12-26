@@ -153,9 +153,12 @@ test("in a URL the keyword's value ends at «&»: the next parameters are not ju
   // token parameter that is not a key.
   for (const t of [`https://api.example.com/x?access_token=${v}&page=2`, `https://api.example.com/x?page=2&token=${v}`,
     `https://api.example.com/x?xyztoken=QhrTkaWzpLmEbq&sessionToken=${v}&page=2`,
-    `?xyztoken=QhrTkaWzpLmEbq&api_key[]=${v}`, `?xyztoken=QhrTkaWzpLmEbq&creds[token]=${v}`,
-    // a key that the 512-character value limit would cut in two
-    `https://x.example/c?xyztoken=QhrTkaWzpLmEbq&src=${(v + v.toLowerCase()).repeat(7).slice(0, 476)}&token=${v}`])
+    ...["api_key[]", "creds[token]", "api_key[0]", "creds[token][0]"].map((name) => `https://x.example/c?xyztoken=QhrTkaWzpLmEbq&${name}=${v}`),
+    // a key that the 512-character value limit would cut in two, with a plain or a bracketed name
+    ...[476, 470].flatMap((n) => ["token", "creds[token]", "api_key[]"].map((name) =>
+      `https://x.example/c?xyztoken=QhrTkaWzpLmEbq&src=${(v + v.toLowerCase()).repeat(7).slice(0, n)}&${name}=${v}`)),
+    // a Django-style key with «&ab=» inside, after «?» or «&&» but not in a URL
+    `?secret_key=k7$&ab=${v.slice(0, 25)}`, `make&&SECRET_KEY=ab3&xq=${v.slice(0, 20)}`])
     assert.equal(verdict(scan(t)), "block", t.replace(v, "<value>"));
   // An «&» that does not start a parameter stays in the value, as in Django keys (invented here).
   const django = [...v.slice(0, 30)].map((ch, i) => (i % 6 === 3 ? "&" : i % 6 === 5 ? "(" : ch.toLowerCase())).join("");

@@ -31,36 +31,60 @@ const keyLike = (v) => {
   if (/[a-z]/.test(v) && /[A-Z]/.test(v)) return (/\d/.test(v) || v.length >= 20) && entropy(v) >= 3; // base64-like
   return /\d/.test(v) && entropy(v) >= 3 && (classes(v) >= 3 || (v.length >= 20 && entropy(v) >= 3.2)); // one case + digits
 };
-// A key as a URL parameter (?token=…&next=…, the word right after «?» or «&» and a bare «=»): from the next
-// «&name=» on come other parameters, not more key. Each one is judged on its own value, in the same pass, and
-// only those named with a keyword count. Anywhere else, and for passwords, the value is judged whole,
-// because keys such as Django's contain «&».
+// A key as a URL parameter (https://…?token=…&next=…: the word right after «?» or «&», a bare «=», inside a
+// run of text that starts as a URL): from the next «&name=» on come other parameters, not more key. Each one
+// is judged on its own value, in the same pass, and only those named with a keyword count. Anywhere else, and
+// for passwords, the value is judged whole, because keys such as Django's contain «&» and «=»; inside a real
+// URL those would be written %26 and %3D.
 const NEXT_PARAM = /&(?=[A-Za-z0-9_.\[\]-]{1,64}=)/;
 const KEY_WORD = /(api[_-]?key|apikey|key|secret|token|credentials?|auth|password|passwd|pwd)$/i;
 const PASSWORD_WORD = /^(password|passwd|pwd)$/i;
-const urlParam = (m) => /[?&]/.test(m.input[m.index - 1] ?? "") && m.input.slice(m.indices[1][1], m.indices[2][0]) === "=";
-const judge = (word, v) => (PASSWORD_WORD.test(word) ? passwordLike(v) : keyLike(v));
+const URL_START = /^[("'<\[]{0,4}(?:[a-z][a-z0-9+.-]{0,20}:\/\/|\/|www\.)/i;
 const MAX_VALUE = 512; // the longest value the keyword pattern takes
-const inUrl = (v, m) => !PASSWORD_WORD.test(m[1]) && urlParam(m);
-// A value cut at MAX_VALUE may have cut its last parameter too: that one is left out here and read again on
-// its own (see `resume`), at most one re-read per MAX_VALUE characters.
-const lastParam = (v) => { let at = -1; for (let i = v.indexOf("&"); i !== -1; i = v.indexOf("&", i + 1)) if (NEXT_PARAM.test(v.slice(i, i + 66))) at = i + 1; return at; };
-const keywordResume = (v, m) => (v.length === MAX_VALUE && inUrl(v, m) && lastParam(v) > 0 ? lastParam(v) : null);
+const judge = (word, v) => (PASSWORD_WORD.test(word) ? passwordLike(v) : keyLike(v));
+// For each index: where its run without spaces starts, and the last «?» in that run (-1 if none). Built once
+// per text, the first time a match needs it, so a long message costs one pass.
+let runsOf = null, runStart = null, lastQuery = null;
+const runs = (text) => {
+  if (runsOf === text) return;
+  runStart = new Int32Array(text.length + 1); lastQuery = new Int32Array(text.length + 1);
+  let start = 0, q = -1;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c <= 32 || c === 0xa0 || (c > 127 && /\s/.test(text[i]))) { start = i + 1; q = -1; }
+    else if (c === 63) q = i;
+    runStart[i] = start; lastQuery[i] = q;
+  }
+  runsOf = text;
+};
+const inUrl = (m) => {
+  if (PASSWORD_WORD.test(m[1]) || !/[?&]/.test(m.input[m.index - 1] ?? "") || m.input.slice(m.indices[1][1], m.indices[2][0]) !== "=") return false;
+  runs(m.input);
+  const start = runStart[m.index - 1];
+  return lastQuery[m.index - 1] >= start && URL_START.test(m.input.slice(start, start + 32));
+};
+// The name a parameter is judged by: api_key[], api_key[0] and creds[token][0] are named with a keyword too.
+const paramWord = (name) => name.replace(/\[\d*\]/g, "").replace(/[[\]]+/g, "_").replace(/_+$/, "").match(KEY_WORD)?.[1];
 // → the parts of the value to report, as [{ at, length }] from the value's start.
 const keywordParts = (v, m) => {
-  if (!inUrl(v, m)) return judge(m[1], v) ? [{ at: 0, length: v.length }] : [];
-  const out = [], skipFrom = keywordResume(v, m) ?? Infinity;
+  if (!inUrl(m)) return judge(m[1], v) ? [{ at: 0, length: v.length }] : [];
+  const out = [], pieces = v.split(NEXT_PARAM), base = m.indices[2][0];
   let at = 0;
-  v.split(NEXT_PARAM).forEach((piece, i) => {
-    if (at >= skipFrom) return;
+  pieces.forEach((piece, i) => {
     const eq = i ? piece.indexOf("=") : -1;
-    // api_key[] and creds[token] are named with a keyword too.
-    const word = i ? piece.slice(0, eq).replace(/[[\]]+/g, "_").replace(/_+$/, "").match(KEY_WORD)?.[1] : m[1];
+    const word = i ? paramWord(piece.slice(0, eq)) : m[1];
     const start = at + eq + 1;
-    // A later password parameter keeps the rest of the value, as a password is read whole.
-    const val = word && PASSWORD_WORD.test(word) ? v.slice(start) : piece.slice(eq + 1);
-    if (word && judge(word, val)) out.push({ at: start, length: val.length });
     at += piece.length + 1;
+    if (!word) return;
+    const password = PASSWORD_WORD.test(word);
+    // A later password parameter keeps the rest of the value, as a password is read whole.
+    let val = password ? v.slice(start) : piece.slice(eq + 1);
+    // The value was cut at MAX_VALUE: its last parameter goes on in the text, so read it to its end (once).
+    if (v.length === MAX_VALUE && (password || i === pieces.length - 1)) {
+      const rest = m.input.slice(base + start, base + start + MAX_VALUE).match(/^[^\s"',;]*/)[0];
+      val = password ? rest : rest.split(NEXT_PARAM)[0];
+    }
+    if (judge(word, val)) out.push({ at: start, length: val.length });
   });
   return out;
 };
@@ -101,7 +125,7 @@ const CHECKS = [
   // The word may end an identifier (GITHUB_TOKEN=, "access_token":, accessToken:) as in .env files and JSON.
   { type: "keyword", label: "key or password next to a word such as «token» or «key»", group: 2,
     re: /(?<![A-Za-z0-9_.-])[A-Za-z0-9_.-]{0,40}?(api[_-]?key|apikey|key|secret|token|credentials?|auth|password|passwd|pwd)["']?\s{0,4}[:=]\s{0,4}["']?([^\s"',;]{8,512})/gi,
-    parts: keywordParts, resume: keywordResume },
+    parts: keywordParts },
   { type: "iban", label: "IBAN", group: 0, re: /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}\b/g, trim: true },
   { type: "card", label: "card number", re: /\b\d(?:[ -]?\d){12,18}\b/g, valid: (v) => { const d = v.replace(/\D/g, ""); return CARD_PREFIX.test(d) && luhn(d); } },
   { type: "nie", label: "NIE", re: /\b[XYZ][- ]?\d{7}[- ]?[A-Z]\b/gi, valid: (v) => { const c = v.toUpperCase().replace(/[- ]/g, ""); return DNI_LETTERS[Number("XYZ".indexOf(c[0]) + c.slice(1, 8)) % 23] === c[8]; } },
@@ -150,8 +174,6 @@ export const scan = (text, { contacts = "warn", terms = [] } = {}) => {
       const action = c.contact ? (contacts === "block" ? "block" : "warn") : "block";
       for (const p of c.parts ? c.parts(value, m) : [{ at: 0, length: value.length }])
         hits.push({ type: c.type, label: c.label, action, index: index + p.at, length: p.length, priority });
-      const again = c.resume?.(value, m);
-      if (again) re.lastIndex = index + again;
     }
   });
   for (const { term, action = "block" } of terms) {
