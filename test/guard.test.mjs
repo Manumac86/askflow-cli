@@ -144,6 +144,30 @@ test("a keyword at the end of an identifier counts, as in .env files and OAuth a
     assert.equal(verdict(scan(t)), "pass", t);
 });
 
+test("in a URL the keyword's value ends at «&»: the next parameters are not judged as part of the key", () => {
+  const v = SECRETS.github().slice(4);
+  // A short token parameter followed by a long random one whose name is not a keyword: a link, not a key.
+  const link = `https://links.example.com/c?xyztoken=QhrTkaWzpLmEbq&src=mail_weekly&sig=${v}${v}`;
+  assert.equal(verdict(scan(link)), "pass");
+  // A real-looking key in the token parameter is still blocked, wherever it sits in the query, also after a
+  // token parameter that is not a key.
+  for (const t of [`https://api.example.com/x?access_token=${v}&page=2`, `https://api.example.com/x?page=2&token=${v}`,
+    `https://api.example.com/x?xyztoken=QhrTkaWzpLmEbq&sessionToken=${v}&page=2`,
+    `?xyztoken=QhrTkaWzpLmEbq&api_key[]=${v}`, `?xyztoken=QhrTkaWzpLmEbq&creds[token]=${v}`,
+    // a key that the 512-character value limit would cut in two
+    `https://x.example/c?xyztoken=QhrTkaWzpLmEbq&src=${(v + v.toLowerCase()).repeat(7).slice(0, 476)}&token=${v}`])
+    assert.equal(verdict(scan(t)), "block", t.replace(v, "<value>"));
+  // An «&» that does not start a parameter stays in the value, as in Django keys (invented here).
+  const django = [...v.slice(0, 30)].map((ch, i) => (i % 6 === 3 ? "&" : i % 6 === 5 ? "(" : ch.toLowerCase())).join("");
+  for (const t of [`SECRET_KEY = "${django}"`, `SECRET_KEY = "django-insecure-${django}"`, `secret=Kp2&${v.slice(0, 20)}`])
+    assert.equal(verdict(scan(t)), "block", t.replace(django, "<value>"));
+  // Only a bare «name=value» right after «?» or «&» is a URL parameter; passwords are always read whole.
+  const k = v.slice(0, 30);
+  for (const t of [`DB_PASSWORD=Xy7&${v.slice(0, 9)}!`, `https://x.example/login?password=Xy7&${v.slice(0, 7)}!&page=2`,
+    `make build&&SECRET_KEY=Kp2&${k}`, `?token="${k}"`, `&token: "${k}"`, `run.sh?SECRET_KEY = "Kp2&${k}"`, `?token=${k.slice(0, 10)}#${k}`])
+    assert.equal(verdict(scan(t)), "block", t.replace(k, "<value>"));
+});
+
 test("Basic and lowercase bearer credentials are blocked; a package name starting with sk- is not", () => {
   const basic = Buffer.from(`admin:${SECRETS.github().slice(4, 20)}`).toString("base64");
   assert.equal(verdict(scan(`Authorization: Basic ${basic}`)), "block");

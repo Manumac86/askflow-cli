@@ -31,6 +31,39 @@ const keyLike = (v) => {
   if (/[a-z]/.test(v) && /[A-Z]/.test(v)) return (/\d/.test(v) || v.length >= 20) && entropy(v) >= 3; // base64-like
   return /\d/.test(v) && entropy(v) >= 3 && (classes(v) >= 3 || (v.length >= 20 && entropy(v) >= 3.2)); // one case + digits
 };
+// A key as a URL parameter (?token=…&next=…, the word right after «?» or «&» and a bare «=»): from the next
+// «&name=» on come other parameters, not more key. Each one is judged on its own value, in the same pass, and
+// only those named with a keyword count. Anywhere else, and for passwords, the value is judged whole,
+// because keys such as Django's contain «&».
+const NEXT_PARAM = /&(?=[A-Za-z0-9_.\[\]-]{1,64}=)/;
+const KEY_WORD = /(api[_-]?key|apikey|key|secret|token|credentials?|auth|password|passwd|pwd)$/i;
+const PASSWORD_WORD = /^(password|passwd|pwd)$/i;
+const urlParam = (m) => /[?&]/.test(m.input[m.index - 1] ?? "") && m.input.slice(m.indices[1][1], m.indices[2][0]) === "=";
+const judge = (word, v) => (PASSWORD_WORD.test(word) ? passwordLike(v) : keyLike(v));
+const MAX_VALUE = 512; // the longest value the keyword pattern takes
+const inUrl = (v, m) => !PASSWORD_WORD.test(m[1]) && urlParam(m);
+// A value cut at MAX_VALUE may have cut its last parameter too: that one is left out here and read again on
+// its own (see `resume`), at most one re-read per MAX_VALUE characters.
+const lastParam = (v) => { let at = -1; for (let i = v.indexOf("&"); i !== -1; i = v.indexOf("&", i + 1)) if (NEXT_PARAM.test(v.slice(i, i + 66))) at = i + 1; return at; };
+const keywordResume = (v, m) => (v.length === MAX_VALUE && inUrl(v, m) && lastParam(v) > 0 ? lastParam(v) : null);
+// → the parts of the value to report, as [{ at, length }] from the value's start.
+const keywordParts = (v, m) => {
+  if (!inUrl(v, m)) return judge(m[1], v) ? [{ at: 0, length: v.length }] : [];
+  const out = [], skipFrom = keywordResume(v, m) ?? Infinity;
+  let at = 0;
+  v.split(NEXT_PARAM).forEach((piece, i) => {
+    if (at >= skipFrom) return;
+    const eq = i ? piece.indexOf("=") : -1;
+    // api_key[] and creds[token] are named with a keyword too.
+    const word = i ? piece.slice(0, eq).replace(/[[\]]+/g, "_").replace(/_+$/, "").match(KEY_WORD)?.[1] : m[1];
+    const start = at + eq + 1;
+    // A later password parameter keeps the rest of the value, as a password is read whole.
+    const val = word && PASSWORD_WORD.test(word) ? v.slice(start) : piece.slice(eq + 1);
+    if (word && judge(word, val)) out.push({ at: start, length: val.length });
+    at += piece.length + 1;
+  });
+  return out;
+};
 const passwordLike = (v) => v.length >= 8 && !PLACEHOLDER.test(v) && classes(v) >= 3;
 
 const luhn = (digits) => {
@@ -68,7 +101,7 @@ const CHECKS = [
   // The word may end an identifier (GITHUB_TOKEN=, "access_token":, accessToken:) as in .env files and JSON.
   { type: "keyword", label: "key or password next to a word such as «token» or «key»", group: 2,
     re: /(?<![A-Za-z0-9_.-])[A-Za-z0-9_.-]{0,40}?(api[_-]?key|apikey|key|secret|token|credentials?|auth|password|passwd|pwd)["']?\s{0,4}[:=]\s{0,4}["']?([^\s"',;]{8,512})/gi,
-    valid: (v, m) => (/^(password|passwd|pwd)$/i.test(m[1]) ? passwordLike(v) : keyLike(v)) },
+    parts: keywordParts, resume: keywordResume },
   { type: "iban", label: "IBAN", group: 0, re: /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}\b/g, trim: true },
   { type: "card", label: "card number", re: /\b\d(?:[ -]?\d){12,18}\b/g, valid: (v) => { const d = v.replace(/\D/g, ""); return CARD_PREFIX.test(d) && luhn(d); } },
   { type: "nie", label: "NIE", re: /\b[XYZ][- ]?\d{7}[- ]?[A-Z]\b/gi, valid: (v) => { const c = v.toUpperCase().replace(/[- ]/g, ""); return DNI_LETTERS[Number("XYZ".indexOf(c[0]) + c.slice(1, 8)) % 23] === c[8]; } },
@@ -114,7 +147,11 @@ export const scan = (text, { contacts = "warn", terms = [] } = {}) => {
       let index = c.group ? m.indices[c.group][0] : m.index;
       if (c.trim) { value = trimIban(value); if (!value) continue; }
       if (c.valid && !c.valid(value, m)) continue;
-      hits.push({ type: c.type, label: c.label, action: c.contact ? (contacts === "block" ? "block" : "warn") : "block", index, length: value.length, priority });
+      const action = c.contact ? (contacts === "block" ? "block" : "warn") : "block";
+      for (const p of c.parts ? c.parts(value, m) : [{ at: 0, length: value.length }])
+        hits.push({ type: c.type, label: c.label, action, index: index + p.at, length: p.length, priority });
+      const again = c.resume?.(value, m);
+      if (again) re.lastIndex = index + again;
     }
   });
   for (const { term, action = "block" } of terms) {
