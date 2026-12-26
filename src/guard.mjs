@@ -38,7 +38,6 @@ const keyLike = (v) => {
 // «keyword:». In every other case the finding stays exactly as before.
 const KEYWORDS = "api[_-]?key|apikey|key|secret|token|credentials?|auth|password|passwd|pwd";
 const KEY_NAME = new RegExp(`(${KEYWORDS})`, "i");
-const KEY_INSIDE = new RegExp(`(${KEYWORDS})["']?\\s{0,4}[:=]`, "i");
 const PARAM = /[?&#](?=[A-Za-z0-9_.\[\]-]{1,64}=)/;
 const URL_START = /^[("'<\[]{0,4}(?:[a-z][a-z0-9+.-]{0,20}:\/\/|\/|www\.)/i;
 const MAX_VALUE = 512; // the longest value the keyword pattern takes
@@ -63,11 +62,18 @@ const inUrl = (m) => {
   const start = runStart[m.index - 1];
   return lastQuery[m.index - 1] >= start && URL_START.test(m.input.slice(start, start + 32));
 };
+// Percent-encoding undone up to three times (%253D → %3D → =), as redirect_uri, next and state values carry
+// whole URLs and JSON encoded.
+const decoded = (s) => {
+  for (let i = 0; i < 3 && /%[0-9a-f]{2}|\+/i.test(s); i++) s = s.replace(/\+/g, " ").replace(/%([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
+  return s;
+};
+const HOLDS_KEY = new RegExp(`(?:${KEYWORDS})["']?\\s{0,4}[:=]|\\bbearer\\s`, "i");
 const harmlessLink = (v, m) => v.length < MAX_VALUE && inUrl(m) && v.split(PARAM).every((piece, i) => {
   if (i === 0) return !keyLike(piece);
-  const eq = piece.indexOf("="), name = piece.slice(0, eq), value = piece.slice(eq + 1);
-  if (KEY_NAME.test(name)) return !keyLike(value) && !passwordLike(value);
-  return !KEY_INSIDE.test(value);
+  const eq = piece.indexOf("="), name = decoded(piece.slice(0, eq)), value = piece.slice(eq + 1);
+  if (KEY_NAME.test(name)) return !keyLike(value) && !passwordLike(value) && !keyLike(decoded(value));
+  return !HOLDS_KEY.test(decoded(value));
 });
 const passwordLike = (v) => v.length >= 8 && !PLACEHOLDER.test(v) && classes(v) >= 3;
 

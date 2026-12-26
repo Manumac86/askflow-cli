@@ -161,6 +161,10 @@ test("in a URL the keyword's value ends at «&»: the next parameters are not ju
     ...Array.from({ length: 70 }, (_, n) => 440 + n).flatMap((n) => ["access_token", "creds[token]", "api_key[0]"].map((name) =>
       `https://x.example/c?xyztoken=QhrTkaWzpLmEbq&src=${(v + v.toLowerCase()).repeat(9).slice(0, n)}&${name}=${v}`)),
     // a fragment (a nested unencoded URL after a short token is a known gap, as before this change)
+    // a key embedded, encoded, in another parameter (redirect_uri, next, state, a query, a header)
+    ...[`redirect_uri=https%3A%2F%2Fy.io%2Fcb%3Fapi_key%3D${v}`, `next=%2Fcb%3Faccess_token%3D${v}%26x%3D1`,
+      `state=%7B%22token%22%3A%22${v}%22%7D`, `q=a+token%3A+${v}`, `h=Bearer%20${v}`, `next=%252Fcb%253Ftoken%253D${v}`]
+      .map((p) => `https://app.example/login?xyztoken=QhrTkaWzpLmEbq&${p}`),
     `https://x.example/c?state=ab12&xyztoken=QhrTkaWzpLmEbq#access_token=${v}&expires_in=3600`,
     // a Django-style key with «&ab=» inside, after «?» or «&&» but not in a URL
     `?secret_key=k7$&ab=${v.slice(0, 25)}`, `make&&SECRET_KEY=ab3&xq=${v.slice(0, 20)}`])
