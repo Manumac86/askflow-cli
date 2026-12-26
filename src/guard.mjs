@@ -31,6 +31,52 @@ const keyLike = (v) => {
   if (/[a-z]/.test(v) && /[A-Z]/.test(v)) return (/\d/.test(v) || v.length >= 20) && entropy(v) >= 3; // base64-like
   return /\d/.test(v) && entropy(v) >= 3 && (classes(v) >= 3 || (v.length >= 20 && entropy(v) >= 3.2)); // one case + digits
 };
+// A link such as https://…?xyztoken=<short>&src=…&sig=<random> is not a key: the keyword's value runs on
+// into other parameters. Such a finding is dropped only when that is certain: the keyword is a URL parameter
+// (right after «?» or «&», a bare «=», in a run of text that starts as a URL), the value was not cut at 512,
+// no parameter named with a keyword looks like a key, and no other parameter holds «keyword=» or
+// «keyword:». In every other case the finding stays exactly as before.
+const KEYWORDS = "api[_-]?key|apikey|key|secret|token|credentials?|auth|password|passwd|pwd";
+const KEY_NAME = new RegExp(`(${KEYWORDS})`, "i");
+const PARAM = /[?&#](?=[A-Za-z0-9_.\[\]-]{1,64}=)/;
+const URL_START = /^[("'<\[]{0,4}(?:[a-z][a-z0-9+.-]{0,20}:\/\/|\/|www\.)/i;
+const MAX_VALUE = 512; // the longest value the keyword pattern takes
+// For each index: where its run without spaces starts, and the last «?» in that run (-1 if none). Built once
+// per text, the first time a match needs it, so a long message costs one pass.
+let runsOf = null, runStart = null, lastQuery = null;
+const runs = (text) => {
+  if (runsOf === text) return;
+  runStart = new Int32Array(text.length + 1); lastQuery = new Int32Array(text.length + 1);
+  let start = 0, q = -1;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c <= 32 || c === 0xa0 || (c > 127 && /\s/.test(text[i]))) { start = i + 1; q = -1; }
+    else if (c === 63) q = i;
+    runStart[i] = start; lastQuery[i] = q;
+  }
+  runsOf = text;
+};
+const inUrl = (m) => {
+  if (!/[?&]/.test(m.input[m.index - 1] ?? "") || m.input.slice(m.indices[1][1], m.indices[2][0]) !== "=") return false;
+  runs(m.input);
+  const start = runStart[m.index - 1];
+  return lastQuery[m.index - 1] >= start && URL_START.test(m.input.slice(start, start + 32));
+};
+// Percent-encoding undone until nothing changes (%253D → %3D → =), as redirect_uri, next and state values
+// carry whole URLs and JSON encoded. Each round shortens the value, which is under 512 characters.
+const decoded = (s) => {
+  for (let prev = null; prev !== s; ) { prev = s; s = s.replace(/\+/g, " ").replace(/%([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))); }
+  return s;
+};
+// A value may hold a key when a keyword or «bearer» in it is followed by a symbol, whatever the form of that
+// symbol (=, :, \u003d, %u003D, &#61, a full-width ＝); a path such as /oauth/callback or a word does not count.
+const HOLDS_KEY = new RegExp(`(?:${KEYWORDS})(?![A-Za-z0-9/.-])|bearer(?![A-Za-z0-9])`, "i");
+const harmlessLink = (v, m) => v.length < MAX_VALUE && inUrl(m) && v.split(PARAM).every((piece, i) => {
+  if (i === 0) return !keyLike(piece);
+  const eq = piece.indexOf("="), name = decoded(piece.slice(0, eq)), value = piece.slice(eq + 1);
+  if (KEY_NAME.test(name)) return !keyLike(value) && !passwordLike(value) && !keyLike(decoded(value));
+  return !HOLDS_KEY.test(decoded(value));
+});
 const passwordLike = (v) => v.length >= 8 && !PLACEHOLDER.test(v) && classes(v) >= 3;
 
 const luhn = (digits) => {
@@ -68,7 +114,7 @@ const CHECKS = [
   // The word may end an identifier (GITHUB_TOKEN=, "access_token":, accessToken:) as in .env files and JSON.
   { type: "keyword", label: "key or password next to a word such as «token» or «key»", group: 2,
     re: /(?<![A-Za-z0-9_.-])[A-Za-z0-9_.-]{0,40}?(api[_-]?key|apikey|key|secret|token|credentials?|auth|password|passwd|pwd)["']?\s{0,4}[:=]\s{0,4}["']?([^\s"',;]{8,512})/gi,
-    valid: (v, m) => (/^(password|passwd|pwd)$/i.test(m[1]) ? passwordLike(v) : keyLike(v)) },
+    valid: (v, m) => (/^(password|passwd|pwd)$/i.test(m[1]) ? passwordLike(v) : keyLike(v) && !harmlessLink(v, m)) },
   { type: "iban", label: "IBAN", group: 0, re: /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}\b/g, trim: true },
   { type: "card", label: "card number", re: /\b\d(?:[ -]?\d){12,18}\b/g, valid: (v) => { const d = v.replace(/\D/g, ""); return CARD_PREFIX.test(d) && luhn(d); } },
   { type: "nie", label: "NIE", re: /\b[XYZ][- ]?\d{7}[- ]?[A-Z]\b/gi, valid: (v) => { const c = v.toUpperCase().replace(/[- ]/g, ""); return DNI_LETTERS[Number("XYZ".indexOf(c[0]) + c.slice(1, 8)) % 23] === c[8]; } },

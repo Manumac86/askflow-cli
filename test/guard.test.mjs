@@ -144,6 +144,44 @@ test("a keyword at the end of an identifier counts, as in .env files and OAuth a
     assert.equal(verdict(scan(t)), "pass", t);
 });
 
+test("in a URL the keyword's value ends at «&»: the next parameters are not judged as part of the key", () => {
+  const v = SECRETS.github().slice(4);
+  // A short token parameter followed by a long random one whose name is not a keyword: a link, not a key.
+  const link = `https://links.example.com/c?xyztoken=QhrTkaWzpLmEbq&src=mail_weekly&sig=${v}${v}`;
+  assert.equal(verdict(scan(link)), "pass");
+  // A real-looking key in the token parameter is still blocked, wherever it sits in the query, also after a
+  // token parameter that is not a key.
+  for (const t of [`https://api.example.com/x?access_token=${v}&page=2`, `https://api.example.com/x?page=2&token=${v}`,
+    `https://api.example.com/x?xyztoken=QhrTkaWzpLmEbq&sessionToken=${v}&page=2`,
+    ...["api_key[]", "creds[token]", "api_key[0]", "creds[token][0]"].map((name) => `https://x.example/c?xyztoken=QhrTkaWzpLmEbq&${name}=${v}`),
+    // a key that the 512-character value limit would cut in two, with a plain or a bracketed name
+    ...[476, 470].flatMap((n) => ["token", "creds[token]", "api_key[]"].map((name) =>
+      `https://x.example/c?xyztoken=QhrTkaWzpLmEbq&src=${(v + v.toLowerCase()).repeat(7).slice(0, n)}&${name}=${v}`)),
+    // wherever the 512-character value limit would fall, also inside the next parameter's name
+    ...Array.from({ length: 70 }, (_, n) => 440 + n).flatMap((n) => ["access_token", "creds[token]", "api_key[0]"].map((name) =>
+      `https://x.example/c?xyztoken=QhrTkaWzpLmEbq&src=${(v + v.toLowerCase()).repeat(9).slice(0, n)}&${name}=${v}`)),
+    // a fragment (a nested unencoded URL after a short token is a known gap, as before this change)
+    // a key embedded, encoded, in another parameter (redirect_uri, next, state, a query, a header)
+    ...[`redirect_uri=https%3A%2F%2Fy.io%2Fcb%3Fapi_key%3D${v}`, `next=%2Fcb%3Faccess_token%3D${v}%26x%3D1`,
+      `state=%7B%22token%22%3A%22${v}%22%7D`, `q=a+token%3A+${v}`, `h=Bearer%20${v}`, `next=%252Fcb%253Ftoken%253D${v}`,
+      `next=${[1, 2, 3, 4, 5].reduce((s) => encodeURIComponent(s), `/cb?api_key=${v}`)}`, `next=/cb%3Fapi_key%u003D${v}`,
+      `next=/cb?api_key%EF%BC%9D${v}`, `next=/cb?api_key\\u003d${v}`, `next=/cb?api_key&#61${v}`, `h=Bearer:${v}`]
+      .map((p) => `https://app.example/login?xyztoken=QhrTkaWzpLmEbq&${p}`),
+    `https://x.example/c?state=ab12&xyztoken=QhrTkaWzpLmEbq#access_token=${v}&expires_in=3600`,
+    // a Django-style key with «&ab=» inside, after «?» or «&&» but not in a URL
+    `?secret_key=k7$&ab=${v.slice(0, 25)}`, `make&&SECRET_KEY=ab3&xq=${v.slice(0, 20)}`])
+    assert.equal(verdict(scan(t)), "block", t.replace(v, "<value>"));
+  // An «&» that does not start a parameter stays in the value, as in Django keys (invented here).
+  const django = [...v.slice(0, 30)].map((ch, i) => (i % 6 === 3 ? "&" : i % 6 === 5 ? "(" : ch.toLowerCase())).join("");
+  for (const t of [`SECRET_KEY = "${django}"`, `SECRET_KEY = "django-insecure-${django}"`, `secret=Kp2&${v.slice(0, 20)}`])
+    assert.equal(verdict(scan(t)), "block", t.replace(django, "<value>"));
+  // Only a bare «name=value» right after «?» or «&» is a URL parameter; passwords are always read whole.
+  const k = v.slice(0, 30);
+  for (const t of [`DB_PASSWORD=Xy7&${v.slice(0, 9)}!`, `https://x.example/login?password=Xy7&${v.slice(0, 7)}!&page=2`,
+    `make build&&SECRET_KEY=Kp2&${k}`, `?token="${k}"`, `&token: "${k}"`, `run.sh?SECRET_KEY = "Kp2&${k}"`, `?token=${k.slice(0, 10)}#${k}`])
+    assert.equal(verdict(scan(t)), "block", t.replace(k, "<value>"));
+});
+
 test("Basic and lowercase bearer credentials are blocked; a package name starting with sk- is not", () => {
   const basic = Buffer.from(`admin:${SECRETS.github().slice(4, 20)}`).toString("base64");
   assert.equal(verdict(scan(`Authorization: Basic ${basic}`)), "block");
