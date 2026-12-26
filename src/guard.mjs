@@ -62,13 +62,15 @@ const inUrl = (m) => {
   const start = runStart[m.index - 1];
   return lastQuery[m.index - 1] >= start && URL_START.test(m.input.slice(start, start + 32));
 };
-// Percent-encoding undone up to three times (%253D → %3D → =), as redirect_uri, next and state values carry
-// whole URLs and JSON encoded.
+// Percent-encoding undone until nothing changes (%253D → %3D → =), as redirect_uri, next and state values
+// carry whole URLs and JSON encoded. Each round shortens the value, which is under 512 characters.
 const decoded = (s) => {
-  for (let i = 0; i < 3 && /%[0-9a-f]{2}|\+/i.test(s); i++) s = s.replace(/\+/g, " ").replace(/%([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
+  for (let prev = null; prev !== s; ) { prev = s; s = s.replace(/\+/g, " ").replace(/%([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))); }
   return s;
 };
-const HOLDS_KEY = new RegExp(`(?:${KEYWORDS})["']?\\s{0,4}[:=]|\\bbearer\\s`, "i");
+// A value may hold a key when a keyword or «bearer» in it is followed by a symbol, whatever the form of that
+// symbol (=, :, \u003d, %u003D, &#61, a full-width ＝); a path such as /oauth/callback or a word does not count.
+const HOLDS_KEY = new RegExp(`(?:${KEYWORDS})(?![A-Za-z0-9/.-])|bearer(?![A-Za-z0-9])`, "i");
 const harmlessLink = (v, m) => v.length < MAX_VALUE && inUrl(m) && v.split(PARAM).every((piece, i) => {
   if (i === 0) return !keyLike(piece);
   const eq = piece.indexOf("="), name = decoded(piece.slice(0, eq)), value = piece.slice(eq + 1);

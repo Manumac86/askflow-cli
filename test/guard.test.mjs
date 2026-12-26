@@ -163,7 +163,9 @@ test("in a URL the keyword's value ends at «&»: the next parameters are not ju
     // a fragment (a nested unencoded URL after a short token is a known gap, as before this change)
     // a key embedded, encoded, in another parameter (redirect_uri, next, state, a query, a header)
     ...[`redirect_uri=https%3A%2F%2Fy.io%2Fcb%3Fapi_key%3D${v}`, `next=%2Fcb%3Faccess_token%3D${v}%26x%3D1`,
-      `state=%7B%22token%22%3A%22${v}%22%7D`, `q=a+token%3A+${v}`, `h=Bearer%20${v}`, `next=%252Fcb%253Ftoken%253D${v}`]
+      `state=%7B%22token%22%3A%22${v}%22%7D`, `q=a+token%3A+${v}`, `h=Bearer%20${v}`, `next=%252Fcb%253Ftoken%253D${v}`,
+      `next=${[1, 2, 3, 4, 5].reduce((s) => encodeURIComponent(s), `/cb?api_key=${v}`)}`, `next=/cb%3Fapi_key%u003D${v}`,
+      `next=/cb?api_key%EF%BC%9D${v}`, `next=/cb?api_key\\u003d${v}`, `next=/cb?api_key&#61${v}`, `h=Bearer:${v}`]
       .map((p) => `https://app.example/login?xyztoken=QhrTkaWzpLmEbq&${p}`),
     `https://x.example/c?state=ab12&xyztoken=QhrTkaWzpLmEbq#access_token=${v}&expires_in=3600`,
     // a Django-style key with «&ab=» inside, after «?» or «&&» but not in a URL
