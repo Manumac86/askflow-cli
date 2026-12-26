@@ -31,15 +31,17 @@ const keyLike = (v) => {
   if (/[a-z]/.test(v) && /[A-Z]/.test(v)) return (/\d/.test(v) || v.length >= 20) && entropy(v) >= 3; // base64-like
   return /\d/.test(v) && entropy(v) >= 3 && (classes(v) >= 3 || (v.length >= 20 && entropy(v) >= 3.2)); // one case + digits
 };
-// A key as a URL parameter (https://…?token=…&next=…: the word right after «?» or «&», a bare «=», inside a
-// run of text that starts as a URL): from the next «&name=» on come other parameters, not more key. Each one
-// is judged on its own value, in the same pass, and only those named with a keyword count. Anywhere else, and
-// for passwords, the value is judged whole, because keys such as Django's contain «&» and «=»; inside a real
-// URL those would be written %26 and %3D.
-const KEY_WORD = /(api[_-]?key|apikey|key|secret|token|credentials?|auth|password|passwd|pwd)$/i;
-const PASSWORD_WORD = /^(password|passwd|pwd)$/i;
+// A link such as https://…?xyztoken=<short>&src=…&sig=<random> is not a key: the keyword's value runs on
+// into other parameters. Such a finding is dropped only when that is certain: the keyword is a URL parameter
+// (right after «?» or «&», a bare «=», in a run of text that starts as a URL), the value was not cut at 512,
+// no parameter named with a keyword looks like a key, and no other parameter holds «keyword=» or
+// «keyword:». In every other case the finding stays exactly as before.
+const KEYWORDS = "api[_-]?key|apikey|key|secret|token|credentials?|auth|password|passwd|pwd";
+const KEY_NAME = new RegExp(`(${KEYWORDS})`, "i");
+const KEY_INSIDE = new RegExp(`(${KEYWORDS})["']?\\s{0,4}[:=]`, "i");
+const PARAM = /[?&#](?=[A-Za-z0-9_.\[\]-]{1,64}=)/;
 const URL_START = /^[("'<\[]{0,4}(?:[a-z][a-z0-9+.-]{0,20}:\/\/|\/|www\.)/i;
-const judge = (word, v) => (PASSWORD_WORD.test(word) ? passwordLike(v) : keyLike(v));
+const MAX_VALUE = 512; // the longest value the keyword pattern takes
 // For each index: where its run without spaces starts, and the last «?» in that run (-1 if none). Built once
 // per text, the first time a match needs it, so a long message costs one pass.
 let runsOf = null, runStart = null, lastQuery = null;
@@ -56,38 +58,17 @@ const runs = (text) => {
   runsOf = text;
 };
 const inUrl = (m) => {
-  if (PASSWORD_WORD.test(m[1]) || !/[?&]/.test(m.input[m.index - 1] ?? "") || m.input.slice(m.indices[1][1], m.indices[2][0]) !== "=") return false;
+  if (!/[?&]/.test(m.input[m.index - 1] ?? "") || m.input.slice(m.indices[1][1], m.indices[2][0]) !== "=") return false;
   runs(m.input);
   const start = runStart[m.index - 1];
   return lastQuery[m.index - 1] >= start && URL_START.test(m.input.slice(start, start + 32));
 };
-// The name a parameter is judged by: api_key[], api_key[0] and creds[token][0] are named with a keyword too.
-const paramWord = (name) => name.replace(/\[\d*\]/g, "").replace(/[[\]]+/g, "_").replace(/_+$/, "").match(KEY_WORD)?.[1];
-const URL_REST = /[^\s"',;]*/y;
-// Inside a URL a parameter list may also start at «?» or «#» (a nested URL left unencoded, #access_token=…).
-const ANY_PARAM = /[?&#](?=[A-Za-z0-9_.\[\]-]{1,64}=)/;
-// → { parts: [{ at, length }] from the value's start, end?: where the scan goes on }. As a URL parameter the
-// whole parameter list is read here, straight from the text up to where the URL ends (no 512 cut), and the
-// scan goes on after it, so each character is read once.
-const keywordParts = (v, m) => {
-  if (!inUrl(m)) return { parts: judge(m[1], v) ? [{ at: 0, length: v.length }] : [] };
-  const base = m.indices[2][0];
-  URL_REST.lastIndex = base;
-  const all = URL_REST.exec(m.input)[0];
-  const parts = [], pieces = all.split(ANY_PARAM);
-  let at = 0;
-  pieces.forEach((piece, i) => {
-    const eq = i ? piece.indexOf("=") : -1;
-    const word = i ? paramWord(piece.slice(0, eq)) : m[1];
-    const start = at + eq + 1;
-    at += piece.length + 1;
-    if (!word) return;
-    // A later password parameter keeps the rest of the URL, as a password is read whole.
-    const val = PASSWORD_WORD.test(word) ? all.slice(start) : piece.slice(eq + 1);
-    if (judge(word, val)) parts.push({ at: start, length: val.length });
-  });
-  return { parts, end: base + all.length };
-};
+const harmlessLink = (v, m) => v.length < MAX_VALUE && inUrl(m) && v.split(PARAM).every((piece, i) => {
+  if (i === 0) return !keyLike(piece);
+  const eq = piece.indexOf("="), name = piece.slice(0, eq), value = piece.slice(eq + 1);
+  if (KEY_NAME.test(name)) return !keyLike(value) && !passwordLike(value);
+  return !KEY_INSIDE.test(value);
+});
 const passwordLike = (v) => v.length >= 8 && !PLACEHOLDER.test(v) && classes(v) >= 3;
 
 const luhn = (digits) => {
@@ -125,7 +106,7 @@ const CHECKS = [
   // The word may end an identifier (GITHUB_TOKEN=, "access_token":, accessToken:) as in .env files and JSON.
   { type: "keyword", label: "key or password next to a word such as «token» or «key»", group: 2,
     re: /(?<![A-Za-z0-9_.-])[A-Za-z0-9_.-]{0,40}?(api[_-]?key|apikey|key|secret|token|credentials?|auth|password|passwd|pwd)["']?\s{0,4}[:=]\s{0,4}["']?([^\s"',;]{8,512})/gi,
-    parts: keywordParts },
+    valid: (v, m) => (/^(password|passwd|pwd)$/i.test(m[1]) ? passwordLike(v) : keyLike(v) && !harmlessLink(v, m)) },
   { type: "iban", label: "IBAN", group: 0, re: /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}\b/g, trim: true },
   { type: "card", label: "card number", re: /\b\d(?:[ -]?\d){12,18}\b/g, valid: (v) => { const d = v.replace(/\D/g, ""); return CARD_PREFIX.test(d) && luhn(d); } },
   { type: "nie", label: "NIE", re: /\b[XYZ][- ]?\d{7}[- ]?[A-Z]\b/gi, valid: (v) => { const c = v.toUpperCase().replace(/[- ]/g, ""); return DNI_LETTERS[Number("XYZ".indexOf(c[0]) + c.slice(1, 8)) % 23] === c[8]; } },
@@ -171,10 +152,7 @@ export const scan = (text, { contacts = "warn", terms = [] } = {}) => {
       let index = c.group ? m.indices[c.group][0] : m.index;
       if (c.trim) { value = trimIban(value); if (!value) continue; }
       if (c.valid && !c.valid(value, m)) continue;
-      const action = c.contact ? (contacts === "block" ? "block" : "warn") : "block";
-      const { parts, end } = c.parts ? c.parts(value, m) : { parts: [{ at: 0, length: value.length }] };
-      for (const p of parts) hits.push({ type: c.type, label: c.label, action, index: index + p.at, length: p.length, priority });
-      if (end > re.lastIndex) re.lastIndex = end;
+      hits.push({ type: c.type, label: c.label, action: c.contact ? (contacts === "block" ? "block" : "warn") : "block", index, length: value.length, priority });
     }
   });
   for (const { term, action = "block" } of terms) {
