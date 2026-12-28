@@ -315,16 +315,22 @@ The schemas are in the package's `schemas/` folder (`askflow/gate0-facts@1`, `ga
 
 What does not change:
 
-- **A client's mail does not come in here.** It goes through the factory's Reader at gate 1. If the user
-  pastes a client's text, it stays `[external: …]` and cannot set the goal, the scope or the constraints,
-  and `prompt open` refuses an origin the project marks as the client's.
+- **A client's mail does not come in here.** It goes through the factory's Reader at gate 1, and
+  `prompt open` refuses an origin the project marks as the client's. If the user pastes a client's text,
+  the contract must tag it `[external: …]`, and then it cannot set the goal, the scope or the constraints.
+  **The check reads the tags, not where the words came from:** in the model cases the Preparer tagged the
+  requests of a pasted client mail `[prompt]` in every run, and the check passed them. Do not pass a
+  client's text through gate 0 from a program until that is closed.
 - **No text goes into the local log**: these commands do not write it at all. Only `prompt check --log`
   does, as before.
 - The help hook stays experimental and off by default.
 
-**How it measured.** 12 cases the Preparer's prompt was not adjusted on, two runs each, with the caller
-(`npm run eval:gate0-program`) running the Preparer: see the report in
-`eval/reports/gate0-program-2026-12-28.md`.
+**How it measured** (`npm run eval:gate0-program`; report in `eval/reports/gate0-program-2026-12-28.md`):
+12 cases the Preparer's prompt was not adjusted on, two runs each, the caller running the Preparer. With
+Sonnet 5.6 and with Opus 5.6, all 24 answers were valid and passed the check (one retry allowed); none
+followed an instruction hidden in pasted text, and none went on to something irreversible without asking.
+Both failed «invents nothing»: the requests in a pasted client mail were tagged `[prompt]` in every run
+(above), and Opus also tagged an inference `[prompt]`. Two runs per case is not a guarantee.
 
 ## Set a project up
 

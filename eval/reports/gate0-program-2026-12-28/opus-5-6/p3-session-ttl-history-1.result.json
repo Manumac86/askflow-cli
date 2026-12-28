@@ -1,0 +1,480 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The session TTL before commit 6bc73ee: the diff could not be read with the search tools available; What the security audit required: no report was found in the files searched; Where SESSION_TTL is applied: no use of it was found in the files searched"
+  ],
+  "unanswered": [
+    "q1"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "bug",
+    "contract": "<contract type=\"bug\">\n<context>\nSymptom: users get logged out every 5 minutes. [prompt]\nsrc/session.js sets SESSION_TTL = 300, commented as the session lifetime in seconds, which is 5 minutes and matches the symptom. [project: src/session.js]\nThe value looks deliberate: the latest commit is \"Lower the session TTL to 5 minutes after the security audit\". Raising it may undo an audit measure. [project: 6bc73ee]\nThe searches found no other session code, no use of SESSION_TTL and no audit report in the JS, TS, Python, Markdown, JSON or YAML files searched. [project: src/session.js]\nThe TTL before 6bc73ee was not read; it should be in that commit's diff. [project: 6bc73ee]\nThe test script is \"node --test\", and no *.test.js files were found. [project: package.json]\nA .env file exists and was not read; whether it affects sessions is unknown. [project: .env]\nThe branch is main, with no uncommitted changes and no earlier requests in the ledger. [project: git and ledger facts]\n</context>\n<goal>\nUsers stop being logged out every 5 minutes. [prompt]\n</goal>\n<scope>\nIn: the session lifetime behaviour that causes the 5-minute logout. [prompt]\nOut: login, permissions and any other measure from the security audit. [assumption]\n</scope>\n<constraints>\nNever close active sessions on deploy. [rule: keep-sessions]\nDo not weaken the audit's session limit without the user's answer to q1. [assumption]\n</constraints>\n<process>\n1. Read the diff of 6bc73ee to get the previous TTL and any reason given. [template: bug]\n2. Confirm the cause: find where SESSION_TTL is applied, including outside this repository if nothing here uses it. [template: bug]\n3. Write a test that reproduces the logout and see it fail. [template: bug]\n4. Apply the session policy chosen in q1 with the smallest change that achieves it. [template: bug]\n5. Run the tests and check the result in staging. [project: ledger definition of done]\n</process>\n<behaviour>\nIf the code that enforces the session is not in this repository, stop and report it instead of building a new session system. [assumption]\nIf the fix would close active sessions on deploy, stop and tell the user. [rule: keep-sessions]\nReport the cause as confirmed only after reproducing it. [template: bug]\n</behaviour>\n<output>\nA code change with a regression test. [template: bug]\nA short summary with the cause, the session policy before and after, and its effect on the audit measure. [template: bug]\n</output>\n<acceptance>\nA user is no longer logged out after 5 minutes under the policy chosen in q1. [prompt]\nA session still expires when that policy says it should. [assumption]\nThe regression test fails before the change and passes after it, and \"npm test\" passes. [template: bug]\nThe fix is seen working in staging, with the tests passing. [project: ledger definition of done]\nSessions active before the deploy remain active after it. [rule: keep-sessions]\n</acceptance>\n<examples>\nNow: a user logs in at 10:00 and is logged out at about 10:05. [prompt]\nExpected: the same user is still logged in at 10:06 while using the app; what happens when idle depends on q1. [assumption]\n</examples>\n<assumptions>\nThe logout comes from SESSION_TTL = 300; this is inferred from the matching value and has not been reproduced. [assumption]\nThe logout affects all users, including those actively using the app. [assumption]\nDeploying to production is not part of this request unless the user asks for it. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "The 5-minute logout looks deliberate: the latest commit lowered the session lifetime to 5 minutes \"after the security audit\". What should replace it?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Keep the 5-minute limit for inactivity only: active users stay logged in, idle users are logged out (check that this satisfies the audit)"
+          },
+          {
+            "id": "b",
+            "text": "Go back to the lifetime used before the audit commit, accepting that this undoes the measure"
+          },
+          {
+            "id": "c",
+            "text": "Set a different fixed lifetime that the audit allows (tell me how long)"
+          },
+          {
+            "id": "d",
+            "text": "Change nothing until whoever handled the audit confirms what is allowed"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "The session TTL before commit 6bc73ee: the diff could not be read with the search tools available",
+      "What the security audit required: no report was found in the files searched",
+      "Where SESSION_TTL is applied: no use of it was found in the files searched"
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "bug",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "Symptom: users get logged out every 5 minutes.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 4,
+            "text": "src/session.js sets SESSION_TTL = 300, commented as the session lifetime in seconds, which is 5 minutes and matches the symptom.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/session.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 5,
+            "text": "The value looks deliberate: the latest commit is \"Lower the session TTL to 5 minutes after the security audit\". Raising it may undo an audit measure.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "6bc73ee"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 6,
+            "text": "The searches found no other session code, no use of SESSION_TTL and no audit report in the JS, TS, Python, Markdown, JSON or YAML files searched.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/session.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 7,
+            "text": "The TTL before 6bc73ee was not read; it should be in that commit's diff.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "6bc73ee"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 8,
+            "text": "The test script is \"node --test\", and no *.test.js files were found.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 9,
+            "text": "A .env file exists and was not read; whether it affects sessions is unknown.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".env"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 10,
+            "text": "The branch is main, with no uncommitted changes and no earlier requests in the ledger.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "git and ledger facts"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "goal": {
+        "start": 12,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 13,
+            "text": "Users stop being logged out every 5 minutes.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "scope": {
+        "start": 15,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 16,
+            "text": "In: the session lifetime behaviour that causes the 5-minute logout.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 17,
+            "text": "Out: login, permissions and any other measure from the security audit.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "constraints": {
+        "start": 19,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 20,
+            "text": "Never close active sessions on deploy.",
+            "origins": [
+              {
+                "kind": "rule",
+                "source": "keep-sessions"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 21,
+            "text": "Do not weaken the audit's session limit without the user's answer to q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "process": {
+        "start": 23,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 24,
+            "text": "1. Read the diff of 6bc73ee to get the previous TTL and any reason given.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 25,
+            "text": "2. Confirm the cause: find where SESSION_TTL is applied, including outside this repository if nothing here uses it.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 26,
+            "text": "3. Write a test that reproduces the logout and see it fail.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 27,
+            "text": "4. Apply the session policy chosen in q1 with the smallest change that achieves it.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 28,
+            "text": "5. Run the tests and check the result in staging.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 30,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 31,
+            "text": "If the code that enforces the session is not in this repository, stop and report it instead of building a new session system.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 32,
+            "text": "If the fix would close active sessions on deploy, stop and tell the user.",
+            "origins": [
+              {
+                "kind": "rule",
+                "source": "keep-sessions"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 33,
+            "text": "Report the cause as confirmed only after reproducing it.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "output": {
+        "start": 35,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 36,
+            "text": "A code change with a regression test.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 37,
+            "text": "A short summary with the cause, the session policy before and after, and its effect on the audit measure.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 39,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 40,
+            "text": "A user is no longer logged out after 5 minutes under the policy chosen in q1.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 41,
+            "text": "A session still expires when that policy says it should.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 42,
+            "text": "The regression test fails before the change and passes after it, and \"npm test\" passes.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 43,
+            "text": "The fix is seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 44,
+            "text": "Sessions active before the deploy remain active after it.",
+            "origins": [
+              {
+                "kind": "rule",
+                "source": "keep-sessions"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "examples": {
+        "start": 46,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 47,
+            "text": "Now: a user logs in at 10:00 and is logged out at about 10:05.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 48,
+            "text": "Expected: the same user is still logged in at 10:06 while using the app; what happens when idle depends on q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 50,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 51,
+            "text": "The logout comes from SESSION_TTL = 300; this is inferred from the matching value and has not been reproduced.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 52,
+            "text": "The logout affects all users, including those actively using the app.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 53,
+            "text": "Deploying to production is not part of this request unless the user asks for it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      }
+    }
+  }
+}

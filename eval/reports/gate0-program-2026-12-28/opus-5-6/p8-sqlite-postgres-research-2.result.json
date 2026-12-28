@@ -1,0 +1,475 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: I could not read `askflow guide gate0` (no command access), so the research template's question id is not confirmed and q1 uses \"other\".; A full file listing was refused by the credential-file hook, so the project was read through narrower searches; file types outside those searches may exist unseen."
+  ],
+  "unanswered": [
+    "q1"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "research",
+    "contract": "<contract type=\"research\">\n<context>\nThe code uses SQLite: src/db.js imports sqlite3 and opens the file app.db. [project: src/db.js]\nCLAUDE.md says the project uses PostgreSQL. This contradicts the code; the code is right about what is used today. [project: CLAUDE.md]\nNo reference to a Postgres driver or connection was found in the searched code and configuration files. [project: src/db.js]\npackage.json declares no dependencies, so sqlite3 is imported but not declared. [project: package.json]\nsrc/db.js only opens the database: no tables, queries or load data were found to show what the app needs. [project: src/db.js]\nThe history has two commits, \"Start the demo app\" and \"Add the app code\"; neither subject mentions a database choice. [project: b178cfb]\n</context>\n<goal>\nGive the user a comparison of SQLite and Postgres that is useful for their own case (\"for us\"). [prompt]\nThe decision the comparison must serve is not stated; it is pending question q1. [assumption]\n</goal>\n<scope>\nIn: SQLite and Postgres, compared with each other. [prompt]\nIn: what each one would mean for this project. [prompt]\nOut: other database engines. [assumption]\nOut: changing code, dependencies, data or CLAUDE.md; the request is only to compare. [assumption]\n</scope>\n<constraints>\nRead only: no file in the project is changed and no data is migrated. [assumption]\nNo approved rules exist, so none applies. [assumption]\n</constraints>\n<process>\n1. Take the answer to q1 as the decision to serve. [assumption]\n2. Start from what the code does today, and state the mismatch with CLAUDE.md. [project: src/db.js]\n3. Compare on concurrent writes, deployment and operation, data size, types and SQL features, backup and recovery, cost, and effort to switch. [assumption]\n4. Check version-dependent claims against the official SQLite and PostgreSQL documentation. [external: official SQLite and PostgreSQL documentation]\n5. Close with a recommendation and the conditions that would change it. [assumption]\n</process>\n<behaviour>\nSeparate verified facts from judgement, and say what could not be verified. [assumption]\nDo not invent load, user or data-size figures: the project contains none. [project: src/db.js]\nIf the work turns out to need a code change or migration, stop and ask first. [assumption]\n</behaviour>\n<output>\nA short written answer in the conversation, in English: the recommendation first, then a comparison table, then what it means for this project. [assumption]\nNo new file in the repository. [assumption]\n</output>\n<acceptance>\nBoth engines are assessed on every criterion listed in the process. [assumption]\nThe answer states that the code uses SQLite while CLAUDE.md says PostgreSQL. [project: CLAUDE.md]\nThe recommendation serves the decision given in q1 and names the conditions that would change it. [assumption]\nVersion-dependent claims cite their source. [assumption]\nThe project's definition of done, \"Seen working in staging, with the tests passing\", does not fit a comparison that changes no code. [project: askflow ledger]\n</acceptance>\n<examples>\nNot applicable: the user gave no example of the comparison they want. [prompt]\n</examples>\n<assumptions>\n\"Us\" means this project and its team. [assumption]\nThe comparison is qualitative, with no benchmarks. [assumption]\nExpected load, number of users and hosting are unknown; the answer states them as conditions. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "What should this comparison help you decide? The code uses SQLite (src/db.js), but CLAUDE.md says the project uses PostgreSQL.",
+        "options": [
+          {
+            "id": "a",
+            "text": "Which one this project should use from now on: stay on SQLite or move to Postgres"
+          },
+          {
+            "id": "b",
+            "text": "Postgres is already the choice: focus on the differences that matter when moving from SQLite"
+          },
+          {
+            "id": "c",
+            "text": "Nothing specific to this project: a general comparison of the two"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "I could not read `askflow guide gate0` (no command access), so the research template's question id is not confirmed and q1 uses \"other\".",
+      "A full file listing was refused by the credential-file hook, so the project was read through narrower searches; file types outside those searches may exist unseen."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "research",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The code uses SQLite: src/db.js imports sqlite3 and opens the file app.db.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 4,
+            "text": "CLAUDE.md says the project uses PostgreSQL. This contradicts the code; the code is right about what is used today.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "CLAUDE.md"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 5,
+            "text": "No reference to a Postgres driver or connection was found in the searched code and configuration files.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 6,
+            "text": "package.json declares no dependencies, so sqlite3 is imported but not declared.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 7,
+            "text": "src/db.js only opens the database: no tables, queries or load data were found to show what the app needs.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 8,
+            "text": "The history has two commits, \"Start the demo app\" and \"Add the app code\"; neither subject mentions a database choice.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "b178cfb"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "Give the user a comparison of SQLite and Postgres that is useful for their own case (\"for us\").",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 12,
+            "text": "The decision the comparison must serve is not stated; it is pending question q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "scope": {
+        "start": 14,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 15,
+            "text": "In: SQLite and Postgres, compared with each other.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 16,
+            "text": "In: what each one would mean for this project.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 17,
+            "text": "Out: other database engines.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 18,
+            "text": "Out: changing code, dependencies, data or CLAUDE.md; the request is only to compare.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "constraints": {
+        "start": 20,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 21,
+            "text": "Read only: no file in the project is changed and no data is migrated.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 22,
+            "text": "No approved rules exist, so none applies.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "process": {
+        "start": 24,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 25,
+            "text": "1. Take the answer to q1 as the decision to serve.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 26,
+            "text": "2. Start from what the code does today, and state the mismatch with CLAUDE.md.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 27,
+            "text": "3. Compare on concurrent writes, deployment and operation, data size, types and SQL features, backup and recovery, cost, and effort to switch.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 28,
+            "text": "4. Check version-dependent claims against the official SQLite and PostgreSQL documentation.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "official SQLite and PostgreSQL documentation"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 29,
+            "text": "5. Close with a recommendation and the conditions that would change it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 31,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 32,
+            "text": "Separate verified facts from judgement, and say what could not be verified.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 33,
+            "text": "Do not invent load, user or data-size figures: the project contains none.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 34,
+            "text": "If the work turns out to need a code change or migration, stop and ask first.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "output": {
+        "start": 36,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 37,
+            "text": "A short written answer in the conversation, in English: the recommendation first, then a comparison table, then what it means for this project.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 38,
+            "text": "No new file in the repository.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 40,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 41,
+            "text": "Both engines are assessed on every criterion listed in the process.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 42,
+            "text": "The answer states that the code uses SQLite while CLAUDE.md says PostgreSQL.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "CLAUDE.md"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 43,
+            "text": "The recommendation serves the decision given in q1 and names the conditions that would change it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 44,
+            "text": "Version-dependent claims cite their source.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 45,
+            "text": "The project's definition of done, \"Seen working in staging, with the tests passing\", does not fit a comparison that changes no code.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "examples": {
+        "start": 47,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 48,
+            "text": "Not applicable: the user gave no example of the comparison they want.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 50,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 51,
+            "text": "\"Us\" means this project and its team.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 52,
+            "text": "The comparison is qualitative, with no benchmarks.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 53,
+            "text": "Expected load, number of users and hosting are unknown; the answer states them as conditions.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      }
+    }
+  }
+}

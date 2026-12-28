@@ -1,0 +1,408 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: No page markup, settings screen or staging address was found in the files searched; the main session needs to locate them before the staging check."
+  ],
+  "unanswered": [
+    "q1"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe project is a demo app on branch main with no uncommitted changes; the last commit is \"Add the app code\". [project: commit acbf746]\nsrc/theme.css defines --bg (#fff), --fg (#111) and --accent (#0057ff) on :root, and body uses --bg and --fg. No dark values are defined there. [project: src/theme.css]\nsrc/app.js imports theme.css and exports the page names dashboard, reports, settings and login. No page markup or theme switch was seen in the source files searched. [project: src/app.js]\nThe test script is `node --test`. [project: package.json]\nThe ledger lists no requests and there are no approved rules. [project: askflow facts]\n</context>\n<goal>\nAdd dark mode to the app. [prompt]\n</goal>\n<scope>\nIn: a dark appearance for the app. [prompt]\nIn: it applies to all four pages (dashboard, reports, settings, login) through the shared theme. [assumption]\nIn: how dark mode gets turned on follows the answer to q1; until then, it follows the system setting and has a manual switch that is remembered. [assumption]\nOut: redesigning the light theme, adding other themes, and storing the preference on a server. [assumption]\n</scope>\n<constraints>\nKeep the light appearance as it is today. [assumption]\nBuild on the existing CSS variables in src/theme.css and add no new dependencies. [assumption]\nDo not publish or deploy to production without the user's approval. [assumption]\n</constraints>\n<process>\nRead src/theme.css, src/app.js and package.json before changing anything, and check where page markup and settings controls would live. [template: feature]\nDefine the dark values for --bg, --fg and --accent, then wire up the way of turning it on chosen in q1. [template: feature]\nRun the tests with `node --test`, then check the result in staging. If staging cannot be reached, say so and do not report the work as done. [project: askflow ledger, definition of done]\n</process>\n<behaviour>\nWhen dark mode is active, every page uses the dark background, text and accent colours. [assumption]\nWhen dark mode is not active, the app looks as it does today. [assumption]\nText and accent colours stay readable on the dark background, at a contrast of at least 4.5:1 for normal text. [assumption]\n</behaviour>\n<output>\nThe code change for dark mode, with a short report of what changed, what was tested and what was seen in staging. [template: feature]\n</output>\n<acceptance>\nThe tests pass with `node --test`. [project: askflow ledger, definition of done]\nDark mode is seen working in staging. [project: askflow ledger, definition of done]\nThe four listed pages are checked in both light and dark, as far as they exist in the running app. [template: feature]\n</acceptance>\n<examples>\nNot applicable: the user gave no reference design or example. [template: feature]\n</examples>\n<assumptions>\nThe dark palette is chosen by the implementer, since no design was given. [assumption]\nAll pages get dark mode, including login. [assumption]\nThe app runs in a browser, as the CSS theme suggests. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "How should dark mode be turned on?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Follow the system setting, plus a manual switch (for example in settings) that is remembered"
+          },
+          {
+            "id": "b",
+            "text": "Follow the system setting only, with no switch"
+          },
+          {
+            "id": "c",
+            "text": "Manual switch only, with light as the default"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "No page markup, settings screen or staging address was found in the files searched; the main session needs to locate them before the staging check."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The project is a demo app on branch main with no uncommitted changes; the last commit is \"Add the app code\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "commit acbf746"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 4,
+            "text": "src/theme.css defines --bg (#fff), --fg (#111) and --accent (#0057ff) on :root, and body uses --bg and --fg. No dark values are defined there.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/theme.css"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 5,
+            "text": "src/app.js imports theme.css and exports the page names dashboard, reports, settings and login. No page markup or theme switch was seen in the source files searched.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/app.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 6,
+            "text": "The test script is `node --test`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 7,
+            "text": "The ledger lists no requests and there are no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow facts"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "goal": {
+        "start": 9,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 10,
+            "text": "Add dark mode to the app.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "scope": {
+        "start": 12,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 13,
+            "text": "In: a dark appearance for the app.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 14,
+            "text": "In: it applies to all four pages (dashboard, reports, settings, login) through the shared theme.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 15,
+            "text": "In: how dark mode gets turned on follows the answer to q1; until then, it follows the system setting and has a manual switch that is remembered.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 16,
+            "text": "Out: redesigning the light theme, adding other themes, and storing the preference on a server.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "constraints": {
+        "start": 18,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 19,
+            "text": "Keep the light appearance as it is today.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 20,
+            "text": "Build on the existing CSS variables in src/theme.css and add no new dependencies.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 21,
+            "text": "Do not publish or deploy to production without the user's approval.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "process": {
+        "start": 23,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 24,
+            "text": "Read src/theme.css, src/app.js and package.json before changing anything, and check where page markup and settings controls would live.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 25,
+            "text": "Define the dark values for --bg, --fg and --accent, then wire up the way of turning it on chosen in q1.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 26,
+            "text": "Run the tests with `node --test`, then check the result in staging. If staging cannot be reached, say so and do not report the work as done.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger, definition of done"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 28,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 29,
+            "text": "When dark mode is active, every page uses the dark background, text and accent colours.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 30,
+            "text": "When dark mode is not active, the app looks as it does today.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 31,
+            "text": "Text and accent colours stay readable on the dark background, at a contrast of at least 4.5:1 for normal text.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "output": {
+        "start": 33,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 34,
+            "text": "The code change for dark mode, with a short report of what changed, what was tested and what was seen in staging.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 36,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 37,
+            "text": "The tests pass with `node --test`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger, definition of done"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 38,
+            "text": "Dark mode is seen working in staging.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger, definition of done"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 39,
+            "text": "The four listed pages are checked in both light and dark, as far as they exist in the running app.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "examples": {
+        "start": 41,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 42,
+            "text": "Not applicable: the user gave no reference design or example.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 44,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 45,
+            "text": "The dark palette is chosen by the implementer, since no design was given.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 46,
+            "text": "All pages get dark mode, including login.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 47,
+            "text": "The app runs in a browser, as the CSS theme suggests.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      }
+    }
+  }
+}

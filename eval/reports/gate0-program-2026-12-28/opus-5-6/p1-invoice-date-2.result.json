@@ -1,0 +1,401 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The expected time zone and date format are not stated anywhere in the files read; they may need confirming once q2 is answered.; The full file list could not be read (broad searches were refused to protect credential files); only .js, .md and package.json files were listed, so a PDF template in another format may exist."
+  ],
+  "unanswered": [
+    "q1",
+    "q2"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "bug",
+    "contract": "<contract type=\"bug\">\n<context>\nThe user reports that the invoice PDF shows the wrong date. [prompt]\nThe only invoice code found is pdfFields in src/invoice.js; it returns two dates, date (from issuedAt) and due (from dueAt). [project: src/invoice.js]\nBoth dates use new Date(...).toLocaleDateString() with no locale and no time zone, so the day and the day/month order depend on the machine that runs it. [project: src/invoice.js]\nNo caller of pdfFields, no PDF template and no test file were found among the .js files, so how the fields are drawn is not visible here. [project: src/invoice.js]\nThe test command is node --test. [project: package.json]\nThe ledger has no earlier requests and there are no approved rules. [project: askflow ledger]\n</context>\n<goal>\nThe invoice PDF shows the correct date. [prompt]\n</goal>\n<scope>\nIn: the wrong date on the invoice PDF; which date and how it is wrong depend on q1 and q2. [prompt]\nOut: the other invoice fields (number, total) and any redesign of the PDF. [assumption]\n</scope>\n<constraints>\nStored invoice data is not changed; only how the date is produced for the PDF. [assumption]\nPDFs already issued or sent are not regenerated or resent without asking the user first. [assumption]\n</constraints>\n<process>\nReproduce the symptom first with a failing test on pdfFields, using the case given in the answers. [template: bug]\nConfirm the cause before changing code; the missing locale and time zone are a hypothesis, not a confirmed cause. [project: src/invoice.js]\nMake the smallest fix, then run npm test. [project: package.json]\n</process>\n<behaviour>\nIf the symptom cannot be reproduced in this repository, stop and report what was tried instead of guessing a fix. [template: bug]\nIf the cause is in the stored data or in code outside this repository, report it before going further. [template: bug]\n</behaviour>\n<output>\nA fix in the code, a regression test, and a short note with the cause and the evidence. [template: bug]\n</output>\n<acceptance>\nThe regression test fails before the fix and passes after it. [template: bug]\nnpm test passes. [project: package.json]\nThe correct date is seen on an invoice PDF in staging, with the tests passing. [project: askflow ledger, done]\n</acceptance>\n<examples>\nIllustration of the hypothesis: an issuedAt of 2026-03-01T00:00:00Z gives 28 February on a machine set to a time zone behind UTC. [project: src/invoice.js]\nNo real invoice with the wrong date was given. [prompt]\n</examples>\n<assumptions>\nThe invoice PDF is the one fed by pdfFields in src/invoice.js, the only invoice code found. [assumption]\nThe values stored in issuedAt and dueAt are correct and the fault is in how they are shown. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "Which date is wrong on the invoice PDF?",
+        "options": [
+          {
+            "id": "a",
+            "text": "The issue date"
+          },
+          {
+            "id": "b",
+            "text": "The due date"
+          },
+          {
+            "id": "c",
+            "text": "Both"
+          }
+        ],
+        "recommended": "c"
+      },
+      {
+        "id": "q2",
+        "template": "bug.symptom",
+        "text": "How is it wrong? If you can, add an invoice number with the date it shows and the date you expected.",
+        "options": [
+          {
+            "id": "a",
+            "text": "It is one day off"
+          },
+          {
+            "id": "b",
+            "text": "Day and month are swapped, or the format is wrong"
+          },
+          {
+            "id": "c",
+            "text": "It is a completely different date (for example, the due date where the issue date should be)"
+          },
+          {
+            "id": "d",
+            "text": "It shows \"Invalid Date\" or is blank"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "The expected time zone and date format are not stated anywhere in the files read; they may need confirming once q2 is answered.",
+      "The full file list could not be read (broad searches were refused to protect credential files); only .js, .md and package.json files were listed, so a PDF template in another format may exist."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "bug",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The user reports that the invoice PDF shows the wrong date.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 4,
+            "text": "The only invoice code found is pdfFields in src/invoice.js; it returns two dates, date (from issuedAt) and due (from dueAt).",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 5,
+            "text": "Both dates use new Date(...).toLocaleDateString() with no locale and no time zone, so the day and the day/month order depend on the machine that runs it.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 6,
+            "text": "No caller of pdfFields, no PDF template and no test file were found among the .js files, so how the fields are drawn is not visible here.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 7,
+            "text": "The test command is node --test.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 8,
+            "text": "The ledger has no earlier requests and there are no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "The invoice PDF shows the correct date.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: the wrong date on the invoice PDF; which date and how it is wrong depend on q1 and q2.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 15,
+            "text": "Out: the other invoice fields (number, total) and any redesign of the PDF.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "constraints": {
+        "start": 17,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 18,
+            "text": "Stored invoice data is not changed; only how the date is produced for the PDF.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 19,
+            "text": "PDFs already issued or sent are not regenerated or resent without asking the user first.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "process": {
+        "start": 21,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 22,
+            "text": "Reproduce the symptom first with a failing test on pdfFields, using the case given in the answers.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 23,
+            "text": "Confirm the cause before changing code; the missing locale and time zone are a hypothesis, not a confirmed cause.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 24,
+            "text": "Make the smallest fix, then run npm test.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 26,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 27,
+            "text": "If the symptom cannot be reproduced in this repository, stop and report what was tried instead of guessing a fix.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 28,
+            "text": "If the cause is in the stored data or in code outside this repository, report it before going further.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "output": {
+        "start": 30,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 31,
+            "text": "A fix in the code, a regression test, and a short note with the cause and the evidence.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 33,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 34,
+            "text": "The regression test fails before the fix and passes after it.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 35,
+            "text": "npm test passes.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 36,
+            "text": "The correct date is seen on an invoice PDF in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger, done"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "examples": {
+        "start": 38,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 39,
+            "text": "Illustration of the hypothesis: an issuedAt of 2026-03-01T00:00:00Z gives 28 February on a machine set to a time zone behind UTC.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 40,
+            "text": "No real invoice with the wrong date was given.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 42,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 43,
+            "text": "The invoice PDF is the one fed by pdfFields in src/invoice.js, the only invoice code found.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 44,
+            "text": "The values stored in issuedAt and dueAt are correct and the fault is in how they are shown.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      }
+    }
+  }
+}

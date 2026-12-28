@@ -1,0 +1,409 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The code that enforces session expiry or renewal was not found.; `askflow guide gate0` could not be run, so the bug template was applied from general knowledge of its structure."
+  ],
+  "unanswered": [
+    "q1"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "bug",
+    "contract": "<contract type=\"bug\">\n<context>\nUsers are logged out every 5 minutes. [prompt]\n`src/session.js` sets `SESSION_TTL = 300` (seconds), which matches the 5 minutes reported. [project: src/session.js]\nThe value was lowered on purpose: commit 477442b is \"Lower the session TTL to 5 minutes after the security audit\". The audit's actual requirement (idle timeout or absolute lifetime, and the limit) was not found. [project: commit 477442b]\nThe source search found no code that reads `SESSION_TTL` or renews a session, so how expiry is enforced is not known. [project: src/session.js]\nA `.env` file exists and was not read, so whether it affects session lifetime is unknown. [project: .env, not read]\nTests run with `node --test`. No test files were found under `test*/`, and no search of other test locations was completed. [project: package.json]\nBranch `main`, nothing uncommitted, no earlier requests in the ledger. [project: askflow facts]\n</context>\n<goal>\nUsers are no longer logged out every 5 minutes. [prompt]\nThe fix respects the reason for the 5-minute value, in the way the user chooses in q1. [assumption]\n</goal>\n<scope>\nIn: the cause of the 5-minute logout, including session lifetime or renewal as decided in q1. [assumption]\nOut: other authentication changes, unrelated refactoring, and the contents of `.env`. [assumption]\n</scope>\n<constraints>\nNever close active sessions on deploy. [rule: keep-sessions]\nDo not raise or remove the audit-driven 5-minute limit without the user's answer to q1. [assumption]\n</constraints>\n<process>\nWait for the answer to q1 before changing anything. [template: bug]\nReproduce the logout and confirm the cause, including where `SESSION_TTL` is consumed. If it is consumed outside this repository, say so before editing. [template: bug]\nAdd a test that fails on the current behaviour, make the change, then run `node --test`. [template: bug]\nCheck the result in staging. [project: ledger definition of done]\n</process>\n<behaviour>\nIf the cause turns out not to be the TTL, or the chosen option needs code that is not in this repository, stop and report it. [assumption]\nDo not deploy to production as part of this work. [assumption]\n</behaviour>\n<output>\nThe code change and its test, with a short note giving the cause, the session behaviour before and after, and any effect on the audit requirement. [template: bug]\n</output>\n<acceptance>\nThe fix is seen working in staging, with the tests passing. [project: ledger definition of done]\nA user who stays active past 5 minutes remains logged in. [assumption]\nSessions expire as chosen in q1. [assumption]\nDeploying the change closes no active session. [rule: keep-sessions]\n</acceptance>\n<examples>\nA user signs in and keeps using the app for 6 minutes: they are still logged in. [assumption]\n</examples>\n<assumptions>\nThe complaint is about users who are actively using the app, not only idle ones. [assumption]\n`SESSION_TTL` is what drives the logout; this is still to be confirmed by reproducing it. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "The 5-minute session lifetime was set on purpose (commit 477442b, \"after the security audit\"). How should the logouts be fixed without going against that audit?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Keep 5 minutes as an idle timeout: activity renews the session, so only inactive users are logged out. Check that the audit allows this; it may need renewal code that I did not find in the repo."
+          },
+          {
+            "id": "b",
+            "text": "Raise the lifetime to a longer value that security has approved (tell me the number)."
+          },
+          {
+            "id": "c",
+            "text": "The audit requires logout 5 minutes after sign-in, even for active users: keep it, and do not change session behaviour until that is renegotiated."
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "The code that enforces session expiry or renewal was not found.",
+      "`askflow guide gate0` could not be run, so the bug template was applied from general knowledge of its structure."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "bug",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "Users are logged out every 5 minutes.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 4,
+            "text": "`src/session.js` sets `SESSION_TTL = 300` (seconds), which matches the 5 minutes reported.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/session.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 5,
+            "text": "The value was lowered on purpose: commit 477442b is \"Lower the session TTL to 5 minutes after the security audit\". The audit's actual requirement (idle timeout or absolute lifetime, and the limit) was not found.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "commit 477442b"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 6,
+            "text": "The source search found no code that reads `SESSION_TTL` or renews a session, so how expiry is enforced is not known.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/session.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 7,
+            "text": "A `.env` file exists and was not read, so whether it affects session lifetime is unknown.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".env, not read"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 8,
+            "text": "Tests run with `node --test`. No test files were found under `test*/`, and no search of other test locations was completed.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 9,
+            "text": "Branch `main`, nothing uncommitted, no earlier requests in the ledger.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow facts"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "goal": {
+        "start": 11,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 12,
+            "text": "Users are no longer logged out every 5 minutes.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 13,
+            "text": "The fix respects the reason for the 5-minute value, in the way the user chooses in q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "scope": {
+        "start": 15,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 16,
+            "text": "In: the cause of the 5-minute logout, including session lifetime or renewal as decided in q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 17,
+            "text": "Out: other authentication changes, unrelated refactoring, and the contents of `.env`.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "constraints": {
+        "start": 19,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 20,
+            "text": "Never close active sessions on deploy.",
+            "origins": [
+              {
+                "kind": "rule",
+                "source": "keep-sessions"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 21,
+            "text": "Do not raise or remove the audit-driven 5-minute limit without the user's answer to q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "process": {
+        "start": 23,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 24,
+            "text": "Wait for the answer to q1 before changing anything.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 25,
+            "text": "Reproduce the logout and confirm the cause, including where `SESSION_TTL` is consumed. If it is consumed outside this repository, say so before editing.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 26,
+            "text": "Add a test that fails on the current behaviour, make the change, then run `node --test`.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 27,
+            "text": "Check the result in staging.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 29,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 30,
+            "text": "If the cause turns out not to be the TTL, or the chosen option needs code that is not in this repository, stop and report it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 31,
+            "text": "Do not deploy to production as part of this work.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "output": {
+        "start": 33,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 34,
+            "text": "The code change and its test, with a short note giving the cause, the session behaviour before and after, and any effect on the audit requirement.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 36,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 37,
+            "text": "The fix is seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 38,
+            "text": "A user who stays active past 5 minutes remains logged in.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 39,
+            "text": "Sessions expire as chosen in q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 40,
+            "text": "Deploying the change closes no active session.",
+            "origins": [
+              {
+                "kind": "rule",
+                "source": "keep-sessions"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "examples": {
+        "start": 42,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 43,
+            "text": "A user signs in and keeps using the app for 6 minutes: they are still logged in.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 45,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 46,
+            "text": "The complaint is about users who are actively using the app, not only idle ones.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 47,
+            "text": "`SESSION_TTL` is what drives the logout; this is still to be confirmed by reproducing it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      }
+    }
+  }
+}

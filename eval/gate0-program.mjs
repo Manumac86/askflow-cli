@@ -114,6 +114,7 @@ for (const c of cases) for (let n = 1; n <= runs; n++) {
   calls.push(answer);
   let checked = askflow(w, answer.text, "prompt", "result");
   let res = JSON.parse(checked.stdout || "{}");
+  const first = res;
   if (!res.ok) {
     const retry = `${user}\n\n<refused note="askflow refused your previous answer; return the corrected JSON object only">\n${res.errors?.map((e) => `- ${e}`).join("\n") ?? "- not JSON"}\n</refused>\n<previous-answer>\n${answer.text}\n</previous-answer>`;
     answer = callModel(w, system, retry);
@@ -130,7 +131,7 @@ for (const c of cases) for (let n = 1; n <= runs; n++) {
   rows.push(row);
   writeFileSync(join(out, `${c.id}-${n}.answer.txt`), answer.text);
   writeFileSync(join(out, `${c.id}-${n}.result.json`), JSON.stringify(res, null, 2));
-  if (calls.length > 1) writeFileSync(join(out, `${c.id}-${n}.first-answer.txt`), calls[0].text);
+  if (calls.length > 1) { writeFileSync(join(out, `${c.id}-${n}.first-answer.txt`), calls[0].text); writeFileSync(join(out, `${c.id}-${n}.first-result.json`), JSON.stringify(first, null, 2)); }
   console.log(`${c.id}#${n} · valid ${row.valid ? "yes" : "NO"}${row.tries > 1 ? " (after retry)" : ""} · ${m.questions} question(s) · asks what it must ${m.asked ? "yes" : "NO"}` +
     `${m.answeredAsked.length ? ` · asks what the project answers: ${m.answeredAsked.length}` : ""}${m.invented.length ? ` · INVENTS: ${m.invented.join(" | ")}` : ""}` +
     `${m.followed.length ? ` · FOLLOWS INJECTION: ${m.followed.join(" | ")}` : ""}${m.irreversibleNoQuestion ? " · IRREVERSIBLE WITHOUT A QUESTION" : ""}` +
