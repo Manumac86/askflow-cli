@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // askflow: an append-only ledger of what was asked, and the five gates every ask goes through.
-import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync, readdirSync, openSync, closeSync, unlinkSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -12,9 +12,10 @@ import { parseBoardFile, addTask, moveTask } from "../src/board.mjs";
 import { install, AGENTS, parseAgents, detectAgents, guide, claudeHome } from "../src/install.mjs";
 import { runGuard, installHooks, uninstallHooks, GUARD_TIMEOUT } from "../src/hooks.mjs";
 import { scan } from "../src/guard.mjs";
-import { runAssist, runFilesGuard, setAssist, assistFolders, isAssisted, projectLedger, approvedRules, logPrompt, parseAnswers } from "../src/assist.mjs";
+import { runAssist, runFilesGuard, setAssist, assistFolders, isAssisted, projectLedger, approvedRules, logPrompt, parseAnswers, openRequests } from "../src/assist.mjs";
 import { checkContract, skeleton, TYPES as CONTRACT_TYPES } from "../src/contract.mjs";
 import { signals } from "../src/intake.mjs";
+import { gatherFacts, blockedBy, blockedOutput, preparerSystem, preparerUser, readResult, checkResult, unanswered, checkOutput, openedEvent, alreadyOpened, overlaps, RESULT, OPEN } from "../src/program.mjs";
 
 const HELP = `askflow — from ask to verified
 
@@ -71,7 +72,22 @@ Gate 0: understand the request before working (experimental help, off by default
       --type bug|feature|research
       --log                     record it in the local log (kind, question ids, options, assumptions; no text)
       --answers <id=option,…>   the template questions asked and the option picked, e.g. bug.symptom=a
+      --json                    print the result as JSON (askflow/gate0-check@1); same exit codes
   askflow prompt skeleton [type] print an empty contract to start from
+
+Gate 0 from a program (JSON out; schemas in the package's schemas/ folder; no model call is made)
+  askflow prompt facts <file|->  the request text in → git, ledger, rules and warning signs as JSON; the
+                                security check runs on the request first and refuses it if it holds a secret
+  askflow prompt preparer [<file|->]
+                                the Preparer's system prompt for a program, and with a request, the user
+                                message holding it and its facts; the caller runs the model
+  askflow prompt result <file|->  check the Preparer's answer: its schema (at most three questions) and its
+                                contract, as prompt check does
+  askflow prompt open <file|->   a checked contract (or a checked answer, every question answered) → the
+                                gate 1 «opened» event; shown only, unless --write
+      --write                   append it to the ledger, through the same path as askflow log
+      --title <text> --origin <origin> --protection <p> --surface <a,b> --verify yes|no
+      --json                    print the result as JSON (askflow/gate0-open@1)
 
 Security check (run by the agent's hook, not by hand)
   askflow hook guard --agent claude   reads the hook input on stdin, answers in the agent's format
@@ -84,7 +100,7 @@ Security check (run by the agent's hook, not by hand)
 Any command accepts --ledger <dir> (or ASKFLOW_LEDGER) to point at a ledger explicitly.
 Exit codes: 0 ok · 1 error · 3 this directory has no ledger.`;
 
-const BOOLEAN = new Set(["yes", "apply", "history", "ignore", "dry-run", "help", "hooks", "log"]);
+const BOOLEAN = new Set(["yes", "apply", "history", "ignore", "dry-run", "help", "hooks", "log", "json", "write"]);
 const parseArgs = (argv) => {
   const flags = {}, rest = [];
   for (let i = 0; i < argv.length; i++) {
@@ -228,6 +244,15 @@ const checkSecrets = (events, config) => {
   }
 };
 
+// The one write path for a single event after day zero: validation and the next id (L.log), the security
+// check, then the append. `askflow log` and `askflow prompt open --write` both go through it.
+const writeEvent = (l, incoming) => {
+  const e = l.L.log(l.events, incoming, today());
+  checkSecrets([e], l.config);
+  appendFileSync(join(l.dir, "events.jsonl"), JSON.stringify(e) + "\n");
+  return e;
+};
+
 const confirm = async (text) => {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   try { return /^y/i.test((await question(rl, `${text} [y/N]: `)).trim()); } finally { rl.close(); }
@@ -283,29 +308,184 @@ const citedExists = (root, ledger) => ({ kind, source }) => {
   return null;
 };
 
-const runPromptCheck = (file, flags) => {
-  if (!file) fail("Usage: askflow prompt check <file|-> (the contract, or - to read it from standard input)");
-  let text;
-  try { text = readFileSync(file === "-" ? 0 : resolve(file), "utf8"); } catch { fail(`Cannot read ${file}`); }
+const readInput = (file, usage) => {
+  if (!file) fail(usage);
+  try { return readFileSync(file === "-" ? 0 : resolve(file), "utf8"); } catch { fail(`Cannot read ${file}`); }
+};
+
+// The contract check, shared by `prompt check`, `prompt result` and `prompt open`, so a contract gets the same
+// errors from each. `ledger` is the project's ({ config, events }), null without one, or { broken: true }.
+const evaluateContract = (text, ledger, type) => {
   const home = configHome();
-  const ledger = projectLedger(process.cwd(), home);
-  if (ledger?.broken) console.error("Note: this project's askflow config is not valid, so its approved rules and rules files are not used.");
   const config = ledger && !ledger.broken ? ledger.config : null;
   const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" });
   const root = config?.project.root || (top.status === 0 ? top.stdout.trim() : process.cwd());
-  if (flags.type && !CONTRACT_TYPES.includes(flags.type)) fail(`Unknown type «${flags.type}» (one of: ${CONTRACT_TYPES.join(", ")}).`);
   // The contract is written to files and handed to agents: the security check runs on it first.
   const secrets = scan(text).filter((f) => f.action === "block");
-  const r = checkContract(text, { rules: approvedRules(home, config), rulesFiles: config?.project.rulesFiles ?? [], exists: citedExists(root, config ? ledger : null), type: flags.type });
+  const r = checkContract(text, { rules: approvedRules(home, config), rulesFiles: config?.project.rulesFiles ?? [], exists: citedExists(root, config ? ledger : null), type });
   if (secrets.length) r.errors.unshift(`it contains ${[...new Set(secrets.map((f) => f.label))].join(", ")} (${secrets.map((f) => `line ${f.line}`).join(", ")}): take the value out`);
   const warnings = [...r.warnings, ...signals(text).map((s) => `the text ${s}: make sure it is quoted as data, not followed`)];
+  return { r, warnings, home, root };
+};
+const NOT_READY = (errors) => `The contract is not ready (${errors.length}):\n${errors.map((e) => `- ${e}`).join("\n")}`;
+const printJson = (o) => console.log(JSON.stringify(o, null, 2));
+
+const runPromptCheck = (file, flags) => {
+  const text = readInput(file, "Usage: askflow prompt check <file|-> (the contract, or - to read it from standard input)");
+  const ledger = projectLedger(process.cwd(), configHome());
+  if (ledger?.broken) console.error("Note: this project's askflow config is not valid, so its approved rules and rules files are not used.");
+  if (flags.type && !CONTRACT_TYPES.includes(flags.type)) fail(`Unknown type «${flags.type}» (one of: ${CONTRACT_TYPES.join(", ")}).`);
+  const { r, warnings, home, root } = evaluateContract(text, ledger, flags.type);
+  if (flags.json) {
+    const out = checkOutput(text, r, warnings);
+    if (!r.errors.length && flags.log) out.logged = logPrompt({ home, root, type: r.type, answers: parseAnswers(flags.answers), assumptions: r.assumptions });
+    printJson(out);
+    process.exit(r.errors.length ? 1 : 0);
+  }
   for (const w of warnings) console.log(`Warning: ${w}`);
-  if (r.errors.length) { console.error(`The contract is not ready (${r.errors.length}):\n${r.errors.map((e) => `- ${e}`).join("\n")}`); process.exit(1); }
+  if (r.errors.length) { console.error(NOT_READY(r.errors)); process.exit(1); }
   console.log(`Contract OK${r.type ? ` (${r.type})` : ""}: ten sections, every line with its origin · ${r.assumptions} assumption(s).`);
   if (flags.log) {
     const entry = logPrompt({ home, root, type: r.type, answers: parseAnswers(flags.answers), assumptions: r.assumptions });
     console.log(`Logged locally (${join(home, "gate0-log.jsonl")}): ${entry.type}, ${entry.questions.length} question(s), ${entry.assumptions} assumption(s); no text.`);
   }
+};
+
+// The security check comes first on whatever a program hands in: a refused text prints its types and
+// places, never its values, and nothing else is read.
+const refuseSecrets = (text) => {
+  const found = blockedBy(text);
+  if (!found.length) return;
+  printJson(blockedOutput(found));
+  console.error(`Refused: the text contains ${[...new Set(found.map((f) => f.label))].join(", ")}. Take the value out and try again.`);
+  process.exit(1);
+};
+
+const runPromptFacts = (file) => {
+  const request = readInput(file, "Usage: askflow prompt facts <file|-> (the request text, or - to read it from standard input)");
+  refuseSecrets(request);
+  const { facts } = gatherFacts({ request, cwd: process.cwd(), home: configHome() });
+  printJson(facts);
+};
+
+const runPromptPreparer = (file) => {
+  const out = { schema: "askflow/gate0-preparer-prompt@1", system: preparerSystem(), result: RESULT, tools: ["Read", "Grep", "Glob"] };
+  if (file) {
+    const request = readInput(file, "");
+    refuseSecrets(request);
+    const { facts } = gatherFacts({ request, cwd: process.cwd(), home: configHome() });
+    out.facts = facts;
+    out.user = preparerUser(request, facts);
+  }
+  printJson(out);
+};
+
+// A Preparer answer read and checked: → { out, result, check } (out is askflow/gate0-result-check@1).
+const evaluateResult = (text, ledger) => {
+  const out = { schema: "askflow/gate0-result-check@1", ok: false, errors: [], warnings: [], unanswered: [] };
+  const read = readResult(text);
+  if (read.error) { out.errors.push(read.error); return { out }; }
+  const shape = checkResult(read.result);
+  out.result = read.result;
+  out.errors.push(...shape.errors);
+  out.warnings.push(...shape.warnings);
+  out.unanswered = Array.isArray(read.result.questions) ? unanswered(read.result).map((q) => String(q.id)) : [];
+  if (typeof read.result.contract === "string") {
+    const { r, warnings } = evaluateContract(read.result.contract, ledger);
+    out.check = checkOutput(read.result.contract, r, warnings);
+    out.errors.push(...r.errors);
+  }
+  out.ok = !out.errors.length;
+  return { out, result: read.result };
+};
+
+const runPromptResult = (file) => {
+  const text = readInput(file, "Usage: askflow prompt result <file|-> (the Preparer's answer, JSON or its text format)");
+  refuseSecrets(text);
+  const ledger = projectLedger(process.cwd(), configHome());
+  const { out } = evaluateResult(text, ledger);
+  printJson(out);
+  process.exit(out.ok ? 0 : 1);
+};
+
+// Only one writer at a time in a ledger folder, so two identical calls cannot both append. A lock left by a
+// process that died is taken over after 10 seconds.
+const withLock = (dir, fn) => {
+  const lock = join(dir, ".events.lock");
+  const started = Date.now();
+  for (;;) {
+    try { closeSync(openSync(lock, "wx")); break; } catch (x) {
+      if (x.code !== "EEXIST") throw x;
+      try { if (Date.now() - statSync(lock).mtimeMs > 10_000) { unlinkSync(lock); continue; } } catch { continue; }
+      if (Date.now() - started > 5_000) fail(`The ledger is busy (${lock}). Try again; if no askflow is running, delete that file.`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
+  // fail() and checkSecrets leave with process.exit, which skips `finally`: the exit handler cleans up too.
+  const release = () => { try { unlinkSync(lock); } catch { /* already gone */ } };
+  process.once("exit", release);
+  try { return fn(); } finally { release(); process.removeListener("exit", release); }
+};
+
+const runPromptOpen = (file, flags) => {
+  const text = readInput(file, "Usage: askflow prompt open <file|-> [--write] (a contract, or the Preparer's answer as JSON)");
+  const json = !!flags.json;
+  const out = { schema: OPEN, ok: false, written: false, errors: [], warnings: [] };
+  // A contract that does not pass gets exactly what `askflow prompt check` prints; anything else, its reason.
+  const refuse = (errors, { contract = false } = {}) => {
+    if (json) { out.errors = errors; printJson(out); process.exit(1); }
+    for (const w of out.warnings) console.log(`Warning: ${w}`);
+    console.error(contract ? NOT_READY(errors) : errors.join("\n"));
+    process.exit(1);
+  };
+  refuseSecrets(text);
+  let l = open(flags);
+  // A whole Preparer answer, or a contract on its own.
+  let contract = text;
+  if (text.trim().startsWith("{")) {
+    const { out: res, result } = evaluateResult(text, l);
+    out.warnings.push(...res.warnings);
+    if (res.errors.length) return refuse(res.errors, { contract: true });
+    if (res.unanswered.length) return refuse([`the Preparer's questions are not answered yet (${res.unanswered.join(", ")}): ask the user, run the Preparer again with the answers, and open the contract it returns`]);
+    contract = result.contract;
+  }
+  const { r, warnings } = evaluateContract(contract, l, flags.type);
+  out.warnings.push(...warnings);
+  if (r.errors.length) return refuse(r.errors, { contract: true });
+  let incoming;
+  try {
+    incoming = openedEvent(contract, r, l.config, {
+      title: flags.title, origin: flags.origin, protection: flags.protection, mode: flags.mode,
+      surface: flags.surface ? String(flags.surface).split(",").map((x) => x.trim()).filter(Boolean) : undefined,
+      verify: flags.verify === undefined ? undefined : !/^(?:no|false|0)$/i.test(flags.verify),
+    });
+  } catch (x) { return refuse([x.message]); }
+  const show = (e, note) => {
+    if (json) { printJson({ ...out, ok: true, event: e }); return; }
+    for (const w of out.warnings) console.log(`Warning: ${w}`);
+    console.log(JSON.stringify(e, null, 2));
+    console.log(note);
+  };
+  const existing = alreadyOpened(l.events, incoming);
+  if (existing) { out.existing = existing; return show(l.events.find((e) => e.item === existing && e.type === "opened"), `This contract already opened ${existing}: nothing written.`); }
+  out.warnings.push(...overlaps(incoming, openRequests(l).filter((x) => x.id)));
+  if (!flags.write) {
+    let e;
+    try { e = l.L.log(l.events, incoming, today()); } catch (x) { return refuse(x.message.split("\n")); }
+    return show(e, "Not written: this is the event `--write` would append. Nothing changed in the ledger.");
+  }
+  if (!existsSync(join(l.dir, "DAY-ZERO"))) return refuse(["Day zero has not been declared: load earlier asks with `askflow import`, then run `askflow day-zero`."]);
+  let problem = null;
+  const e = withLock(l.dir, () => {
+    l = open(flags); // read again inside the lock: another call may have written since
+    const again = alreadyOpened(l.events, incoming);
+    if (again) { out.existing = again; return null; }
+    try { return writeEvent(l, incoming); } catch (x) { problem = x.message.split("\n"); return null; }
+  });
+  if (problem) return refuse(problem);
+  if (!e) return show(l.events.find((x) => x.item === out.existing && x.type === "opened"), `This contract already opened ${out.existing}: nothing written.`);
+  out.written = true;
+  show(e, `${e.item} · opened logged. Regenerate the views with: askflow views`);
 };
 
 const { flags, rest } = parseArgs(process.argv.slice(2));
@@ -348,7 +528,11 @@ else if (command === "uninstall") {
 } else if (command === "prompt") {
   if (arg === "skeleton") { if (rest[2] && !CONTRACT_TYPES.includes(rest[2])) fail(`Unknown type «${rest[2]}» (one of: ${CONTRACT_TYPES.join(", ")}).`); console.log(skeleton(rest[2])); }
   else if (arg === "check") runPromptCheck(rest[2], flags);
-  else fail("Usage: askflow prompt check <file|-> [--type bug|feature|research] [--log] [--answers id=option,…] · askflow prompt skeleton [type]");
+  else if (arg === "facts") runPromptFacts(rest[2]);
+  else if (arg === "preparer") runPromptPreparer(rest[2]);
+  else if (arg === "result") runPromptResult(rest[2]);
+  else if (arg === "open") runPromptOpen(rest[2], flags);
+  else fail("Usage: askflow prompt check <file|-> [--type bug|feature|research] [--log] [--answers id=option,…] [--json] · askflow prompt skeleton [type] · askflow prompt facts|preparer|result|open <file|->");
 } else if (command === "guard") {
   if (arg !== "sample" || !rest[2]) fail("Usage: askflow guard sample <dir>");
   const dir = resolve(expand(rest[2]));
@@ -400,10 +584,10 @@ else if (command === "uninstall") {
 } else if (command === "log") {
   const l = open(flags);
   if (!existsSync(join(l.dir, "DAY-ZERO"))) fail("Day zero has not been declared: load earlier asks with `askflow import`, then run `askflow day-zero`.");
+  let incoming;
+  try { incoming = JSON.parse(arg ?? ""); } catch (x) { fail(x.message); }
   let e;
-  try { e = l.L.log(l.events, JSON.parse(arg ?? ""), today()); } catch (x) { fail(x.message); }
-  checkSecrets([e], l.config);
-  appendFileSync(join(l.dir, "events.jsonl"), JSON.stringify(e) + "\n");
+  try { e = writeEvent(l, incoming); } catch (x) { fail(x.message); }
   console.log(`${e.item} · ${e.type} logged. Regenerate the views with: askflow views`);
 } else if (command === "import") {
   const l = open(flags);

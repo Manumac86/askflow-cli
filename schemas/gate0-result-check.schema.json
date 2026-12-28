@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "askflow/gate0-result-check@1",
+  "title": "askflow prompt result: the Preparer's answer, checked",
+  "description": "ok is true when the answer follows askflow/gate0-preparer-result@1 and its contract passes the check. Exit code 0 when ok, 1 otherwise. `unanswered` lists the questions still waiting for the user: `askflow prompt open` refuses while it is not empty.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "ok", "errors", "warnings", "unanswered"],
+  "properties": {
+    "schema": { "const": "askflow/gate0-result-check@1" },
+    "ok": { "type": "boolean" },
+    "errors": { "description": "The answer's own problems (shape, questions) first, then the contract check's.", "type": "array", "items": { "type": "string" } },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "unanswered": { "type": "array", "items": { "type": "string" } },
+    "result": { "description": "The answer as read (askflow/gate0-preparer-result@1), absent when it could not be read.", "type": "object" },
+    "check": { "description": "askflow/gate0-check@1 for its contract, absent when there was none to check.", "type": "object" }
+  }
+}

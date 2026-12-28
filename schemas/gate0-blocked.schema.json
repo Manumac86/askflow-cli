@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "askflow/gate0-blocked@1",
+  "title": "A text refused by the security check: the type and place of each value, never the value",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "ok", "blocked"],
+  "properties": {
+    "schema": { "const": "askflow/gate0-blocked@1" },
+    "ok": { "const": false },
+    "blocked": { "type": "array", "minItems": 1, "items": {
+      "type": "object", "additionalProperties": false, "required": ["type", "label", "line", "column"],
+      "properties": { "type": { "type": "string" }, "label": { "type": "string" }, "line": { "type": "integer" }, "column": { "type": "integer" } } } }
+  }
+}

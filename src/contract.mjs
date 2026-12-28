@@ -190,6 +190,37 @@ export const checkContract = (text, { rules = [], rulesFiles = [], exists = () =
   return { ok: !errors.length, errors, warnings, type: type === "none" ? null : type, assumptions, cited: { rules: [...cited.rules], project: cited.project } };
 };
 
+// The sections as data, for a program: every non-empty line with its text (origin tags taken off) and the
+// origins it rests on. As in the check, an untagged line takes the tags of the first tagged line below it;
+// a line inside a fence outside goal, scope and constraints is quoted content. Only sections that are found.
+//   → { context: { start, notApplicable, lines: [{ line, text, origins: [{ kind, source }], quoted }] }, … }
+export const contractSections = (text) => {
+  const { sections } = parseContract(text);
+  const out = {};
+  for (const { tag } of SECTIONS) {
+    const s = sections.get(tag);
+    if (!s) continue;
+    let fenced = false;
+    const lines = [];
+    for (const l of s.lines) {
+      if (!l.text.trim()) continue;
+      const fence = /^\s*```/.test(l.text);
+      if (fence) fenced = !fenced;
+      const quoted = (fenced || fence) && !AUTHORITATIVE.has(tag);
+      const origins = quoted ? [] : trailingTags(l.text).flatMap(parseOrigin).map(({ kind, source }) => ({ kind, source }));
+      lines.push({ line: l.n, text: l.text.replace(TAGS_AT_END, "").trim(), origins, quoted });
+    }
+    let below = [];
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (lines[i].quoted) continue;
+      if (lines[i].origins.length) below = lines[i].origins; else lines[i].origins = below;
+    }
+    const body = lines.filter((l) => !l.quoted);
+    out[tag] = { start: s.start, notApplicable: body.length === 1 && NOT_APPLICABLE.test(body[0].text), lines };
+  }
+  return out;
+};
+
 // The empty skeleton, to start from.
 export const skeleton = (type) => [
   type ? `<contract type="${type}">` : "<contract>",
