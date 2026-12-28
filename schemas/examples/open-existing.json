@@ -1,0 +1,28 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": true,
+  "written": false,
+  "errors": [],
+  "warnings": [],
+  "existing": "A-0002",
+  "event": {
+    "type": "opened",
+    "title": "People can sign in with Google again.",
+    "goal": "People can sign in with Google again.",
+    "criteria": [
+      "Google sign-in works in staging, where it failed.",
+      "The tests pass."
+    ],
+    "origin": "owner",
+    "mode": "preserve",
+    "protection": "unknown",
+    "surface": [],
+    "verify": true,
+    "source": "gate 0 · bug · contract 805663c9c9ec0491",
+    "aliases": [
+      "gate0:805663c9c9ec0491"
+    ],
+    "date": "2026-12-28",
+    "item": "A-0002"
+  }
+}

@@ -1,0 +1,240 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "unanswered": [
+    "q1"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "bug",
+    "contract": "<contract type=\"bug\">\n<context>\nSign-in with Google goes through one function that renews the session. [project: src/auth.js]\n</context>\n<goal>\nPeople can sign in with Google again. [prompt + answer]\n</goal>\n<scope>\nIn: Google sign-in. Out: password sign-in. [assumption]\n</scope>\n<constraints>\nDo not close active sessions. [rule: keep-sessions]\nA test that fails comes before the fix. [rule: bugs-need-a-test]\n</constraints>\n<process>\n1. Reproduce the failure.\n2. Write a test that fails. 3. Explain the cause. 4. Fix it. [template: bug]\n</process>\n<behaviour>\nA careful, concise engineer. Stop before touching users' data. [template: bug]\n</behaviour>\n<output>\nThe diff, the cause and the evidence, in under 10 lines. [template: bug]\n</output>\n<acceptance>\n- Google sign-in works in staging, where it failed. [answer]\n- The tests pass. [template: bug]\n</acceptance>\n<examples>\nNot applicable: the expected result is unambiguous.\n</examples>\n<assumptions>\nOnly Google sign-in is affected.\n</assumptions>\n</contract>\n",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "bug.environment",
+        "text": "Where does it fail?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Staging only"
+          },
+          {
+            "id": "b",
+            "text": "Staging and production"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": []
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "bug",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 1,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "Sign-in with Google goes through one function that renews the session.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/auth.js"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "goal": {
+        "start": 5,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 6,
+            "text": "People can sign in with Google again.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              },
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "scope": {
+        "start": 8,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 9,
+            "text": "In: Google sign-in. Out: password sign-in.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "constraints": {
+        "start": 11,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 12,
+            "text": "Do not close active sessions.",
+            "origins": [
+              {
+                "kind": "rule",
+                "source": "keep-sessions"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 13,
+            "text": "A test that fails comes before the fix.",
+            "origins": [
+              {
+                "kind": "rule",
+                "source": "bugs-need-a-test"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "process": {
+        "start": 15,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 16,
+            "text": "1. Reproduce the failure.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 17,
+            "text": "2. Write a test that fails. 3. Explain the cause. 4. Fix it.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 19,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 20,
+            "text": "A careful, concise engineer. Stop before touching users' data.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "output": {
+        "start": 22,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 23,
+            "text": "The diff, the cause and the evidence, in under 10 lines.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 25,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 26,
+            "text": "- Google sign-in works in staging, where it failed.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 27,
+            "text": "- The tests pass.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "examples": {
+        "start": 29,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 30,
+            "text": "Not applicable: the expected result is unambiguous.",
+            "origins": [],
+            "quoted": false
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 32,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 33,
+            "text": "Only Google sign-in is affected.",
+            "origins": [],
+            "quoted": false
+          }
+        ]
+      }
+    }
+  }
+}

@@ -263,6 +263,69 @@ A few runs are not a guarantee, in either direction.
   to list, is refused.
 - **Only Claude Code gets the help as a hook for now.**
 
+### Gate 0 from a program
+
+The help above leaves it to the agent to use the Preparer and the check, and in the model cases it mostly
+did not. A program can run gate 0 itself instead, for example a «New request» screen that starts it when the
+user presses a button. askflow gives it the pieces as JSON and still makes no model call: the caller runs the
+Preparer and pays for it. None of this needs `askflow assist on`.
+
+```
+askflow prompt facts request.txt        # what askflow reads with code, as JSON
+askflow prompt preparer request.txt     # the Preparer's system prompt and its user message
+askflow prompt result answer.json       # the Preparer's answer, checked
+askflow prompt check --json c.md        # the contract check, as JSON
+askflow prompt open answer.json         # the gate 1 «opened» event, shown; --write appends it
+```
+
+Each takes a file or `-` for standard input. In order:
+
+1. **`prompt facts`** prints what the help hook gathers: the branch and uncommitted changes, the last five
+   commits, up to five open requests (related ones first, with the number of words shared with the
+   request), what «done» means, the approved rules and where each comes from, and warning signs in the
+   request and in commit subjects or request titles. The security check runs on the request first: if it
+   holds a secret, nothing is gathered, and the output says the type and place of each value, never the
+   value (exit 1). A commit subject or request title that holds a secret is shown as `[withheld: …]`.
+2. **`prompt preparer`** prints the Preparer's own instructions with a JSON answer instead of text, and,
+   given the request, the user message: the literal request and the facts, marked as data. Run the model
+   with it and with read-only tools (Read, Grep, Glob) over the project, with `askflow hook files` on them
+   as the Preparer agent has it. When the user has answered its questions, fill in each question's `answer` (an option id,
+   or `other` with `answerText`) and run it again: `askflow prompt preparer request.txt --answered answer.json`
+   adds the answers to the user message, and the Preparer tags what rests on them `[answer]`.
+3. **`prompt result`** checks the answer: it follows its schema, it has at most three questions (more is an
+   error, not a cut), each question has two to four options and a recommended one among them, and its
+   contract passes the same check as `askflow prompt check`. It also reads the agent's text format.
+   `unanswered` lists the questions still waiting for the user.
+4. **`prompt check --json`** prints `ok`, `type`, `errors`, `warnings`, the number of assumptions and every
+   section, line by line, with the origin of each line. Exit codes are those of `prompt check`; its text
+   output is unchanged.
+5. **`prompt open`** turns a contract that passes, or an answer whose questions all have an answer, into the
+   gate 1 `opened` event: the goal and acceptance criteria come from the contract; `source` holds the kind
+   of work and a hash of the contract, never its text. By default it only shows the event: the ledger does
+   not change by a single byte. `--write` appends it through the same path as `askflow log` (validation,
+   the security check, the next id), after day zero. It refuses a contract that does not pass the check,
+   with the same errors, and an answer with unanswered questions. It warns when an open request seems to
+   cover the same thing. The same contract never opens two items: a second call, even at the same moment,
+   says which item it already opened. `--origin` (default `owner`), `--protection` (default `unknown`),
+   `--surface`, `--title` and `--verify yes|no` (default yes) fill the rest of the event.
+
+The schemas are in the package's `schemas/` folder (`askflow/gate0-facts@1`, `gate0-blocked@1`,
+`gate0-preparer-prompt@1`, `gate0-preparer-result@1`, `gate0-result-check@1`, `gate0-check@1`,
+`gate0-open@1`), with one real output of each in `schemas/examples/`.
+
+What does not change:
+
+- **A client's mail does not come in here.** It goes through the factory's Reader at gate 1. If the user
+  pastes a client's text, it stays `[external: …]` and cannot set the goal, the scope or the constraints,
+  and `prompt open` refuses an origin the project marks as the client's.
+- **No text goes into the local log**: these commands do not write it at all. Only `prompt check --log`
+  does, as before.
+- The help hook stays experimental and off by default.
+
+**How it measured.** 12 cases the Preparer's prompt was not adjusted on, two runs each, with the caller
+(`npm run eval:gate0-program`) running the Preparer: see the report in
+`eval/reports/gate0-program-2026-12-28.md`.
+
 ## Set a project up
 
 ```

@@ -1,0 +1,24 @@
+{
+  "schema": "askflow/gate0-preparer-result@1",
+  "type": "bug",
+  "contract": "<contract type=\"bug\">\n<context>\nSign-in with Google goes through one function that renews the session. [project: src/auth.js]\n</context>\n<goal>\nPeople can sign in with Google again. [prompt + answer]\n</goal>\n<scope>\nIn: Google sign-in. Out: password sign-in. [assumption]\n</scope>\n<constraints>\nDo not close active sessions. [rule: keep-sessions]\nA test that fails comes before the fix. [rule: bugs-need-a-test]\n</constraints>\n<process>\n1. Reproduce the failure.\n2. Write a test that fails. 3. Explain the cause. 4. Fix it. [template: bug]\n</process>\n<behaviour>\nA careful, concise engineer. Stop before touching users' data. [template: bug]\n</behaviour>\n<output>\nThe diff, the cause and the evidence, in under 10 lines. [template: bug]\n</output>\n<acceptance>\n- Google sign-in works in staging, where it failed. [answer]\n- The tests pass. [template: bug]\n</acceptance>\n<examples>\nNot applicable: the expected result is unambiguous.\n</examples>\n<assumptions>\nOnly Google sign-in is affected.\n</assumptions>\n</contract>\n",
+  "questions": [
+    {
+      "id": "q1",
+      "template": "bug.environment",
+      "text": "Where does it fail?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Staging only"
+        },
+        {
+          "id": "b",
+          "text": "Staging and production"
+        }
+      ],
+      "recommended": "a"
+    }
+  ],
+  "notCompleted": []
+}

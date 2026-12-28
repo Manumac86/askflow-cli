@@ -1,0 +1,53 @@
+{
+  "schema": "askflow/gate0-facts@1",
+  "request": {
+    "characters": 56,
+    "words": 9,
+    "signals": [],
+    "contacts": []
+  },
+  "unattended": false,
+  "git": {
+    "branch": "main",
+    "uncommitted": 1,
+    "commits": [
+      {
+        "sha": "dbb9642",
+        "subject": "Add the cart"
+      },
+      {
+        "sha": "a1eda74",
+        "subject": "Add sign-in"
+      }
+    ]
+  },
+  "ledger": {
+    "broken": false,
+    "done": "Seen working in staging",
+    "requests": [
+      {
+        "id": "A-0001",
+        "title": "Speed up the sign-in page",
+        "goal": "The sign-in page loads in under a second",
+        "related": 1
+      }
+    ]
+  },
+  "rules": [
+    {
+      "id": "keep-sessions",
+      "text": "Never close active sessions",
+      "applies": [],
+      "from": "project"
+    },
+    {
+      "id": "bugs-need-a-test",
+      "text": "Every bug fix comes with a test that failed before it",
+      "applies": [
+        "bug"
+      ],
+      "from": "project"
+    }
+  ],
+  "thirdPartySignals": []
+}

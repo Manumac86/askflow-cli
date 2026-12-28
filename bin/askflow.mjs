@@ -81,6 +81,7 @@ Gate 0 from a program (JSON out; schemas in the package's schemas/ folder; no mo
   askflow prompt preparer [<file|->]
                                 the Preparer's system prompt for a program, and with a request, the user
                                 message holding it and its facts; the caller runs the model
+      --answered <file>         the Preparer's earlier answer, with each question's answer filled in
   askflow prompt result <file|->  check the Preparer's answer: its schema (at most three questions) and its
                                 contract, as prompt check does
   askflow prompt open <file|->   a checked contract (or a checked answer, every question answered) → the
@@ -368,14 +369,25 @@ const runPromptFacts = (file) => {
   printJson(facts);
 };
 
-const runPromptPreparer = (file) => {
+// The user's answers, from a Preparer answer whose questions have an `answer`: [{ question, answer }].
+const answersFrom = (file) => {
+  const text = readInput(file, "");
+  refuseSecrets(text);
+  const read = readResult(text);
+  if (read.error) fail(`--answered ${file}: ${read.error}`);
+  const qs = read.result.questions ?? [];
+  if (qs.some((q) => !q.answer)) fail(`--answered ${file}: every question needs an answer (${qs.filter((q) => !q.answer).map((q) => q.id).join(", ")} have none).`);
+  return qs.map((q) => ({ question: q.text, answer: q.answer === "other" ? q.answerText : q.options.find((o) => o.id === q.answer)?.text ?? q.answer }));
+};
+
+const runPromptPreparer = (file, flags) => {
   const out = { schema: "askflow/gate0-preparer-prompt@1", system: preparerSystem(), result: RESULT, tools: ["Read", "Grep", "Glob"] };
   if (file) {
     const request = readInput(file, "");
     refuseSecrets(request);
     const { facts } = gatherFacts({ request, cwd: process.cwd(), home: configHome() });
     out.facts = facts;
-    out.user = preparerUser(request, facts);
+    out.user = preparerUser(request, facts, flags.answered ? answersFrom(flags.answered) : []);
   }
   printJson(out);
 };
@@ -529,7 +541,7 @@ else if (command === "uninstall") {
   if (arg === "skeleton") { if (rest[2] && !CONTRACT_TYPES.includes(rest[2])) fail(`Unknown type «${rest[2]}» (one of: ${CONTRACT_TYPES.join(", ")}).`); console.log(skeleton(rest[2])); }
   else if (arg === "check") runPromptCheck(rest[2], flags);
   else if (arg === "facts") runPromptFacts(rest[2]);
-  else if (arg === "preparer") runPromptPreparer(rest[2]);
+  else if (arg === "preparer") runPromptPreparer(rest[2], flags);
   else if (arg === "result") runPromptResult(rest[2]);
   else if (arg === "open") runPromptOpen(rest[2], flags);
   else fail("Usage: askflow prompt check <file|-> [--type bug|feature|research] [--log] [--answers id=option,…] [--json] · askflow prompt skeleton [type] · askflow prompt facts|preparer|result|open <file|->");

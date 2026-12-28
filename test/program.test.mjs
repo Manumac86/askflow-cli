@@ -178,6 +178,17 @@ test("every JSON output matches its schema, in a folder with a ledger and in one
   }
 });
 
+test("prompt preparer --answered puts the user's answers in the message, and refuses unanswered ones", () => {
+  const w = world();
+  const file = join(w.root, "answer.json");
+  writeFileSync(file, JSON.stringify(RESULT({ questions: [Q("q1", { answer: "b" }), Q("q2", { text: "Since when?", answer: "other", answerText: "since Monday" })] })));
+  const r = runIn(w, "fix the login", "prompt", "preparer", "--answered", file);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(json(r).user, /<answers [^>]*>\n- What exactly happens\?: Nothing\n- Since when\?: since Monday\n<\/answers>/);
+  writeFileSync(file, JSON.stringify(RESULT({ questions: [Q("q1")] })));
+  assert.match(runIn(w, "fix the login", "prompt", "preparer", "--answered", file).stderr, /q1 have none/);
+});
+
 test("facts work where the gate 0 help is off, and need no ledger", () => {
   const w = world({ ledger: false });
   assert.match(run(w, "assist", "status").stdout, /off here/);
@@ -314,4 +325,12 @@ test("a commit subject or request title holding a secret is withheld from the fa
   assert.equal(r.status, 0);
   assert.ok(!r.stdout.includes(secret));
   assert.match(json(r).git.commits[0].subject, /withheld/);
+});
+
+test("the examples shipped in schemas/examples match their schemas", () => {
+  const dir = fileURLToPath(new URL("../schemas/examples/", import.meta.url));
+  const map = { facts: "gate0-facts", blocked: "gate0-blocked", "preparer-prompt": "gate0-preparer-prompt", "preparer-result": "gate0-preparer-result",
+    "result-check": "gate0-result-check", check: "gate0-check", "check-refused": "gate0-check", "open-unanswered": "gate0-open", "open-shown": "gate0-open", "open-written": "gate0-open", "open-existing": "gate0-open" };
+  assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)).sort(), Object.keys(map).sort());
+  for (const [f, s] of Object.entries(map)) fits(s, JSON.parse(readFileSync(join(dir, `${f}.json`), "utf8")));
 });
