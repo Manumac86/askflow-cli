@@ -6,10 +6,10 @@
   "warnings": [],
   "event": {
     "type": "opened",
-    "title": "People can sign in with Google again.",
-    "goal": "People can sign in with Google again.",
+    "title": "The monthly report shows the VAT for each line.",
+    "goal": "The monthly report shows the VAT for each line.",
     "criteria": [
-      "Google sign-in works in staging, where it failed.",
+      "Each line of the monthly report shows its VAT.",
       "The tests pass."
     ],
     "origin": "owner",
@@ -17,9 +17,9 @@
     "protection": "unknown",
     "surface": [],
     "verify": true,
-    "source": "gate 0 · bug · contract 805663c9c9ec0491",
+    "source": "gate 0 · feature · contract f361a327de219f42",
     "aliases": [
-      "gate0:805663c9c9ec0491"
+      "gate0:f361a327de219f42"
     ],
     "date": "2026-12-28",
     "item": "A-0002"

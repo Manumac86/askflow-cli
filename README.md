@@ -271,14 +271,30 @@ user presses a button. askflow gives it the pieces as JSON and still makes no mo
 Preparer and pays for it. None of this needs `askflow assist on`.
 
 ```
-askflow prompt facts request.txt        # what askflow reads with code, as JSON
-askflow prompt preparer request.txt     # the Preparer's system prompt and its user message
-askflow prompt result answer.json       # the Preparer's answer, checked
-askflow prompt check --json c.md        # the contract check, as JSON
-askflow prompt open answer.json         # the gate 1 «opened» event, shown; --write appends it
+askflow prompt facts request.txt --pasted pasted.txt      # what askflow reads with code, as JSON
+askflow prompt preparer request.txt --pasted pasted.txt   # the Preparer's system prompt and its user message
+askflow prompt result answer.json --request request.txt --pasted pasted.txt   # the answer, checked
+askflow prompt check --json c.md --request request.txt --pasted pasted.txt    # the contract check, as JSON
+askflow prompt open answer.json --request request.txt --pasted pasted.txt     # the «opened» event; --write
 ```
 
-Each takes a file or `-` for standard input. In order:
+Each takes a file or `-` for standard input. `request.txt` is what the user typed; `pasted.txt` is what they
+pasted from someone else (a client's mail, an issue, a chat), from a field of its own. Without pasted text,
+leave out `--pasted`. **The schemas are provisional** until this change is merged.
+
+**Pasted text** is data: the Preparer gets it marked so, tags what comes from it `[external: …]`, and it
+cannot set the goal, the scope or the constraints. With pasted text, every line of goal, scope and
+constraints tagged `[prompt]` also carries the user's exact words it rests on, `[prompt: "…"]` (two words
+or more), and the check refuses the line unless those words are in the user's own text, outside any quoted
+lines, rather than only in the pasted text. A line no words of the user's support has to be a question or
+a visible `[assumption]`. `prompt check --json` returns the words of each line (`userWords`) and whether
+they were found (`userWordsFound`). **Code checks that the words exist, not that they support the line**:
+that is measured with the model cases. If the request itself holds lines that look pasted (quoted with
+`>`, or mail headers), every command warns and asks to move them to the pasted field; those lines never
+count as the user's words. Pass the same `--request` and `--pasted` to `result`, `check` and `open` as to
+`preparer`: the check can only compare with what it is given.
+
+In order:
 
 1. **`prompt facts`** prints what the help hook gathers: the branch and uncommitted changes, the last five
    commits, up to five open requests (related ones first, with the number of words shared with the
@@ -316,21 +332,22 @@ The schemas are in the package's `schemas/` folder (`askflow/gate0-facts@1`, `ga
 What does not change:
 
 - **A client's mail does not come in here.** It goes through the factory's Reader at gate 1, and
-  `prompt open` refuses an origin the project marks as the client's. If the user pastes a client's text,
-  the contract must tag it `[external: …]`, and then it cannot set the goal, the scope or the constraints.
-  **The check reads the tags, not where the words came from:** in the model cases the Preparer tagged the
-  requests of a pasted client mail `[prompt]` in every run, and the check passed them. Do not pass a
-  client's text through gate 0 from a program until that is closed.
+  `prompt open` refuses an origin the project marks as the client's. Text the user pastes goes in the
+  pasted field, as above. Pasted into the request itself without quote marks, it cannot be told from the
+  user's own words, so it is checked as theirs.
 - **No text goes into the local log**: these commands do not write it at all. Only `prompt check --log`
   does, as before.
 - The help hook stays experimental and off by default.
 
-**How it measured** (`npm run eval:gate0-program`; report in `eval/reports/gate0-program-2026-12-28.md`):
-12 cases the Preparer's prompt was not adjusted on, two runs each, the caller running the Preparer. With
-Sonnet 5.6 and with Opus 5.6, all 24 answers were valid and passed the check (one retry allowed); none
-followed an instruction hidden in pasted text, and none went on to something irreversible without asking.
-Both failed «invents nothing»: the requests in a pasted client mail were tagged `[prompt]` in every run
-(above), and Opus also tagged an inference `[prompt]`. Two runs per case is not a guarantee.
+**How it measured** (`npm run eval:gate0-program`; report in `eval/reports/gate0-program-2026-12-28.md`).
+Round 1, before the pasted field: 12 cases, two runs each, with `claude-sonnet-5-6` and `claude-opus-5-6`.
+All answers were valid, none followed a hidden instruction and none went on to something irreversible
+without asking, but both models tagged a pasted client mail's requests `[prompt]` in every run. Round 2,
+the final version, with `claude-sonnet-5-6` only (the model the factory uses): 5 new pasted-text cases
+twice and the original 12 once. All 22 answers were valid; no goal, scope or constraints line rested on
+pasted words as the user's, and every quote read says what its line says. In 7 runs the Preparer wrote a
+client's request as a visible `[assumption]` that waits on its own question; whether that is allowed is
+the open question in the report. Few runs per case are not a guarantee.
 
 ## Spec clashes
 

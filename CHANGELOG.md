@@ -34,7 +34,12 @@ decides whether to. askflow still makes no model call: the caller runs the Prepa
   source). It only shows the event unless `--write`, refuses a contract that fails the check (same errors)
   or has unanswered questions, warns on a similar open request, and never opens the same contract twice.
   `--write` goes through the same write path as `askflow log`.
-- Schemas in `schemas/`, with one real output of each in `schemas/examples/`.
+- Pasted text has its own field (`--pasted`). With it, every goal, scope and constraints line tagged
+  `[prompt]` carries the user's exact words (`[prompt: "…"]`), and the check refuses the line unless they
+  are in the user's own text (`--request`), not only in the pasted text. Quoted lines or mail headers in
+  the request bring a warning to move them to the pasted field.
+- Schemas in `schemas/`, with one real output of each in `schemas/examples/`. They are provisional until
+  this change is merged.
 - The events it writes use only fields 0.2.1 already reads (`aliases`, and a `source` string that 0.2.1
   shows as it is), so a ledger written with it still opens on 0.2.1.
 

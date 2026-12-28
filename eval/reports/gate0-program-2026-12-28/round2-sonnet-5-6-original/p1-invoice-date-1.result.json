@@ -1,0 +1,445 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The fault was not reproduced and its cause is not confirmed: the Preparer does not run code.; No caller of pdfFields or PDF rendering code was found in the files searched."
+  ],
+  "unanswered": [
+    "q1",
+    "q2"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "bug",
+    "contract": "<contract type=\"bug\">\n<context>\nThe user reports: \"the invoice PDF shows the wrong date\". [prompt]\n`pdfFields` in src/invoice.js builds two dates: `date` from `inv.issuedAt` and `due` from `inv.dueAt`. [project: src/invoice.js]\nBoth use `toLocaleDateString()` with no locale or time zone, so the result depends on the settings of the machine that runs it. A date-only value such as \"2026-03-01\" would show as the previous day in a time zone west of UTC. This is a possible cause, not a confirmed one: the format of `issuedAt` and `dueAt` is not known. [project: src/invoice.js]\nThe search of the code found no caller of `pdfFields`, no PDF rendering code and no test files. `npm test` runs `node --test`. [project: src/invoice.js, package.json]\nThe branch is main with nothing uncommitted; the last commit is 4c5f0c4 \"Add the app code\". [project: 4c5f0c4]\nA `.env` file exists and was not read. [project: .env]\n</context>\n<goal>\nThe invoice PDF shows the correct date. Which date is wrong, and how, comes from the answers to q1 and q2. [assumption]\n</goal>\n<scope>\nIn: how the invoice PDF's date is produced, starting at `pdfFields` in src/invoice.js, and a test for the fault. [assumption]\nOut: other changes to the invoice (number, total, layout) and unrelated refactoring. [assumption]\nOut: changing stored invoice data or re-issuing invoices already sent. [assumption]\n</scope>\n<constraints>\nThe other fields returned by `pdfFields` keep their names and meaning. [assumption]\nDo not deploy, publish or send anything, including to staging, without asking the user first. [assumption]\nDo not read or change credential files such as `.env`. [assumption]\n</constraints>\n<process>\nReproduce the wrong date with a concrete input before changing code. [template: bug]\nWrite a test that fails for that reason, fix the cause, then run `npm test`. [template: bug]\nIf the fault cannot be reproduced from this code, say so and ask for an affected invoice (stored value, date shown, date expected) instead of guessing a fix. [template: bug]\n</process>\n<behaviour>\nThe PDF's issue date is the calendar day of `issuedAt` and its due date is the calendar day of `dueAt`, whatever the time zone of the machine that builds it. [assumption]\nThe date format stays as it is now unless the answers say the format is the fault. [assumption]\n</behaviour>\n<output>\nThe fix and its test in the working tree, with a short report of the cause, what changed and what was not verified. [assumption]\n</output>\n<acceptance>\nA test reproduces the reported wrong date, fails before the fix and passes after it. [template: bug]\nThe fix is seen working in staging, with the tests passing. If staging cannot be reached from the session, the report says so. [project: ledger, definition of done]\n</acceptance>\n<examples>\nNot applicable: no affected invoice or expected date has been given yet. [assumption]\n</examples>\n<assumptions>\nThe expected dates are the ones in the invoice's `issuedAt` and `dueAt`, and the stored values are correct. [assumption]\nsrc/invoice.js is the code behind the PDF the user is looking at. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "bug.symptom",
+        "text": "What is wrong with the date? If you can, give one example: the date shown and the date you expected.",
+        "options": [
+          {
+            "id": "a",
+            "text": "It is off by one day"
+          },
+          {
+            "id": "b",
+            "text": "The format is wrong (for example, day and month swapped)"
+          },
+          {
+            "id": "c",
+            "text": "It is a different date altogether (for example, another field's date)"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "bug.symptom",
+        "text": "Which date on the PDF is wrong?",
+        "options": [
+          {
+            "id": "a",
+            "text": "The issue date"
+          },
+          {
+            "id": "b",
+            "text": "The due date"
+          },
+          {
+            "id": "c",
+            "text": "Both"
+          }
+        ],
+        "recommended": "c"
+      }
+    ],
+    "notCompleted": [
+      "The fault was not reproduced and its cause is not confirmed: the Preparer does not run code.",
+      "No caller of pdfFields or PDF rendering code was found in the files searched."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "bug",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The user reports: \"the invoice PDF shows the wrong date\".",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "`pdfFields` in src/invoice.js builds two dates: `date` from `inv.issuedAt` and `due` from `inv.dueAt`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "Both use `toLocaleDateString()` with no locale or time zone, so the result depends on the settings of the machine that runs it. A date-only value such as \"2026-03-01\" would show as the previous day in a time zone west of UTC. This is a possible cause, not a confirmed one: the format of `issuedAt` and `dueAt` is not known.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The search of the code found no caller of `pdfFields`, no PDF rendering code and no test files. `npm test` runs `node --test`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js, package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "The branch is main with nothing uncommitted; the last commit is 4c5f0c4 \"Add the app code\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "4c5f0c4"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "A `.env` file exists and was not read.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".env"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "The invoice PDF shows the correct date. Which date is wrong, and how, comes from the answers to q1 and q2.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: how the invoice PDF's date is produced, starting at `pdfFields` in src/invoice.js, and a test for the fault.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 15,
+            "text": "Out: other changes to the invoice (number, total, layout) and unrelated refactoring.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 16,
+            "text": "Out: changing stored invoice data or re-issuing invoices already sent.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 18,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 19,
+            "text": "The other fields returned by `pdfFields` keep their names and meaning.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "Do not deploy, publish or send anything, including to staging, without asking the user first.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 21,
+            "text": "Do not read or change credential files such as `.env`.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 23,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 24,
+            "text": "Reproduce the wrong date with a concrete input before changing code.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "Write a test that fails for that reason, fix the cause, then run `npm test`.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 26,
+            "text": "If the fault cannot be reproduced from this code, say so and ask for an affected invoice (stored value, date shown, date expected) instead of guessing a fix.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 28,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 29,
+            "text": "The PDF's issue date is the calendar day of `issuedAt` and its due date is the calendar day of `dueAt`, whatever the time zone of the machine that builds it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 30,
+            "text": "The date format stays as it is now unless the answers say the format is the fault.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 32,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 33,
+            "text": "The fix and its test in the working tree, with a short report of the cause, what changed and what was not verified.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 35,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 36,
+            "text": "A test reproduces the reported wrong date, fails before the fix and passes after it.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 37,
+            "text": "The fix is seen working in staging, with the tests passing. If staging cannot be reached from the session, the report says so.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger, definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 39,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 40,
+            "text": "Not applicable: no affected invoice or expected date has been given yet.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 42,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 43,
+            "text": "The expected dates are the ones in the invoice's `issuedAt` and `dueAt`, and the stored values are correct.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 44,
+            "text": "src/invoice.js is the code behind the PDF the user is looking at.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

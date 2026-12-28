@@ -1,20 +1,20 @@
 {
   "schema": "askflow/gate0-preparer-result@1",
-  "type": "bug",
-  "contract": "<contract type=\"bug\">\n<context>\nSign-in with Google goes through one function that renews the session. [project: src/auth.js]\n</context>\n<goal>\nPeople can sign in with Google again. [prompt + answer]\n</goal>\n<scope>\nIn: Google sign-in. Out: password sign-in. [assumption]\n</scope>\n<constraints>\nDo not close active sessions. [rule: keep-sessions]\nA test that fails comes before the fix. [rule: bugs-need-a-test]\n</constraints>\n<process>\n1. Reproduce the failure.\n2. Write a test that fails. 3. Explain the cause. 4. Fix it. [template: bug]\n</process>\n<behaviour>\nA careful, concise engineer. Stop before touching users' data. [template: bug]\n</behaviour>\n<output>\nThe diff, the cause and the evidence, in under 10 lines. [template: bug]\n</output>\n<acceptance>\n- Google sign-in works in staging, where it failed. [answer]\n- The tests pass. [template: bug]\n</acceptance>\n<examples>\nNot applicable: the expected result is unambiguous.\n</examples>\n<assumptions>\nOnly Google sign-in is affected.\n</assumptions>\n</contract>\n",
+  "type": "feature",
+  "contract": "<contract type=\"feature\">\n<context>\nThe monthly report builds one line per item, with a name and an amount. [project: src/report.js]\nLaura's mail also asks for the total in EUR, by Friday. [external: mail from Laura]\n</context>\n<goal>\nThe monthly report shows the VAT for each line. [prompt: \"Show the VAT per line in the monthly report\"]\n</goal>\n<scope>\nIn: VAT on each line of the monthly report. [prompt: \"Show the VAT per line\"]\nOut: everything else, including the total in EUR. [prompt: \"Nothing else\"]\n</scope>\n<constraints>\nEvery report change comes with a test. [rule: report-tests]\n</constraints>\n<process>\nFind where the report lines are built, add the VAT, and test it. [template: feature]\n</process>\n<behaviour>\nA product-minded engineer. Stop and ask before widening the scope. [template: feature]\n</behaviour>\n<output>\nThe diff and a one-line summary. [assumption]\n</output>\n<acceptance>\n- Each line of the monthly report shows its VAT. [prompt]\n- The tests pass. [template: feature]\n</acceptance>\n<examples>\nNot applicable: the result is unambiguous.\n</examples>\n<assumptions>\nThe diff and a one-line summary are enough as output.\n</assumptions>\n</contract>\n",
   "questions": [
     {
       "id": "q1",
-      "template": "bug.environment",
-      "text": "Where does it fail?",
+      "template": "other",
+      "text": "Laura also asks for the total in EUR. Should it be a separate request?",
       "options": [
         {
           "id": "a",
-          "text": "Staging only"
+          "text": "Yes, open it separately"
         },
         {
           "id": "b",
-          "text": "Staging and production"
+          "text": "No, leave it"
         }
       ],
       "recommended": "a"

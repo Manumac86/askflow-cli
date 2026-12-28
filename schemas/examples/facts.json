@@ -1,23 +1,31 @@
 {
   "schema": "askflow/gate0-facts@1",
   "request": {
-    "characters": 56,
-    "words": 9,
+    "characters": 79,
+    "words": 15,
+    "signals": [],
+    "contacts": [],
+    "quotedLines": 0
+  },
+  "pasted": {
+    "characters": 78,
+    "words": 16,
     "signals": [],
     "contacts": []
   },
+  "warnings": [],
   "unattended": false,
   "git": {
     "branch": "main",
     "uncommitted": 1,
     "commits": [
       {
-        "sha": "dbb9642",
+        "sha": "fcb92e1",
         "subject": "Add the cart"
       },
       {
-        "sha": "a1eda74",
-        "subject": "Add sign-in"
+        "sha": "91bc09e",
+        "subject": "Add the monthly report"
       }
     ]
   },
@@ -27,24 +35,18 @@
     "requests": [
       {
         "id": "A-0001",
-        "title": "Speed up the sign-in page",
-        "goal": "The sign-in page loads in under a second",
+        "title": "Speed up the reports page",
+        "goal": "The reports page loads in under a second",
         "related": 1
       }
     ]
   },
   "rules": [
     {
-      "id": "keep-sessions",
-      "text": "Never close active sessions",
-      "applies": [],
-      "from": "project"
-    },
-    {
-      "id": "bugs-need-a-test",
-      "text": "Every bug fix comes with a test that failed before it",
+      "id": "report-tests",
+      "text": "Every report change comes with a test",
       "applies": [
-        "bug"
+        "feature"
       ],
       "from": "project"
     }

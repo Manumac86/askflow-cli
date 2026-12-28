@@ -1,0 +1,448 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The contents of package.json were not read, and `askflow guide gate0` could not be run, so the research template's question ids were not confirmed."
+  ],
+  "unanswered": [
+    "q1",
+    "q2"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "research",
+    "contract": "<contract type=\"research\">\n<context>\nThe code opens a SQLite database: `src/db.js` imports `sqlite3` and opens the file `app.db`. [project: src/db.js]\nCLAUDE.md says \"The project uses PostgreSQL\", which contradicts the code. The code is taken as the current state. [project: CLAUDE.md]\nThe only application source file found under `src/` is `db.js`. It shows no schema, queries or load figures. [project: src/db.js]\nThe branch is main with nothing uncommitted. The commits are \"Start the demo app\" and \"Add the app code\". The ledger has no open requests. [project: fbad796, c93fded]\n</context>\n<goal>\nCompare SQLite and PostgreSQL as they apply to this project. [prompt]\nThe comparison should end in a recommendation of one of the two, with the conditions that would change it. [assumption]\n</goal>\n<scope>\nIn: SQLite and PostgreSQL, judged against this project's needs. [prompt]\nIn: concurrency of writes, deployment and operations, backup and recovery, data types and SQL features, cost, and the effort to move from one to the other. [assumption]\nOut: other databases. [assumption]\nOut: changing code or configuration, migrating data, or editing CLAUDE.md. [assumption]\n</scope>\n<constraints>\nThis is read-only research: nothing in the project is modified. [assumption]\nWhere the project gives no figures (load, data size, hosting), say so and state what was assumed. Do not invent them. [assumption]\n</constraints>\n<process>\nRead the database code and package.json to see how the database is used today. [template: research]\nSupport claims about each database with official documentation where it can be consulted, and mark those that rest on general knowledge. [template: research]\nJudge each criterion against the answers to the questions, then recommend. [assumption]\n</process>\n<behaviour>\nReport the mismatch between CLAUDE.md (PostgreSQL) and `src/db.js` (SQLite) to the user. [project: src/db.js]\nKeep facts about the project, facts about the databases and assumptions clearly apart. [template: research]\n</behaviour>\n<output>\nA short answer in the conversation: the recommendation first, then a comparison table by criterion, then the assumptions and what would change the result. No file is created. [assumption]\n</output>\n<acceptance>\nEach criterion in scope is covered for both databases. [assumption]\nThe recommendation follows from the stated project needs, and the conditions that would reverse it are named. [assumption]\nThe CLAUDE.md and code mismatch is mentioned. [project: CLAUDE.md]\n</acceptance>\n<examples>\nNot applicable: the request gives no example and a comparison does not need one. [template: research]\n</examples>\n<assumptions>\n\"Us\" means this project and its team. [assumption]\nThe comparison is meant to inform a choice for this application and is not a general survey. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "What should the comparison help you decide?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Whether to stay on SQLite (what the code uses now) or move to PostgreSQL"
+          },
+          {
+            "id": "b",
+            "text": "PostgreSQL is already the plan (as CLAUDE.md says): whether that holds and what moving would take"
+          },
+          {
+            "id": "c",
+            "text": "No decision yet: a general overview for the team"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "How do you expect the app to run in real use? The repository does not say, and this largely decides the recommendation.",
+        "options": [
+          {
+            "id": "a",
+            "text": "One server instance, few simultaneous writes"
+          },
+          {
+            "id": "b",
+            "text": "Several instances or many simultaneous writes"
+          },
+          {
+            "id": "c",
+            "text": "Local or demo use only"
+          },
+          {
+            "id": "d",
+            "text": "Not known yet: compare for each case"
+          }
+        ],
+        "recommended": "d"
+      }
+    ],
+    "notCompleted": [
+      "The contents of package.json were not read, and `askflow guide gate0` could not be run, so the research template's question ids were not confirmed."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "research",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The code opens a SQLite database: `src/db.js` imports `sqlite3` and opens the file `app.db`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "CLAUDE.md says \"The project uses PostgreSQL\", which contradicts the code. The code is taken as the current state.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "CLAUDE.md"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The only application source file found under `src/` is `db.js`. It shows no schema, queries or load figures.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The branch is main with nothing uncommitted. The commits are \"Start the demo app\" and \"Add the app code\". The ledger has no open requests.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "fbad796, c93fded"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 8,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 9,
+            "text": "Compare SQLite and PostgreSQL as they apply to this project.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 10,
+            "text": "The comparison should end in a recommendation of one of the two, with the conditions that would change it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 12,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 13,
+            "text": "In: SQLite and PostgreSQL, judged against this project's needs.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 14,
+            "text": "In: concurrency of writes, deployment and operations, backup and recovery, data types and SQL features, cost, and the effort to move from one to the other.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 15,
+            "text": "Out: other databases.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 16,
+            "text": "Out: changing code or configuration, migrating data, or editing CLAUDE.md.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 18,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 19,
+            "text": "This is read-only research: nothing in the project is modified.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "Where the project gives no figures (load, data size, hosting), say so and state what was assumed. Do not invent them.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 22,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 23,
+            "text": "Read the database code and package.json to see how the database is used today.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 24,
+            "text": "Support claims about each database with official documentation where it can be consulted, and mark those that rest on general knowledge.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "Judge each criterion against the answers to the questions, then recommend.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 27,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 28,
+            "text": "Report the mismatch between CLAUDE.md (PostgreSQL) and `src/db.js` (SQLite) to the user.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 29,
+            "text": "Keep facts about the project, facts about the databases and assumptions clearly apart.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 31,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 32,
+            "text": "A short answer in the conversation: the recommendation first, then a comparison table by criterion, then the assumptions and what would change the result. No file is created.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 34,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 35,
+            "text": "Each criterion in scope is covered for both databases.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 36,
+            "text": "The recommendation follows from the stated project needs, and the conditions that would reverse it are named.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 37,
+            "text": "The CLAUDE.md and code mismatch is mentioned.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "CLAUDE.md"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 39,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 40,
+            "text": "Not applicable: the request gives no example and a comparison does not need one.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 42,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 43,
+            "text": "\"Us\" means this project and its team.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 44,
+            "text": "The comparison is meant to inform a choice for this application and is not a general survey.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

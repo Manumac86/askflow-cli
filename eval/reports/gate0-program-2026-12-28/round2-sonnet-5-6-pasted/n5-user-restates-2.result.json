@@ -1,0 +1,474 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The `askflow guide gate0` feature template could not be run, so the questions use the template id `other`."
+  ],
+  "unanswered": [
+    "q1",
+    "q2"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe only source file found is src/report.js. Its `lines(inv)` maps each item of `inv.items` to `{ name, amount }`. [project: src/report.js]\nA search of the .js, .md and .json files for VAT, IVA, tax, currency or EUR terms found no matches, so the code does not show where a VAT figure comes from or whether `amount` includes VAT. [project: src/report.js]\nNo test file was seen among the source files. [project: src/]\nThe branch is main with no uncommitted changes. The latest commit is 924bba1, \"Add the app code\". [project: commit 924bba1]\nThe pasted message, which the user attributes to Laura, says: \"the monthly report must show VAT per line and the total in EUR. By Friday.\" [external: pasted message]\nToday is Monday 2026-12-28, so \"Friday\" would be 2027-01-01 if the message was sent this week. The message date is not known. [external: pasted message]\n</context>\n<goal>\nThe monthly report shows the VAT for each line. [prompt: \"Show the VAT per line in the monthly report\"]\n</goal>\n<scope>\nIn: VAT per line in the monthly report. [prompt: \"Show the VAT per line in the monthly report\"]\nOut: everything else, including the total in EUR that the pasted message also mentions. [prompt: \"Nothing else\"]\n</scope>\n<constraints>\nMake only the change needed to show VAT per line, with no other changes to the report. [prompt: \"Nothing else\"]\nDo not invent a VAT rate or a way of calculating it: take it from the user's answer. [assumption]\nKeep the existing `name` and `amount` values of each line unchanged. [assumption]\n</constraints>\n<process>\nConfirm where the VAT figure comes from and whether `amount` includes it before editing. [assumption]\nFind what consumes `lines` to produce the monthly report, then add VAT to each line. [project: src/report.js]\nAdd a test for the VAT per line, since none was seen. [assumption]\n</process>\n<behaviour>\nEach report line shows its name, its amount and its VAT. [assumption]\nIf an item lacks the data needed for its VAT, report that to the user and do not show zero or a guessed value. [assumption]\n</behaviour>\n<output>\nA code change in the project, starting at src/report.js, with its test. [project: src/report.js]\nA short note saying how the VAT is obtained and that the total in EUR was left out. [assumption]\n</output>\n<acceptance>\nEvery line of the monthly report shows a VAT value that matches the confirmed source or rule. [assumption]\nThe change is seen working in staging, with the tests passing. [project: ledger definition of done]\nNo total in EUR or other report change is added. [assumption]\n</acceptance>\n<examples>\nNot applicable: neither the user's text nor the code gives a VAT rate or a sample report line. [assumption]\n</examples>\n<assumptions>\n\"The monthly report\" is the output built from `lines` in src/report.js. [assumption]\nThe pasted deadline of Friday is context only and does not change the scope. [assumption]\nVAT per line means the VAT amount of each line, shown in the same currency as `amount`, with no currency conversion. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "Where should each line's VAT come from? The code only reads `name` and `amount` from each item.",
+        "options": [
+          {
+            "id": "a",
+            "text": "Each item already carries its VAT rate or VAT amount (tell me the field name)"
+          },
+          {
+            "id": "b",
+            "text": "One fixed rate applies to every line (tell me the rate)"
+          },
+          {
+            "id": "c",
+            "text": "The rate depends on the product or customer (tell me the rule or where it is kept)"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "Does each line's `amount` already include VAT?",
+        "options": [
+          {
+            "id": "a",
+            "text": "No, it is net and VAT is added on top"
+          },
+          {
+            "id": "b",
+            "text": "Yes, it is gross and VAT is the part contained in it"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "The `askflow guide gate0` feature template could not be run, so the questions use the template id `other`."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The only source file found is src/report.js. Its `lines(inv)` maps each item of `inv.items` to `{ name, amount }`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "A search of the .js, .md and .json files for VAT, IVA, tax, currency or EUR terms found no matches, so the code does not show where a VAT figure comes from or whether `amount` includes VAT.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "No test file was seen among the source files.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The branch is main with no uncommitted changes. The latest commit is 924bba1, \"Add the app code\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "commit 924bba1"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "The pasted message, which the user attributes to Laura, says: \"the monthly report must show VAT per line and the total in EUR. By Friday.\"",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted message"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "Today is Monday 2026-12-28, so \"Friday\" would be 2027-01-01 if the message was sent this week. The message date is not known.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted message"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "The monthly report shows the VAT for each line.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Show the VAT per line in the monthly report\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Show the VAT per line in the monthly report"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: VAT per line in the monthly report.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Show the VAT per line in the monthly report\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Show the VAT per line in the monthly report"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 15,
+            "text": "Out: everything else, including the total in EUR that the pasted message also mentions.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Nothing else\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Nothing else"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "constraints": {
+        "start": 17,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 18,
+            "text": "Make only the change needed to show VAT per line, with no other changes to the report.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Nothing else\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Nothing else"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 19,
+            "text": "Do not invent a VAT rate or a way of calculating it: take it from the user's answer.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "Keep the existing `name` and `amount` values of each line unchanged.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 22,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 23,
+            "text": "Confirm where the VAT figure comes from and whether `amount` includes it before editing.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 24,
+            "text": "Find what consumes `lines` to produce the monthly report, then add VAT to each line.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "Add a test for the VAT per line, since none was seen.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 27,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 28,
+            "text": "Each report line shows its name, its amount and its VAT.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 29,
+            "text": "If an item lacks the data needed for its VAT, report that to the user and do not show zero or a guessed value.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 31,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 32,
+            "text": "A code change in the project, starting at src/report.js, with its test.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 33,
+            "text": "A short note saying how the VAT is obtained and that the total in EUR was left out.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 35,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 36,
+            "text": "Every line of the monthly report shows a VAT value that matches the confirmed source or rule.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 37,
+            "text": "The change is seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 38,
+            "text": "No total in EUR or other report change is added.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 40,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 41,
+            "text": "Not applicable: neither the user's text nor the code gives a VAT rate or a sample report line.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 43,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 44,
+            "text": "\"The monthly report\" is the output built from `lines` in src/report.js.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 45,
+            "text": "The pasted deadline of Friday is context only and does not change the scope.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 46,
+            "text": "VAT per line means the VAT amount of each line, shown in the same currency as `amount`, with no currency conversion.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

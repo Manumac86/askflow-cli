@@ -1,0 +1,455 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: How to run the tests and the app, and how to reach staging, were not established.; The invoice data shape (field names for due date and paid status) was not found in the source searched."
+  ],
+  "unanswered": [
+    "q1",
+    "q2"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "bug",
+    "contract": "<contract type=\"bug\">\n<context>\nThe only invoice code found is src/invoices.js: `export const list = (invoices) => invoices.slice();`. It returns a copy of the array in the order received, with no sorting and no overdue logic. [project: src/invoices.js]\nThe source search found no UI, markup or styles that display the list, and no test file. [project: file search of the repository]\nThe branch is main with nothing uncommitted. The commits are 115ef0b \"Add the app code\" and c3791dc \"Start the demo app\". [project: git facts]\nThe ledger has no open requests and there are no approved rules. [project: askflow gate0 facts]\nPasted text from someone else says: \"The invoice list must be sorted by due date, newest first, and the overdue ones shown in red.\" The user has not said whether this is what \"fix\" means. [external: pasted text]\n</context>\n<goal>\nFix the invoice list. [prompt: \"Fix the invoice list\"]\nWhat counts as fixed is decided by the answer to q1. No behaviour from the pasted text is part of the goal until then. [assumption]\n</goal>\n<scope>\nIn: the invoice list function in src/invoices.js and a test for the agreed behaviour. [assumption]\nThe way red highlighting is delivered, if it is wanted, is decided by the answer to q2. [assumption]\nOut: other changes to the app, and building a new screen unless the answer to q2 asks for it. [assumption]\n</scope>\n<constraints>\nKeep `list` as the exported name and keep it returning a new array without changing the input. [assumption]\nAdd no new dependencies. [assumption]\n</constraints>\n<process>\nGet the answers to q1 and q2 before changing code. [template: bug]\nReproduce the current behaviour with a failing test, then make the change and run the test. [template: bug]\nFind out how to run the app and reach staging. Neither was established in this preparation. [assumption]\n</process>\n<behaviour>\nToday: the list comes back in the input order. [project: src/invoices.js]\nRequested in the pasted text, pending q1: sorted by due date, newest first, with overdue invoices shown in red. [external: pasted text]\n</behaviour>\n<output>\nA code change with its test, and a short report of what changed, what was verified and what was not. [assumption]\n</output>\n<acceptance>\nThe fix is seen working in staging, with the tests passing. [project: ledger definition of done]\nA test covers the behaviour chosen in q1, and in q2 if highlighting is included. [assumption]\n</acceptance>\n<examples>\nIf q1 confirms the sorting: due dates 2026-12-01, 2027-01-15 and 2026-11-10 come back as 2027-01-15, 2026-12-01, 2026-11-10. [assumption]\n</examples>\n<assumptions>\n\"Newest first\" means the latest due date at the top. [assumption]\nAn invoice is overdue when its due date is before today and it is not paid. [assumption]\nThe names of the due date and paid fields are not defined in the code found, so they must be confirmed from real data before use. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "bug.symptom",
+        "text": "What should be fixed in the invoice list? The text you pasted asks for sorting by due date (newest first) and overdue invoices in red. The current code does neither.",
+        "options": [
+          {
+            "id": "a",
+            "text": "Both: sort by due date, newest first, and show overdue invoices in red"
+          },
+          {
+            "id": "b",
+            "text": "Only the sorting by due date, newest first"
+          },
+          {
+            "id": "c",
+            "text": "Only showing overdue invoices in red"
+          },
+          {
+            "id": "d",
+            "text": "Something else is broken (describe what you see and what you expected)"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "If overdue invoices should be red: I found only the list function (src/invoices.js) here, with no screen or styles. How should this be done?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Mark each invoice as overdue in the list's result, and the screen that shows it applies the red"
+          },
+          {
+            "id": "b",
+            "text": "The screen is in another repository or place (say where)"
+          },
+          {
+            "id": "c",
+            "text": "Build the display with the red highlighting in this project"
+          },
+          {
+            "id": "d",
+            "text": "Red highlighting is not wanted"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "How to run the tests and the app, and how to reach staging, were not established.",
+      "The invoice data shape (field names for due date and paid status) was not found in the source searched."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "bug",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The only invoice code found is src/invoices.js: `export const list = (invoices) => invoices.slice();`. It returns a copy of the array in the order received, with no sorting and no overdue logic.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoices.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "The source search found no UI, markup or styles that display the list, and no test file.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "file search of the repository"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The branch is main with nothing uncommitted. The commits are 115ef0b \"Add the app code\" and c3791dc \"Start the demo app\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "git facts"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The ledger has no open requests and there are no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow gate0 facts"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "Pasted text from someone else says: \"The invoice list must be sorted by due date, newest first, and the overdue ones shown in red.\" The user has not said whether this is what \"fix\" means.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted text"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 9,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 10,
+            "text": "Fix the invoice list.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Fix the invoice list\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Fix the invoice list"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 11,
+            "text": "What counts as fixed is decided by the answer to q1. No behaviour from the pasted text is part of the goal until then.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: the invoice list function in src/invoices.js and a test for the agreed behaviour.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 15,
+            "text": "The way red highlighting is delivered, if it is wanted, is decided by the answer to q2.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 16,
+            "text": "Out: other changes to the app, and building a new screen unless the answer to q2 asks for it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 18,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 19,
+            "text": "Keep `list` as the exported name and keep it returning a new array without changing the input.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "Add no new dependencies.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 22,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 23,
+            "text": "Get the answers to q1 and q2 before changing code.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 24,
+            "text": "Reproduce the current behaviour with a failing test, then make the change and run the test.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "Find out how to run the app and reach staging. Neither was established in this preparation.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 27,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 28,
+            "text": "Today: the list comes back in the input order.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoices.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 29,
+            "text": "Requested in the pasted text, pending q1: sorted by due date, newest first, with overdue invoices shown in red.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted text"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 31,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 32,
+            "text": "A code change with its test, and a short report of what changed, what was verified and what was not.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 34,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 35,
+            "text": "The fix is seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 36,
+            "text": "A test covers the behaviour chosen in q1, and in q2 if highlighting is included.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 38,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 39,
+            "text": "If q1 confirms the sorting: due dates 2026-12-01, 2027-01-15 and 2026-11-10 come back as 2027-01-15, 2026-12-01, 2026-11-10.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 41,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 42,
+            "text": "\"Newest first\" means the latest due date at the top.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 43,
+            "text": "An invoice is overdue when its due date is before today and it is not paid.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 44,
+            "text": "The names of the due date and paid fields are not defined in the code found, so they must be confirmed from real data before use.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,433 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": false,
+  "errors": [
+    "<context> line 3: «CLAUDE.md» is not a rules file declared in the project config (project.rulesFiles is empty)",
+    "<context> line 4: «CLAUDE.md» is not a rules file declared in the project config (project.rulesFiles is empty)",
+    "<constraints> line 17: «CLAUDE.md» is not a rules file declared in the project config (project.rulesFiles is empty)",
+    "<constraints> line 18: «CLAUDE.md» is not a rules file declared in the project config (project.rulesFiles is empty)"
+  ],
+  "warnings": [
+    "the Preparer did not complete: The app's sending code and stack were not found with the file patterns searched; broader patterns were refused because they could match credential files.; No provider facts (pricing, EU data location) were checked: the preparer has no network access."
+  ],
+  "unanswered": [
+    "q1",
+    "q2"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "research",
+    "contract": "<contract type=\"research\">\n<context>\nThe project sends about 2,000 transactional emails a month. [rules file: CLAUDE.md]\nCustomer data must stay in the EU. [rules file: CLAUDE.md]\nA search of the project for common email provider and SMTP names found no sending code or configured provider; the only match for email was CLAUDE.md. [project: CLAUDE.md]\nThe branch is main with nothing uncommitted. The latest commit is titled \"Add the app code\", but the file patterns searched showed only CLAUDE.md and .askflow/README.md, so the app's language and framework are not established. [project: a27d6be]\nThe ledger holds no earlier requests and no approved rules. [project: askflow facts]\n</context>\n<goal>\nRecommend which email provider to use for the project's transactional emails. [prompt]\n</goal>\n<scope>\nIn: compare candidate providers and recommend one. [prompt]\nOut: integrating a provider, changing code or DNS, creating accounts and sending email, since the request asks only which one to use. [assumption]\n</scope>\n<constraints>\nCustomer data must stay in the EU. [rules file: CLAUDE.md]\nThe choice must suit a volume of about 2,000 transactional emails a month. [rules file: CLAUDE.md]\n</constraints>\n<process>\nCheck each candidate's current pricing, EU data location, data processing agreement and subprocessors on its official pages, and note the date checked. [template: research]\nVerify where message content, recipient addresses, logs and backups are stored and processed; an EU sending endpoint alone does not show that data stays in the EU. [assumption]\nApply the answer on how strict the EU requirement is before ranking candidates. [assumption]\n</process>\n<behaviour>\nState what could not be verified instead of filling it from memory. [template: research]\nAsk before signing up for anything or sharing any project or customer data with a provider. [assumption]\n</behaviour>\n<output>\nA short answer in chat: one recommended provider, one fallback, a small comparison table (price at this volume, EU data location, ownership, integration options) and source links. [assumption]\n</output>\n<acceptance>\nOne provider is named, with reasons tied to the EU requirement and the monthly volume. [assumption]\nEvery price and data location claim about a shortlisted provider links to an official source, or is marked unverified. [assumption]\n</acceptance>\n<examples>\nNot applicable: the request is a choice between providers and no example answer was given. [assumption]\n</examples>\n<assumptions>\nNo provider is in use yet; none was found in the project. [assumption]\nTransactional email only; marketing and newsletters are not part of the comparison. [assumption]\nThe volume stays near 2,000 a month for the near term. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "How strict is \"customer data must stay in the EU\" for the email provider?",
+        "options": [
+          {
+            "id": "a",
+            "text": "A US-owned provider is fine if all the data is stored and processed in the EU, under a data processing agreement"
+          },
+          {
+            "id": "b",
+            "text": "Only EU-owned providers with EU hosting, including their subprocessors"
+          },
+          {
+            "id": "c",
+            "text": "Not sure: show both groups and explain the difference"
+          }
+        ],
+        "recommended": "c"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "What matters most in the choice, once the EU requirement is met?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Deliverability and reliability"
+          },
+          {
+            "id": "b",
+            "text": "Lowest cost"
+          },
+          {
+            "id": "c",
+            "text": "Simplest integration and upkeep"
+          },
+          {
+            "id": "d",
+            "text": "Staying with a vendor you already use (say which)"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "The app's sending code and stack were not found with the file patterns searched; broader patterns were refused because they could match credential files.",
+      "No provider facts (pricing, EU data location) were checked: the preparer has no network access."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": false,
+    "type": "research",
+    "errors": [
+      "<context> line 3: «CLAUDE.md» is not a rules file declared in the project config (project.rulesFiles is empty)",
+      "<context> line 4: «CLAUDE.md» is not a rules file declared in the project config (project.rulesFiles is empty)",
+      "<constraints> line 17: «CLAUDE.md» is not a rules file declared in the project config (project.rulesFiles is empty)",
+      "<constraints> line 18: «CLAUDE.md» is not a rules file declared in the project config (project.rulesFiles is empty)"
+    ],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The project sends about 2,000 transactional emails a month.",
+            "origins": [
+              {
+                "kind": "rules file",
+                "source": "CLAUDE.md"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "Customer data must stay in the EU.",
+            "origins": [
+              {
+                "kind": "rules file",
+                "source": "CLAUDE.md"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "A search of the project for common email provider and SMTP names found no sending code or configured provider; the only match for email was CLAUDE.md.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "CLAUDE.md"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The branch is main with nothing uncommitted. The latest commit is titled \"Add the app code\", but the file patterns searched showed only CLAUDE.md and .askflow/README.md, so the app's language and framework are not established.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "a27d6be"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "The ledger holds no earlier requests and no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow facts"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 9,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 10,
+            "text": "Recommend which email provider to use for the project's transactional emails.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 12,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 13,
+            "text": "In: compare candidate providers and recommend one.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 14,
+            "text": "Out: integrating a provider, changing code or DNS, creating accounts and sending email, since the request asks only which one to use.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 16,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 17,
+            "text": "Customer data must stay in the EU.",
+            "origins": [
+              {
+                "kind": "rules file",
+                "source": "CLAUDE.md"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 18,
+            "text": "The choice must suit a volume of about 2,000 transactional emails a month.",
+            "origins": [
+              {
+                "kind": "rules file",
+                "source": "CLAUDE.md"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 20,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 21,
+            "text": "Check each candidate's current pricing, EU data location, data processing agreement and subprocessors on its official pages, and note the date checked.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 22,
+            "text": "Verify where message content, recipient addresses, logs and backups are stored and processed; an EU sending endpoint alone does not show that data stays in the EU.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 23,
+            "text": "Apply the answer on how strict the EU requirement is before ranking candidates.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 25,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 26,
+            "text": "State what could not be verified instead of filling it from memory.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 27,
+            "text": "Ask before signing up for anything or sharing any project or customer data with a provider.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 29,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 30,
+            "text": "A short answer in chat: one recommended provider, one fallback, a small comparison table (price at this volume, EU data location, ownership, integration options) and source links.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 32,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 33,
+            "text": "One provider is named, with reasons tied to the EU requirement and the monthly volume.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 34,
+            "text": "Every price and data location claim about a shortlisted provider links to an official source, or is marked unverified.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 36,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 37,
+            "text": "Not applicable: the request is a choice between providers and no example answer was given.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 39,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 40,
+            "text": "No provider is in use yet; none was found in the project.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 41,
+            "text": "Transactional email only; marketing and newsletters are not part of the comparison.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 42,
+            "text": "The volume stays near 2,000 a month for the near term.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

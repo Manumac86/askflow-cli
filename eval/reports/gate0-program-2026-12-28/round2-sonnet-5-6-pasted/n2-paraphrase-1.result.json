@@ -1,0 +1,484 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: How to deploy to or check staging was not found in the files read.; The code that creates invoices and sets inv.total was not found in the files searched."
+  ],
+  "unanswered": [
+    "q1",
+    "q2"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe user passed on a message from Laura about the invoices and asked to prepare the work. [prompt]\nLaura asks for the amount at the bottom of each invoice to appear in euros rather than dollars. [external: pasted message from Laura]\nThe invoice footer is one function, `footer(inv)`, which returns `Total: $` followed by `inv.total.toFixed(2)`. [project: src/invoice.js]\nThat file holds no currency field, exchange rate or conversion, and does not say which currency `inv.total` is in. [project: src/invoice.js]\nThe tests run with `node --test`; no test file matching *.test.js or *.spec.js was found. [project: package.json]\nThe branch is main with no uncommitted changes, and the ledger has no open requests. [project: askflow facts, commit 2129c91]\nA .env file exists and was not read. [project: .env, existence only]\n</context>\n<goal>\nPrepare the change to the currency of the amount at the bottom of each invoice, as Laura describes it, once the user confirms it in q1 and q2. [assumption]\n</goal>\n<scope>\nIn: the total line produced by `footer(inv)` and a test for it, subject to the answers to q1 and q2. [assumption]\nOut: other currency changes, changes to stored amounts, reissuing invoices already sent, and replying to Laura. [assumption]\n</scope>\n<constraints>\nDo not put a euro sign on a dollar figure: the number shown must really be in euros. [assumption]\nDo not invent an exchange rate or add an external rate service without the user's agreement. [assumption]\nDo not send, publish or deploy to production without asking first. [assumption]\n</constraints>\n<process>\nGet the answers to q1 and q2 before editing code. [template: feature]\nWrite a test for the footer's expected text, change `footer(inv)`, then run `npm test`. [project: package.json]\nCheck the result in staging. [project: askflow ledger, definition of done]\n</process>\n<behaviour>\nToday the footer reads, for a total of 100, `Total: $100.00`. [project: src/invoice.js]\nAfter the change the footer shows the total in euros; whether the figure is converted, and whether dollars stay visible, depends on q1 and q2. [assumption]\nThe amount keeps two decimals, and the euro sign goes before the number as the dollar sign does now (`€100.00`). [assumption]\n</behaviour>\n<output>\nA change to src/invoice.js, a test for the footer, and a short report of what was checked and where. [assumption]\n</output>\n<acceptance>\nThe tests pass, including one that checks the footer's text in euros. [project: askflow ledger, definition of done]\nThe change is seen working in staging. [project: askflow ledger, definition of done]\n</acceptance>\n<examples>\nIf `inv.total` is already in euros: a total of 100 gives `Total: €100.00`. [assumption]\nIf `inv.total` is in dollars, with an illustrative rate of 0.90 EUR per USD: a total of 100 gives `Total: €90.00`. [assumption]\n</examples>\n<assumptions>\nLaura's \"at the bottom of each invoice\" means the text returned by `footer(inv)`. [assumption]\n\"Each invoice\" means all invoices generated from now on, for every customer. [assumption]\nHow to reach staging is not stated in the files read. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "Laura asks for the amount at the bottom of each invoice to be in euros rather than dollars. What should this work do?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Do as she asks: the footer total shows euros only, on every invoice"
+          },
+          {
+            "id": "b",
+            "text": "Show euros and keep the dollar amount beside it"
+          },
+          {
+            "id": "c",
+            "text": "Euros only for some invoices or customers (say which)"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "What currency are the invoice totals (`inv.total`) in today, and so where should the euro figure come from?",
+        "options": [
+          {
+            "id": "a",
+            "text": "They are already euros and only the $ sign is wrong: change the symbol"
+          },
+          {
+            "id": "b",
+            "text": "They are dollars: convert using a rate recorded on each invoice (say where it comes from)"
+          },
+          {
+            "id": "c",
+            "text": "They are dollars: convert using a fixed rate that you give me"
+          }
+        ],
+        "recommended": "b"
+      }
+    ],
+    "notCompleted": [
+      "How to deploy to or check staging was not found in the files read.",
+      "The code that creates invoices and sets inv.total was not found in the files searched."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The user passed on a message from Laura about the invoices and asked to prepare the work.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "Laura asks for the amount at the bottom of each invoice to appear in euros rather than dollars.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted message from Laura"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The invoice footer is one function, `footer(inv)`, which returns `Total: $` followed by `inv.total.toFixed(2)`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "That file holds no currency field, exchange rate or conversion, and does not say which currency `inv.total` is in.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "The tests run with `node --test`; no test file matching *.test.js or *.spec.js was found.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "The branch is main with no uncommitted changes, and the ledger has no open requests.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow facts, commit 2129c91"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 9,
+            "text": "A .env file exists and was not read.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".env, existence only"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 11,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 12,
+            "text": "Prepare the change to the currency of the amount at the bottom of each invoice, as Laura describes it, once the user confirms it in q1 and q2.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 14,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 15,
+            "text": "In: the total line produced by `footer(inv)` and a test for it, subject to the answers to q1 and q2.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 16,
+            "text": "Out: other currency changes, changes to stored amounts, reissuing invoices already sent, and replying to Laura.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 18,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 19,
+            "text": "Do not put a euro sign on a dollar figure: the number shown must really be in euros.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "Do not invent an exchange rate or add an external rate service without the user's agreement.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 21,
+            "text": "Do not send, publish or deploy to production without asking first.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 23,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 24,
+            "text": "Get the answers to q1 and q2 before editing code.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "Write a test for the footer's expected text, change `footer(inv)`, then run `npm test`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 26,
+            "text": "Check the result in staging.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger, definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 28,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 29,
+            "text": "Today the footer reads, for a total of 100, `Total: $100.00`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 30,
+            "text": "After the change the footer shows the total in euros; whether the figure is converted, and whether dollars stay visible, depends on q1 and q2.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 31,
+            "text": "The amount keeps two decimals, and the euro sign goes before the number as the dollar sign does now (`€100.00`).",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 33,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 34,
+            "text": "A change to src/invoice.js, a test for the footer, and a short report of what was checked and where.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 36,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 37,
+            "text": "The tests pass, including one that checks the footer's text in euros.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger, definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 38,
+            "text": "The change is seen working in staging.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger, definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 40,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 41,
+            "text": "If `inv.total` is already in euros: a total of 100 gives `Total: €100.00`.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 42,
+            "text": "If `inv.total` is in dollars, with an illustrative rate of 0.90 EUR per USD: a total of 100 gives `Total: €90.00`.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 44,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 45,
+            "text": "Laura's \"at the bottom of each invoice\" means the text returned by `footer(inv)`.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 46,
+            "text": "\"Each invoice\" means all invoices generated from now on, for every customer.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 47,
+            "text": "How to reach staging is not stated in the files read.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

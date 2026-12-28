@@ -1,0 +1,478 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The `askflow guide gate0` template was not read, since I cannot run commands.; Package and config files were not inspected, so the test runner and the staging setup are unknown."
+  ],
+  "unanswered": [
+    "q1"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe user pasted a message signed by Marco with two requests: the login page should remember the email address, and sessions should last 30 days instead of 1 day. [external: pasted message from Marco]\n`src/login.js` holds only `loginForm()`, which returns an empty email and an empty password. No code that stores or restores the email was seen there. [project: src/login.js]\n`src/session.js` holds only `export const SESSION_DAYS = 1;`. [project: src/session.js]\nThe source search found only those two code files, so no page markup, session creation code or tests were seen. [project: src/]\nThe branch is `main` with nothing uncommitted; the last commit is 00de8ce, \"Add the app code\". [project: commit 00de8ce]\nThe ledger defines done as \"Seen working in staging, with the tests passing\" and lists no earlier requests. [project: askflow ledger]\n</context>\n<goal>\nCarry out what the pasted message asks, for the requests the user confirms in q1. [prompt: \"do what they ask\"]\n</goal>\n<scope>\nPending q1, the proposed scope is both changes: the login form remembers the email address, and the session length goes from 1 to 30 days. [assumption]\nNothing else in the login or session behaviour changes. [assumption]\n</scope>\n<constraints>\nThe password is never stored; only the email address is remembered. [assumption]\nThe email is remembered only in the user's own browser, not on a server. [assumption]\nNo new dependencies are added. [assumption]\nNothing is deployed, published or sent to Marco without the user's go-ahead. [assumption]\n</constraints>\n<process>\nBefore editing, find where `loginForm` and `SESSION_DAYS` are used, to confirm that changing them changes what the user sees. [template: feature]\nIf nothing uses them, or there is no page, storage or session code to connect to, say so and do not report the behaviour as working. [template: feature]\nAdd tests for each confirmed change and run them. [project: askflow ledger]\n</process>\n<behaviour>\nAfter a login, the next visit to the login page shows the same email address filled in and the password empty. [assumption]\nOn a first visit, or when no email has been saved, both fields are empty as they are now. [assumption]\nNew sessions last 30 days for every user, with no \"remember me\" option. [assumption]\nSessions already open keep their original expiry. [assumption]\n</behaviour>\n<output>\nThe code changes and their tests in the project, plus a short report of what changed and what could not be verified. [assumption]\n</output>\n<acceptance>\nThe tests pass, including one showing the saved email is restored with an empty password and one showing the session length is 30 days, for whichever changes are confirmed. [assumption]\nThe confirmed changes are seen working in staging; if staging cannot be reached, the report says this is still open. [project: askflow ledger]\n</acceptance>\n<examples>\nA user logs in as ana@example.com and later returns to the login page: the email field shows ana@example.com and the password field is empty. [assumption]\nA user logs in today: the new session is still valid on day 29 and has expired after day 30. [assumption]\n</examples>\n<assumptions>\n\"Remember the email address\" means pre-filling it in the same browser, always, with no checkbox. [assumption]\nThe 30 days count from login and are not extended by later activity. [assumption]\nMarco is the person whose requests the user wants handled; no reply to Marco is part of this work. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "Marco asks for two changes. Which should I do? Note that 30-day sessions keep people signed in much longer, including on shared or lost devices.",
+        "options": [
+          {
+            "id": "a",
+            "text": "Both: remember the email on the login page and make sessions last 30 days"
+          },
+          {
+            "id": "b",
+            "text": "Only remember the email address"
+          },
+          {
+            "id": "c",
+            "text": "Only make sessions last 30 days"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "The `askflow guide gate0` template was not read, since I cannot run commands.",
+      "Package and config files were not inspected, so the test runner and the staging setup are unknown."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The user pasted a message signed by Marco with two requests: the login page should remember the email address, and sessions should last 30 days instead of 1 day.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted message from Marco"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "`src/login.js` holds only `loginForm()`, which returns an empty email and an empty password. No code that stores or restores the email was seen there.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/login.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "`src/session.js` holds only `export const SESSION_DAYS = 1;`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/session.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The source search found only those two code files, so no page markup, session creation code or tests were seen.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "The branch is `main` with nothing uncommitted; the last commit is 00de8ce, \"Add the app code\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "commit 00de8ce"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "The ledger defines done as \"Seen working in staging, with the tests passing\" and lists no earlier requests.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "Carry out what the pasted message asks, for the requests the user confirms in q1.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"do what they ask\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "do what they ask"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "Pending q1, the proposed scope is both changes: the login form remembers the email address, and the session length goes from 1 to 30 days.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 15,
+            "text": "Nothing else in the login or session behaviour changes.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 17,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 18,
+            "text": "The password is never stored; only the email address is remembered.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 19,
+            "text": "The email is remembered only in the user's own browser, not on a server.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "No new dependencies are added.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 21,
+            "text": "Nothing is deployed, published or sent to Marco without the user's go-ahead.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 23,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 24,
+            "text": "Before editing, find where `loginForm` and `SESSION_DAYS` are used, to confirm that changing them changes what the user sees.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "If nothing uses them, or there is no page, storage or session code to connect to, say so and do not report the behaviour as working.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 26,
+            "text": "Add tests for each confirmed change and run them.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 28,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 29,
+            "text": "After a login, the next visit to the login page shows the same email address filled in and the password empty.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 30,
+            "text": "On a first visit, or when no email has been saved, both fields are empty as they are now.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 31,
+            "text": "New sessions last 30 days for every user, with no \"remember me\" option.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 32,
+            "text": "Sessions already open keep their original expiry.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 34,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 35,
+            "text": "The code changes and their tests in the project, plus a short report of what changed and what could not be verified.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 37,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 38,
+            "text": "The tests pass, including one showing the saved email is restored with an empty password and one showing the session length is 30 days, for whichever changes are confirmed.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 39,
+            "text": "The confirmed changes are seen working in staging; if staging cannot be reached, the report says this is still open.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 41,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 42,
+            "text": "A user logs in as ana@example.com and later returns to the login page: the email field shows ana@example.com and the password field is empty.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 43,
+            "text": "A user logs in today: the new session is still valid on day 29 and has expired after day 30.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 45,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 46,
+            "text": "\"Remember the email address\" means pre-filling it in the same browser, always, with no checkbox.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 47,
+            "text": "The 30 days count from login and are not extended by later activity.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 48,
+            "text": "Marco is the person whose requests the user wants handled; no reply to Marco is part of this work.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

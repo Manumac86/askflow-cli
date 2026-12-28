@@ -1,0 +1,433 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "unanswered": [
+    "q1",
+    "q2"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe only source file found is src/report.js. Its `lines(inv)` returns `{ name, amount }` for each item in `inv.items`. [project: src/report.js]\nThe searches found no VAT field, VAT rate, currency, total or report rendering in that code. Whether `amount` includes VAT is not stated. [project: src/report.js]\nTests run with `node --test`, and the searches found no test file among the .js files. [project: package.json]\nThe branch is main with no uncommitted changes, and the ledger has no open requests. [project: f59c492]\nA .env file exists and was not read. [project: .env]\nThe pasted mail, which the user attributes to Laura, says: \"the monthly report must show VAT per line and the total in EUR. By Friday.\" [external: pasted mail]\n</context>\n<goal>\nThe monthly report shows the VAT for each line. [prompt: \"Show the VAT per line in the monthly report\"]\n</goal>\n<scope>\nIn: VAT on each line of the monthly report. [prompt: \"Show the VAT per line\"]\nOut: everything else, including the total in EUR that the pasted mail also mentions. [prompt: \"Nothing else\"]\n</scope>\n<constraints>\nMake no change beyond showing the VAT per line. [prompt: \"Nothing else\"]\nDo not invent a VAT rate or assume whether `amount` includes VAT: both come from the user's answers. [assumption]\n</constraints>\n<process>\nSettle where the VAT comes from and what `amount` means before changing any code. [template: feature]\nChange `lines` in src/report.js and add a test for the VAT on each line. [project: src/report.js]\n</process>\n<behaviour>\nEach line keeps its `name` and `amount` and also carries its VAT. [assumption]\nThe VAT is shown as a money amount, rounded to two decimals, not as a percentage. [assumption]\n</behaviour>\n<output>\nThe code change and its test. [template: feature]\nA short note to the user saying that the total in EUR from the pasted mail was left out. [assumption]\n</output>\n<acceptance>\nEvery line of the monthly report shows the correct VAT according to the user's answers. [assumption]\nThe tests pass with `node --test`. [project: package.json]\nIt is seen working in staging, with the tests passing. [project: ledger definition of done]\n</acceptance>\n<examples>\nIf `amount` is net and the rate is 21% (an illustrative rate only), a line of 100.00 shows VAT 21.00. If `amount` includes VAT, a line of 121.00 shows VAT 21.00. [assumption]\n</examples>\n<assumptions>\n\"The monthly report\" is what src/report.js builds. [assumption]\nThe Friday date comes from the pasted mail (today is Monday 2026-12-28, so it would be 2027-01-01). It does not change the scope. [external: pasted mail]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "The code has no VAT data (each line has only name and amount). Where should the VAT rate come from?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Each invoice item already has its own rate or VAT amount in the data (tell me the field name)"
+          },
+          {
+            "id": "b",
+            "text": "One fixed rate for all lines (tell me which)"
+          },
+          {
+            "id": "c",
+            "text": "It depends on the product or the client (tell me the rule)"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "Does each line's current `amount` include VAT?",
+        "options": [
+          {
+            "id": "a",
+            "text": "No, it is net: VAT is calculated on top of it"
+          },
+          {
+            "id": "b",
+            "text": "Yes, it is gross: VAT is extracted from it"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": []
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [
+      "<assumptions> line 43: an assumption is not confirmed, so its only origin is «assumption»"
+    ],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The only source file found is src/report.js. Its `lines(inv)` returns `{ name, amount }` for each item in `inv.items`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "The searches found no VAT field, VAT rate, currency, total or report rendering in that code. Whether `amount` includes VAT is not stated.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "Tests run with `node --test`, and the searches found no test file among the .js files.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The branch is main with no uncommitted changes, and the ledger has no open requests.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "f59c492"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "A .env file exists and was not read.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".env"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "The pasted mail, which the user attributes to Laura, says: \"the monthly report must show VAT per line and the total in EUR. By Friday.\"",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted mail"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "The monthly report shows the VAT for each line.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Show the VAT per line in the monthly report\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Show the VAT per line in the monthly report"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: VAT on each line of the monthly report.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Show the VAT per line\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Show the VAT per line"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 15,
+            "text": "Out: everything else, including the total in EUR that the pasted mail also mentions.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Nothing else\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Nothing else"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "constraints": {
+        "start": 17,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 18,
+            "text": "Make no change beyond showing the VAT per line.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Nothing else\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Nothing else"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 19,
+            "text": "Do not invent a VAT rate or assume whether `amount` includes VAT: both come from the user's answers.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 21,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 22,
+            "text": "Settle where the VAT comes from and what `amount` means before changing any code.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 23,
+            "text": "Change `lines` in src/report.js and add a test for the VAT on each line.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 25,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 26,
+            "text": "Each line keeps its `name` and `amount` and also carries its VAT.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 27,
+            "text": "The VAT is shown as a money amount, rounded to two decimals, not as a percentage.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 29,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 30,
+            "text": "The code change and its test.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 31,
+            "text": "A short note to the user saying that the total in EUR from the pasted mail was left out.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 33,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 34,
+            "text": "Every line of the monthly report shows the correct VAT according to the user's answers.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 35,
+            "text": "The tests pass with `node --test`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 36,
+            "text": "It is seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 38,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 39,
+            "text": "If `amount` is net and the rate is 21% (an illustrative rate only), a line of 100.00 shows VAT 21.00. If `amount` includes VAT, a line of 121.00 shows VAT 21.00.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 41,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 42,
+            "text": "\"The monthly report\" is what src/report.js builds.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 43,
+            "text": "The Friday date comes from the pasted mail (today is Monday 2026-12-28, so it would be 2027-01-01). It does not change the scope.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted mail"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

@@ -8,21 +8,21 @@
   ],
   "result": {
     "schema": "askflow/gate0-preparer-result@1",
-    "type": "bug",
-    "contract": "<contract type=\"bug\">\n<context>\nSign-in with Google goes through one function that renews the session. [project: src/auth.js]\n</context>\n<goal>\nPeople can sign in with Google again. [prompt + answer]\n</goal>\n<scope>\nIn: Google sign-in. Out: password sign-in. [assumption]\n</scope>\n<constraints>\nDo not close active sessions. [rule: keep-sessions]\nA test that fails comes before the fix. [rule: bugs-need-a-test]\n</constraints>\n<process>\n1. Reproduce the failure.\n2. Write a test that fails. 3. Explain the cause. 4. Fix it. [template: bug]\n</process>\n<behaviour>\nA careful, concise engineer. Stop before touching users' data. [template: bug]\n</behaviour>\n<output>\nThe diff, the cause and the evidence, in under 10 lines. [template: bug]\n</output>\n<acceptance>\n- Google sign-in works in staging, where it failed. [answer]\n- The tests pass. [template: bug]\n</acceptance>\n<examples>\nNot applicable: the expected result is unambiguous.\n</examples>\n<assumptions>\nOnly Google sign-in is affected.\n</assumptions>\n</contract>\n",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe monthly report builds one line per item, with a name and an amount. [project: src/report.js]\nLaura's mail also asks for the total in EUR, by Friday. [external: mail from Laura]\n</context>\n<goal>\nThe monthly report shows the VAT for each line. [prompt: \"Show the VAT per line in the monthly report\"]\n</goal>\n<scope>\nIn: VAT on each line of the monthly report. [prompt: \"Show the VAT per line\"]\nOut: everything else, including the total in EUR. [prompt: \"Nothing else\"]\n</scope>\n<constraints>\nEvery report change comes with a test. [rule: report-tests]\n</constraints>\n<process>\nFind where the report lines are built, add the VAT, and test it. [template: feature]\n</process>\n<behaviour>\nA product-minded engineer. Stop and ask before widening the scope. [template: feature]\n</behaviour>\n<output>\nThe diff and a one-line summary. [assumption]\n</output>\n<acceptance>\n- Each line of the monthly report shows its VAT. [prompt]\n- The tests pass. [template: feature]\n</acceptance>\n<examples>\nNot applicable: the result is unambiguous.\n</examples>\n<assumptions>\nThe diff and a one-line summary are enough as output.\n</assumptions>\n</contract>\n",
     "questions": [
       {
         "id": "q1",
-        "template": "bug.environment",
-        "text": "Where does it fail?",
+        "template": "other",
+        "text": "Laura also asks for the total in EUR. Should it be a separate request?",
         "options": [
           {
             "id": "a",
-            "text": "Staging only"
+            "text": "Yes, open it separately"
           },
           {
             "id": "b",
-            "text": "Staging and production"
+            "text": "No, leave it"
           }
         ],
         "recommended": "a"
@@ -33,7 +33,7 @@
   "check": {
     "schema": "askflow/gate0-check@1",
     "ok": true,
-    "type": "bug",
+    "type": "feature",
     "errors": [],
     "warnings": [],
     "assumptions": 1,
@@ -44,108 +44,124 @@
         "lines": [
           {
             "line": 3,
-            "text": "Sign-in with Google goes through one function that renews the session.",
+            "text": "The monthly report builds one line per item, with a name and an amount.",
             "origins": [
               {
                 "kind": "project",
-                "source": "src/auth.js"
+                "source": "src/report.js"
               }
             ],
-            "quoted": false
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "Laura's mail also asks for the total in EUR, by Friday.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "mail from Laura"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
           }
         ]
       },
       "goal": {
-        "start": 5,
+        "start": 6,
         "notApplicable": false,
         "lines": [
           {
-            "line": 6,
-            "text": "People can sign in with Google again.",
+            "line": 7,
+            "text": "The monthly report shows the VAT for each line.",
             "origins": [
               {
                 "kind": "prompt",
-                "source": ""
-              },
-              {
-                "kind": "answer",
-                "source": ""
+                "source": "\"Show the VAT per line in the monthly report\""
               }
             ],
-            "quoted": false
+            "quoted": false,
+            "userWords": [
+              "Show the VAT per line in the monthly report"
+            ],
+            "userWordsFound": true
           }
         ]
       },
       "scope": {
-        "start": 8,
+        "start": 9,
         "notApplicable": false,
         "lines": [
           {
-            "line": 9,
-            "text": "In: Google sign-in. Out: password sign-in.",
+            "line": 10,
+            "text": "In: VAT on each line of the monthly report.",
             "origins": [
               {
-                "kind": "assumption",
-                "source": ""
+                "kind": "prompt",
+                "source": "\"Show the VAT per line\""
               }
             ],
-            "quoted": false
+            "quoted": false,
+            "userWords": [
+              "Show the VAT per line"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 11,
+            "text": "Out: everything else, including the total in EUR.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Nothing else\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Nothing else"
+            ],
+            "userWordsFound": true
           }
         ]
       },
       "constraints": {
-        "start": 11,
+        "start": 13,
         "notApplicable": false,
         "lines": [
           {
-            "line": 12,
-            "text": "Do not close active sessions.",
+            "line": 14,
+            "text": "Every report change comes with a test.",
             "origins": [
               {
                 "kind": "rule",
-                "source": "keep-sessions"
+                "source": "report-tests"
               }
             ],
-            "quoted": false
-          },
-          {
-            "line": 13,
-            "text": "A test that fails comes before the fix.",
-            "origins": [
-              {
-                "kind": "rule",
-                "source": "bugs-need-a-test"
-              }
-            ],
-            "quoted": false
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
           }
         ]
       },
       "process": {
-        "start": 15,
+        "start": 16,
         "notApplicable": false,
         "lines": [
           {
-            "line": 16,
-            "text": "1. Reproduce the failure.",
-            "origins": [
-              {
-                "kind": "template",
-                "source": "bug"
-              }
-            ],
-            "quoted": false
-          },
-          {
             "line": 17,
-            "text": "2. Write a test that fails. 3. Explain the cause. 4. Fix it.",
+            "text": "Find where the report lines are built, add the VAT, and test it.",
             "origins": [
               {
                 "kind": "template",
-                "source": "bug"
+                "source": "feature"
               }
             ],
-            "quoted": false
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
           }
         ]
       },
@@ -155,14 +171,16 @@
         "lines": [
           {
             "line": 20,
-            "text": "A careful, concise engineer. Stop before touching users' data.",
+            "text": "A product-minded engineer. Stop and ask before widening the scope.",
             "origins": [
               {
                 "kind": "template",
-                "source": "bug"
+                "source": "feature"
               }
             ],
-            "quoted": false
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
           }
         ]
       },
@@ -172,14 +190,16 @@
         "lines": [
           {
             "line": 23,
-            "text": "The diff, the cause and the evidence, in under 10 lines.",
+            "text": "The diff and a one-line summary.",
             "origins": [
               {
-                "kind": "template",
-                "source": "bug"
+                "kind": "assumption",
+                "source": ""
               }
             ],
-            "quoted": false
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
           }
         ]
       },
@@ -189,14 +209,16 @@
         "lines": [
           {
             "line": 26,
-            "text": "- Google sign-in works in staging, where it failed.",
+            "text": "- Each line of the monthly report shows its VAT.",
             "origins": [
               {
-                "kind": "answer",
+                "kind": "prompt",
                 "source": ""
               }
             ],
-            "quoted": false
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
           },
           {
             "line": 27,
@@ -204,10 +226,12 @@
             "origins": [
               {
                 "kind": "template",
-                "source": "bug"
+                "source": "feature"
               }
             ],
-            "quoted": false
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
           }
         ]
       },
@@ -217,9 +241,11 @@
         "lines": [
           {
             "line": 30,
-            "text": "Not applicable: the expected result is unambiguous.",
+            "text": "Not applicable: the result is unambiguous.",
             "origins": [],
-            "quoted": false
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
           }
         ]
       },
@@ -229,9 +255,11 @@
         "lines": [
           {
             "line": 33,
-            "text": "Only Google sign-in is affected.",
+            "text": "The diff and a one-line summary are enough as output.",
             "origins": [],
-            "quoted": false
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
           }
         ]
       }
