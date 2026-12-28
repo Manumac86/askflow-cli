@@ -289,8 +289,8 @@ comparison. The texts compared are each item's title, goal and criteria. If both
 the output says so: the client decides, not you.
 
 **The gate.** `askflow log` checks the comparison when an event brings a `spec` (gate 2: usually `linked`),
-and on `implemented` or `reviewed` (gate 4); `askflow import` does the same after day zero (history marked `imported` or `backlog` is
-never a gate), and an item cannot be opened with its spec already. It needs a comparison that is still current (no item of the zone has come in or
+and on `implemented` or `reviewed` (gate 4); `askflow import` does the same after day zero (backlog items, asked before the ledger, are never a
+gate), and an item cannot be opened with its spec already. It needs a comparison that is still current (no item of the zone has come in or
 changed since) and every clash, doubt or unchecked candidate settled by a later `decision` with `clash` set
 to the other item (logged at any time; `"*"` settles only the candidates the latest comparison could not
 check), by `supersedes` between the two, or by the other item becoming obsolete. Only `askflow clash` writes a

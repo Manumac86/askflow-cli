@@ -84,18 +84,22 @@ export const buildRequest = (items, id, cands) => {
 };
 
 const flat = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
-// A quote is never a span across fields. In scripts written with spaces it is a whole field of three words or
-// more, or a piece of one field at least 12 characters long that starts and ends at word boundaries. In scripts
-// written without spaces (Chinese, Japanese, Thai…) words cannot be told apart, so length decides: a whole field
-// of 4 characters or more, or a piece of 6 or more.
+// A quote is never a span across fields. In text written with spaces it is a whole field of three words or
+// more, or a piece of one field at least 12 characters long that starts and ends at word boundaries (an edge
+// next to a character of a script written without spaces counts as a boundary). A quote whose letters are all of
+// scripts written without spaces (Chinese, Japanese, Thai…) is judged by length, since words cannot be told
+// apart: a whole field of 4 characters or more, or a piece of 6 or more.
 const WORD = /[\p{L}\p{N}]/u;
 const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
-const piece = (f, q) => { for (let i = f.indexOf(q); i >= 0; i = f.indexOf(q, i + 1)) if (!WORD.test(f[i - 1] ?? "") && !WORD.test(f[i + q.length] ?? "")) return true; return false; };
+const LETTER = /\p{L}/gu;
+const pure = (q) => { const l = q.match(LETTER) ?? []; return l.length > 0 && l.every((c) => UNSPACED.test(c)); };
+const edge = (inside, outside) => !WORD.test(outside ?? "") || UNSPACED.test(inside) || UNSPACED.test(outside);
+const piece = (f, q) => { const c = [...q]; for (let i = f.indexOf(q); i >= 0; i = f.indexOf(q, i + 1)) if (edge(c[0], f[i - 1]) && edge(c.at(-1), f[i + q.length])) return true; return false; };
 const cites = (quote, a) => {
   const q = flat(quote);
   if (!q) return false;
   const n = [...q].length;
-  if (UNSPACED.test(q)) return fields(a).map(flat).some((f) => (f === q && n >= 4) || (n >= 6 && f.includes(q)));
+  if (pure(q)) return fields(a).map(flat).some((f) => (f === q && n >= 4) || (n >= 6 && f.includes(q)));
   return fields(a).map(flat).some((f) => (f === q && q.split(" ").length >= 3) || (n >= 12 && piece(f, q)));
 };
 

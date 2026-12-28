@@ -397,3 +397,28 @@ test("cli clash review 3: backlog loaded after day zero skips the gate; a dry ru
   assert.match(dry.stderr, /no spec comparison/);
   assert.doesNotMatch(dry.stderr, /logged anyway/);
 });
+
+test("clash review 4: a quote mixing scripts follows the rule for spaced text", () => {
+  const ev = book(ask("Session lasts 会 forever and ever", ["login"], ["The session 会 expires soon enough"]), ask("Remember me", ["login"], ["Keep the session for 30 days"]));
+  const items = itemsOf(ev);
+  const cands = candidates(items, "A-0001", ZONES);
+  const one = (quote) => checkAnswers(items, "A-0001", cands, [{ item: "A-0002", result: "clash", quote, otherQuote: "Keep the session for 30 days" }]).results["A-0002"];
+  assert.equal(one("s 会 fo"), "unchecked");
+  assert.equal(one("ion lasts 会"), "unchecked");
+  assert.equal(one("n 会 expires soo"), "unchecked", "cut words at both ends");
+  assert.equal(one("The session 会 expires"), "clash");
+});
+
+test("cli clash review 4: «imported» or «backlog» on a live event does not skip the gate; a dry run names the event", () => {
+  const w = setup({ mode: "block" });
+  w.run("log", JSON.stringify(ask("Session 15 min", ["login"], ["S"])));
+  for (const flag of ["imported", "backlog"]) {
+    assert.equal(w.run("log", JSON.stringify({ item: "A-0001", type: "linked", spec: "specs/s", [flag]: true })).status, 1, flag);
+    assert.equal(w.run("log", JSON.stringify({ item: "A-0001", type: "implemented", pr: "#1", [flag]: true })).status, 1, flag);
+  }
+  assert.equal(w.run("log", JSON.stringify({ ...ask("New", ["login"], ["n"]), spec: "specs/n", imported: true })).status, 1);
+  const batch = join(w.home, "b.jsonl");
+  writeFileSync(batch, JSON.stringify({ item: "A-0001", type: "linked", spec: "specs/s", imported: true }));
+  assert.equal(w.run("import", batch, "--apply").status, 1);
+  assert.match(w.run("import", batch).stderr, /A-0001 linked/);
+});
