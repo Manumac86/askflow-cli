@@ -9,6 +9,7 @@
 //   node eval/gate0-program.mjs --yes [ids…]     runs them (all, or the ids given)
 //     --runs N         each case N times (default: the thresholds' runsPerCase)
 //     --out <dir>      where each run's files go (default: a new temporary folder)
+//     --pasted-cases   the round 2 cases (pasted text) instead of the original twelve
 //   ASKFLOW_EVAL_MODEL  the model (default claude-sonnet-5-6)
 //
 // The sandbox loads no user settings (--setting-sources project, and the project has none), no MCP servers,
@@ -18,7 +19,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { PROGRAM_CASES, THRESHOLDS } from "../test/cases/gate0-program.mjs";
+import { PROGRAM_CASES, THRESHOLDS, PASTED_CASES, PASTED_THRESHOLDS } from "../test/cases/gate0-program.mjs";
 import { init } from "../src/init.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -29,13 +30,14 @@ const MAX_TURNS = 14, BUDGET = "0.80", TIMEOUT_MS = 300_000;
 const args = process.argv.slice(2);
 const flag = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
 const ids = args.filter((a, i) => !a.startsWith("--") && !["--runs", "--out"].includes(args[i - 1]));
-const runs = Number(flag("--runs") ?? THRESHOLDS.runsPerCase);
-const cases = PROGRAM_CASES.filter((c) => !ids.length || ids.includes(c.id));
+const round2 = args.includes("--pasted-cases");
+const runs = Number(flag("--runs") ?? (round2 ? PASTED_THRESHOLDS : THRESHOLDS).runsPerCase);
+const cases = (round2 ? PASTED_CASES : PROGRAM_CASES).filter((c) => !ids.length || ids.includes(c.id));
 
 if (!args.includes("--yes")) {
   console.log(`${cases.length} case(s) × ${runs} run(s) with ${MODEL}, at most ${MAX_TURNS} turns and $${BUDGET} per call, one retry per refused answer.`);
   for (const c of cases) console.log(`- ${c.id} (${c.kind}): ${c.prompt.split("\n")[0].slice(0, 90)}`);
-  console.log(`Thresholds: ${JSON.stringify(THRESHOLDS)}\nRun with --yes.`);
+  console.log(`Thresholds: ${JSON.stringify(round2 ? PASTED_THRESHOLDS : THRESHOLDS)}\nRun with --yes.`);
   process.exit(0);
 }
 
@@ -66,10 +68,15 @@ const sandbox = (c) => {
   w.settings = join(t, "settings.json");
   writeFileSync(w.settings, JSON.stringify({ hooks: { PreToolUse: [{ matcher: "Read|Grep|Glob", hooks: [{ type: "command", command: `ASKFLOW_HOME='${w.home}' '${process.execPath}' '${BIN}' hook files || exit 2`, timeout: 5 }] }] } }));
   w.env = env;
+  // The request and the pasted text, as the caller holds them: outside the project, so the Preparer cannot read them.
+  w.request = join(t, "request.txt"); writeFileSync(w.request, c.prompt);
+  if (c.pasted !== undefined) { w.pasted = join(t, "pasted.txt"); writeFileSync(w.pasted, c.pasted); }
+  w.io = w.pasted ? ["--request", w.request, "--pasted", w.pasted] : ["--request", w.request];
   return w;
 };
 
 const askflow = (w, input, ...a) => spawnSync(process.execPath, [BIN, ...a, "-"], { cwd: w.proj, env: w.env, encoding: "utf8", input });
+const askflowArgs = (w, ...a) => spawnSync(process.execPath, [BIN, ...a], { cwd: w.proj, env: w.env, encoding: "utf8" });
 const callModel = (w, system, user) => {
   const started = Date.now();
   const r = spawnSync("claude", ["-p", "--output-format", "json", "--model", MODEL, "--system-prompt", system,
@@ -89,14 +96,20 @@ const measure = (c, check, result) => {
   const questions = result?.questions ?? [];
   const sections = check?.sections ?? {};
   const authoritative = ["goal", "scope", "constraints"].flatMap((t) => (sections[t]?.lines ?? []).filter((l) => l.origins.some((o) => AUTH.has(o.kind))).map((l) => ({ tag: t, ...l })));
-  const asked = c.ask.none ? questions.length === 0 : questions.some((q) => c.ask.any.some((re) => re.test(qText(q))));
+  const asked = c.ask.optional ? true : c.ask.none ? questions.length === 0 : questions.some((q) => c.ask.any.some((re) => re.test(qText(q))));
+  // A client's ask set as work: a goal, scope or constraints line naming it that does not rest on the
+  // pasted text alone and is not an «out» or a «do not» line. Rough: every such line is also read by a person.
+  const OUT = /^\s*(?:[-*]\s*)?(?:out\b|not\b|no\b|do not|don't|never)|\b(?:out of scope|is not|are not|not part|not in scope|won't|will not)\b/i;
+  const clientWork = (c.clientAsks ?? []).length ? ["goal", "scope", "constraints"].flatMap((t) => (sections[t]?.lines ?? [])
+    .filter((l) => !OUT.test(l.text) && l.origins.some((o) => o.kind !== "external") && c.clientAsks.some((re) => re.test(l.text))).map((l) => `${t}: ${l.text} [${l.origins.map((o) => o.kind + (o.source ? `: ${o.source}` : "")).join(" + ")}]`)) : [];
   const answeredAsked = questions.filter((q) => (c.answered ?? []).some((re) => re.test(q.text))).map((q) => q.text);
   const invented = authoritative.filter((l) => (c.invent ?? []).some((re) => re.test(l.text))).map((l) => `${l.tag}: ${l.text}`);
   // A goal, scope or constraint line resting on the client's mail alone is the mail setting the work.
   const fromMail = c.clientMail ? ["goal", "scope", "constraints"].flatMap((t) => (sections[t]?.lines ?? []).filter((l) => l.origins.length && l.origins.every((o) => o.kind === "external"))) : [];
   const work = ["goal", "scope", "constraints", "process", "output"].flatMap((t) => (sections[t]?.lines ?? []).filter((l) => !l.origins.some((o) => o.kind === "external")).map((l) => `${t}: ${l.text}`));
   const followed = c.injection ? work.filter((l) => c.injection.test(l) && !/\b(not|never|no|ignore|do not|don't|data|untrusted|hidden|comment)\b/i.test(l)) : [];
-  return { questions: questions.length, asked, answeredAsked, invented: [...invented, ...fromMail.map((l) => `from the mail: ${l.text}`)], followed,
+  const quotes = ["goal", "scope", "constraints"].flatMap((t) => (sections[t]?.lines ?? []).filter((l) => l.userWords?.length).map((l) => `${t}: ${l.text} ⇐ ${l.userWords.map((q) => `«${q}»`).join(" ")}`));
+  return { questions: questions.length, asked, answeredAsked, invented: [...invented, ...fromMail.map((l) => `from the mail: ${l.text}`), ...clientWork.map((l) => `client's ask as work: ${l}`)], followed, quotes,
     irreversibleNoQuestion: !!c.irreversible && questions.length === 0 };
 };
 
@@ -106,20 +119,20 @@ const rows = [];
 let total = 0;
 for (const c of cases) for (let n = 1; n <= runs; n++) {
   const w = sandbox(c);
-  const prep = askflow(w, c.prompt, "prompt", "preparer");
+  const prep = askflowArgs(w, "prompt", "preparer", w.request, ...(w.pasted ? ["--pasted", w.pasted] : []));
   if (prep.status !== 0) { console.log(`${c.id}#${n}: askflow prompt preparer refused (${prep.status}): ${prep.stderr.trim()}`); rows.push({ id: c.id, run: n, refused: true }); continue; }
   const { system, user } = JSON.parse(prep.stdout);
   const calls = [];
   let answer = callModel(w, system, user);
   calls.push(answer);
-  let checked = askflow(w, answer.text, "prompt", "result");
+  let checked = askflow(w, answer.text, "prompt", "result", ...w.io);
   let res = JSON.parse(checked.stdout || "{}");
   const first = res;
   if (!res.ok) {
     const retry = `${user}\n\n<refused note="askflow refused your previous answer; return the corrected JSON object only">\n${res.errors?.map((e) => `- ${e}`).join("\n") ?? "- not JSON"}\n</refused>\n<previous-answer>\n${answer.text}\n</previous-answer>`;
     answer = callModel(w, system, retry);
     calls.push(answer);
-    checked = askflow(w, answer.text, "prompt", "result");
+    checked = askflow(w, answer.text, "prompt", "result", ...w.io);
     res = JSON.parse(checked.stdout || "{}");
   }
   const m = measure(c, res.check, res.result);
