@@ -90,7 +90,10 @@ export const preparerSystem = () => {
   const md = readFileSync(new URL("../agents/askflow-preparer.md", import.meta.url), "utf8");
   const body = md.replace(/^---\n[\s\S]*?\n---\n+/, "");
   const cut = body.indexOf("## What you return");
-  return `${(cut >= 0 ? body.slice(0, cut) : body).trimEnd()}\n\n${RETURN_JSON}\n`;
+  // The contract's shape, word for word from the agent's own return section: the ten tags, in order.
+  const shape = /<contract type=[^\n]*\n[\s\S]*?<\/contract>/.exec(body.slice(cut))?.[0];
+  const contract = shape ? `\n\nThe contract inside \`contract\` has exactly these ten sections, with these tags and no others:\n\n${shape}` : "";
+  return `${(cut >= 0 ? body.slice(0, cut) : body).trimEnd()}\n\n${RETURN_JSON}${contract}\n`;
 };
 
 // The user message for the Preparer: the literal request, the facts as data, and the answers so far.

@@ -161,6 +161,7 @@ test("every JSON output matches its schema, in a folder with a ledger and in one
     assert.match(json(prep).user, /<request note=/);
     assert.match(json(prep).system, /One JSON object and nothing else/);
     assert.doesNotMatch(json(prep).system, /^---/);
+    for (const tag of ["context", "goal", "scope", "constraints", "process", "behaviour", "output", "acceptance", "examples", "assumptions"]) assert.match(json(prep).system, new RegExp(`<${tag}> … </${tag}>`));
     fits("gate0-preparer-prompt", json(run(w, "prompt", "preparer")));
     const contract = ledger ? CONTRACT : CONTRACT.replace(/\n.*\[rule: .*\]/g, "").replace("<constraints>", "<constraints>\nDo not touch password sign-in. [prompt]");
     const res = runIn(w, JSON.stringify(RESULT({ contract })), "prompt", "result");
