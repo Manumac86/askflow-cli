@@ -15,7 +15,7 @@ import { scan } from "../src/guard.mjs";
 import { runAssist, runFilesGuard, setAssist, assistFolders, isAssisted, projectLedger, approvedRules, logPrompt, parseAnswers, openRequests } from "../src/assist.mjs";
 import { checkContract, skeleton, TYPES as CONTRACT_TYPES } from "../src/contract.mjs";
 import { signals } from "../src/intake.mjs";
-import { gatherFacts, blockedBy, blockedOutput, preparerSystem, preparerUser, readResult, checkResult, unanswered, checkOutput, openedEvent, alreadyOpened, overlaps, RESULT, OPEN } from "../src/program.mjs";
+import { gatherFacts, quotedWarning, blockedBy, blockedOutput, preparerSystem, preparerUser, readResult, checkResult, unanswered, checkOutput, openedEvent, alreadyOpened, overlaps, RESULT, OPEN } from "../src/program.mjs";
 import { candidates, buildRequest, checkAnswers, comparisonEvent, fingerprint, gateProblems, zonesOf, zoneDraft, reportLines } from "../src/clash.mjs";
 import { runComparer } from "../src/comparer.mjs";
 
@@ -79,6 +79,11 @@ Gate 0: understand the request before working (experimental help, off by default
       --log                     record it in the local log (kind, question ids, options, assumptions; no text)
       --answers <id=option,…>   the template questions asked and the option picked, e.g. bug.symptom=a
       --json                    print the result as JSON (askflow/gate0-check@1); same exit codes
+      --request <file> --pasted <file>
+                                the user's own text and what they pasted from someone else: with pasted
+                                text, each [prompt] line of goal, scope and constraints quotes the user's
+                                exact words ([prompt: "…"]), checked against the request (also on result
+                                and open, which need the same two flags as preparer had)
   askflow prompt skeleton [type] print an empty contract to start from
 
 Gate 0 from a program (JSON out; schemas in the package's schemas/ folder; no model call is made)
@@ -88,6 +93,8 @@ Gate 0 from a program (JSON out; schemas in the package's schemas/ folder; no mo
                                 the Preparer's system prompt for a program, and with a request, the user
                                 message holding it and its facts; the caller runs the model
       --answered <file>         the Preparer's earlier answer, with each question's answer filled in
+      --pasted <file>           text the user pasted from someone else (a client's mail, an issue): data
+                                that cannot set the work (also on prompt facts)
   askflow prompt result <file|->  check the Preparer's answer: its schema (at most three questions) and its
                                 contract, as prompt check does
   askflow prompt open <file|->   a checked contract (or a checked answer, every question answered) → the
@@ -346,16 +353,26 @@ const readInput = (file, usage) => {
 
 // The contract check, shared by `prompt check`, `prompt result` and `prompt open`, so a contract gets the same
 // errors from each. `ledger` is the project's ({ config, events }), null without one, or { broken: true }.
-const evaluateContract = (text, ledger, type) => {
+// The user's own text and what they pasted, for the check of the words each [prompt] line rests on.
+// --request is the user's text as typed; --pasted, what they pasted from someone else. --pasted needs --request.
+const inputsFrom = (flags) => {
+  if (flags.pasted !== undefined && flags.request === undefined) fail("--pasted needs --request: the check compares the words each line rests on with the user's own text.");
+  const read = (f, what) => { const t = readInput(f, `${what}: give a file`); refuseSecrets(t); return t; };
+  return { request: flags.request === undefined ? undefined : read(flags.request, "--request"), pasted: flags.pasted === undefined ? undefined : read(flags.pasted, "--pasted") };
+};
+
+const evaluateContract = (text, ledger, type, inputs = {}) => {
   const home = configHome();
   const config = ledger && !ledger.broken ? ledger.config : null;
   const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" });
   const root = config?.project.root || (top.status === 0 ? top.stdout.trim() : process.cwd());
   // The contract is written to files and handed to agents: the security check runs on it first.
   const secrets = scan(text).filter((f) => f.action === "block");
-  const r = checkContract(text, { rules: approvedRules(home, config), rulesFiles: config?.project.rulesFiles ?? [], exists: citedExists(root, config ? ledger : null), type });
+  const r = checkContract(text, { rules: approvedRules(home, config), rulesFiles: config?.project.rulesFiles ?? [], exists: citedExists(root, config ? ledger : null), type, request: inputs.request, pasted: inputs.pasted });
   if (secrets.length) r.errors.unshift(`it contains ${[...new Set(secrets.map((f) => f.label))].join(", ")} (${secrets.map((f) => `line ${f.line}`).join(", ")}): take the value out`);
   const warnings = [...r.warnings, ...signals(text).map((s) => `the text ${s}: make sure it is quoted as data, not followed`)];
+  const moved = inputs.request === undefined ? null : quotedWarning(inputs.request);
+  if (moved) warnings.push(moved);
   return { r, warnings, home, root };
 };
 const NOT_READY = (errors) => `The contract is not ready (${errors.length}):\n${errors.map((e) => `- ${e}`).join("\n")}`;
@@ -366,9 +383,10 @@ const runPromptCheck = (file, flags) => {
   const ledger = projectLedger(process.cwd(), configHome());
   if (ledger?.broken) console.error("Note: this project's askflow config is not valid, so its approved rules and rules files are not used.");
   if (flags.type && !CONTRACT_TYPES.includes(flags.type)) fail(`Unknown type «${flags.type}» (one of: ${CONTRACT_TYPES.join(", ")}).`);
-  const { r, warnings, home, root } = evaluateContract(text, ledger, flags.type);
+  const inputs = inputsFrom(flags);
+  const { r, warnings, home, root } = evaluateContract(text, ledger, flags.type, inputs);
   if (flags.json) {
-    const out = checkOutput(text, r, warnings);
+    const out = checkOutput(text, r, warnings, inputs);
     if (!r.errors.length && flags.log) out.logged = logPrompt({ home, root, type: r.type, answers: parseAnswers(flags.answers), assumptions: r.assumptions });
     printJson(out);
     process.exit(r.errors.length ? 1 : 0);
@@ -392,10 +410,12 @@ const refuseSecrets = (text) => {
   process.exit(1);
 };
 
-const runPromptFacts = (file) => {
+const runPromptFacts = (file, flags) => {
   const request = readInput(file, "Usage: askflow prompt facts <file|-> (the request text, or - to read it from standard input)");
   refuseSecrets(request);
-  const { facts } = gatherFacts({ request, cwd: process.cwd(), home: configHome() });
+  const pasted = flags.pasted === undefined ? undefined : readInput(flags.pasted, "--pasted: give a file");
+  if (pasted !== undefined) refuseSecrets(pasted);
+  const { facts } = gatherFacts({ request, pasted, cwd: process.cwd(), home: configHome() });
   printJson(facts);
 };
 
@@ -415,15 +435,17 @@ const runPromptPreparer = (file, flags) => {
   if (file) {
     const request = readInput(file, "");
     refuseSecrets(request);
-    const { facts } = gatherFacts({ request, cwd: process.cwd(), home: configHome() });
+    const pasted = flags.pasted === undefined ? undefined : readInput(flags.pasted, "--pasted: give a file");
+    if (pasted !== undefined) refuseSecrets(pasted);
+    const { facts } = gatherFacts({ request, pasted, cwd: process.cwd(), home: configHome() });
     out.facts = facts;
-    out.user = preparerUser(request, facts, flags.answered ? answersFrom(flags.answered) : []);
+    out.user = preparerUser(request, facts, flags.answered ? answersFrom(flags.answered) : [], pasted);
   }
   printJson(out);
 };
 
 // A Preparer answer read and checked: → { out, result, check } (out is askflow/gate0-result-check@1).
-const evaluateResult = (text, ledger) => {
+const evaluateResult = (text, ledger, inputs = {}) => {
   const out = { schema: "askflow/gate0-result-check@1", ok: false, errors: [], warnings: [], unanswered: [] };
   const read = readResult(text);
   if (read.error) { out.errors.push(read.error); return { out }; }
@@ -433,19 +455,19 @@ const evaluateResult = (text, ledger) => {
   out.warnings.push(...shape.warnings);
   out.unanswered = Array.isArray(read.result.questions) ? unanswered(read.result).map((q) => String(q.id)) : [];
   if (typeof read.result.contract === "string") {
-    const { r, warnings } = evaluateContract(read.result.contract, ledger);
-    out.check = checkOutput(read.result.contract, r, warnings);
+    const { r, warnings } = evaluateContract(read.result.contract, ledger, undefined, inputs);
+    out.check = checkOutput(read.result.contract, r, warnings, inputs);
     out.errors.push(...r.errors);
   }
   out.ok = !out.errors.length;
   return { out, result: read.result };
 };
 
-const runPromptResult = (file) => {
+const runPromptResult = (file, flags) => {
   const text = readInput(file, "Usage: askflow prompt result <file|-> (the Preparer's answer, JSON or its text format)");
   refuseSecrets(text);
   const ledger = projectLedger(process.cwd(), configHome());
-  const { out } = evaluateResult(text, ledger);
+  const { out } = evaluateResult(text, ledger, inputsFrom(flags));
   printJson(out);
   process.exit(out.ok ? 0 : 1);
 };
@@ -481,17 +503,18 @@ const runPromptOpen = (file, flags) => {
     process.exit(1);
   };
   refuseSecrets(text);
+  const inputs = inputsFrom(flags);
   let l = open(flags);
   // A whole Preparer answer, or a contract on its own.
   let contract = text;
   if (text.trim().startsWith("{")) {
-    const { out: res, result } = evaluateResult(text, l);
+    const { out: res, result } = evaluateResult(text, l, inputs);
     out.warnings.push(...res.warnings);
     if (res.errors.length) return refuse(res.errors, { contract: true });
     if (res.unanswered.length) return refuse([`the Preparer's questions are not answered yet (${res.unanswered.join(", ")}): ask the user, run the Preparer again with the answers, and open the contract it returns`]);
     contract = result.contract;
   }
-  const { r, warnings } = evaluateContract(contract, l, flags.type);
+  const { r, warnings } = evaluateContract(contract, l, flags.type, inputs);
   out.warnings.push(...warnings);
   if (r.errors.length) return refuse(r.errors, { contract: true });
   let incoming;
@@ -570,9 +593,9 @@ else if (command === "uninstall") {
 } else if (command === "prompt") {
   if (arg === "skeleton") { if (rest[2] && !CONTRACT_TYPES.includes(rest[2])) fail(`Unknown type «${rest[2]}» (one of: ${CONTRACT_TYPES.join(", ")}).`); console.log(skeleton(rest[2])); }
   else if (arg === "check") runPromptCheck(rest[2], flags);
-  else if (arg === "facts") runPromptFacts(rest[2]);
+  else if (arg === "facts") runPromptFacts(rest[2], flags);
   else if (arg === "preparer") runPromptPreparer(rest[2], flags);
-  else if (arg === "result") runPromptResult(rest[2]);
+  else if (arg === "result") runPromptResult(rest[2], flags);
   else if (arg === "open") runPromptOpen(rest[2], flags);
   else fail("Usage: askflow prompt check <file|-> [--type bug|feature|research] [--log] [--answers id=option,…] [--json] · askflow prompt skeleton [type] · askflow prompt facts|preparer|result|open <file|->");
 } else if (command === "guard") {

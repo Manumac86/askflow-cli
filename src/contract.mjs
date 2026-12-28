@@ -53,11 +53,45 @@ const NOT_APPLICABLE = /^not applicable\s*[:—–-]\s*(.*)$/i;
 
 // One origin tag → its parts. "prompt + answer" → [{kind:"prompt"}, {kind:"answer"}]; unknown kinds stay so
 // the check can name them.
-export const parseOrigin = (inside) => inside.split("+").map((p) => p.trim()).filter(Boolean).map((p) => {
+// A «+» inside quoted words («[prompt: "A + B"]») does not split.
+const splitParts = (inside) => {
+  const parts = []; let cur = "", q = null;
+  for (const ch of inside) {
+    if (q) { if (ch === q) q = null; cur += ch; continue; }
+    if (ch === '"' || ch === "“" || ch === "«") { q = ch === "“" ? "”" : ch === "«" ? "»" : '"'; cur += ch; continue; }
+    if (ch === "+") { parts.push(cur); cur = ""; continue; }
+    cur += ch;
+  }
+  parts.push(cur);
+  return parts;
+};
+// The words quoted in an origin's source: [prompt: "fix the login"] → ["fix the login"].
+export const quotesOf = (source) => [...String(source ?? "").matchAll(/"([^"]+)"|“([^”]+)”|«([^»]+)»/g)].map((m) => (m[1] ?? m[2] ?? m[3]).trim()).filter(Boolean);
+export const parseOrigin = (inside) => splitParts(inside).map((p) => p.trim()).filter(Boolean).map((p) => {
   const m = /^([a-z ]+?)\s*:\s*(.+)$/i.exec(p);
   const kind = (m ? m[1] : p).trim().toLowerCase();
   return { kind, source: m ? m[2].trim() : "", raw: p };
 });
+
+// ── The user's own words ────────────────────────────────────────────────────────────────────────────────
+// Text pasted into the request itself, by its look: quoted lines («> …») and mail headers. It is a warning
+// only (the caller moves it to the pasted field); for the evidence below those lines never count as the
+// user's own words.
+const QUOTED = /^\s*(?:>|(?:from|de|to|para|cc|subject|asunto|sent|enviado|date|fecha)\s*:|-{2,}\s*(?:original message|mensaje original|forwarded message|mensaje reenviado))/i;
+const WROTE = /^\s*(?:on .{3,80} wrote|el .{3,80} escribió)\s*:\s*$/i;
+export const quotedLines = (request) => String(request ?? "").split(/\r?\n/).filter((l) => QUOTED.test(l) || WROTE.test(l)).length;
+export const ownText = (request) => String(request ?? "").split(/\r?\n/).filter((l) => !QUOTED.test(l) && !WROTE.test(l)).join("\n");
+// Compared ignoring case, spacing and the kind of quote marks and dashes: the words themselves must match.
+const norm = (t) => String(t ?? "").normalize("NFC").toLowerCase().replace(/[‘’`´]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
+const wordCount = (t) => norm(t).split(" ").filter(Boolean).length;
+// → { found, where }: where is "user", "pasted" (only in the pasted text), "short" or "nowhere".
+export const findUserWords = (quote, { request, pasted }) => {
+  const mine = norm(ownText(request));
+  const q = norm(quote);
+  if (wordCount(q) < Math.min(2, wordCount(mine))) return { found: false, where: "short" };
+  if (mine.includes(q)) return { found: true, where: "user" };
+  return { found: false, where: norm(pasted).includes(q) || norm(request).includes(q) ? "pasted" : "nowhere" };
+};
 
 // The contract text → { type, sections: Map(tag → { lines, start }), problems }. Tags may come in any order;
 // text outside them is ignored. A section given twice is a problem, not merged.
@@ -95,7 +129,10 @@ export const parseContract = (text) => {
 //   exists(origin) → true | false | null: whether what a [project: …] or [rules file: …] tag cites exists;
 //                null when it cannot be told (a free description such as «error log»)
 // Returns { ok, errors, warnings, type, assumptions, cited }.
-export const checkContract = (text, { rules = [], rulesFiles = [], exists = () => null, type: given } = {}) => {
+//   request:    the user's own text, when the caller has it; pasted: what the user pasted from someone else.
+//               With pasted text, every goal, scope and constraints line tagged [prompt] carries the user's
+//               exact words ([prompt: "…"]), and they must be in the request, outside its quoted lines.
+export const checkContract = (text, { rules = [], rulesFiles = [], exists = () => null, type: given, request, pasted } = {}) => {
   const { type: declared, sections, problems } = parseContract(text);
   const errors = [...problems], warnings = [];
   const type = given ?? declared;
@@ -121,6 +158,19 @@ export const checkContract = (text, { rules = [], rulesFiles = [], exists = () =
         else if (exists({ kind: "file", source: o.source }) === false) errors.push(`<${tag}> line ${n}: the rules file ${o.source} does not exist`);
       }
       if (o.kind === "template" && o.source && !TYPES.includes(o.source.toLowerCase())) errors.push(`<${tag}> line ${n}: there is no template «${o.source}»`);
+      if (o.kind === "prompt" && request !== undefined) {
+        const quotes = quotesOf(o.source);
+        if (AUTHORITATIVE.has(tag) && String(pasted ?? "").trim() && !quotes.length)
+          errors.push(`<${tag}> line ${n}: the request comes with pasted text, so a line tagged [prompt] here carries the user's exact words it rests on: [prompt: "…"]. If no words of the user's say it, ask, or write it as an [assumption]`);
+        for (const q of quotes) {
+          const f = findUserWords(q, { request, pasted });
+          if (f.found) continue;
+          errors.push(f.where === "pasted"
+            ? `<${tag}> line ${n}: «${q}» is in the pasted text, not in the user's own words, so it cannot set the ${tag}. Ask the user, or write it as an [assumption]`
+            : f.where === "short" ? `<${tag}> line ${n}: «${q}» is too short to show what the line rests on: quote at least two of the user's words`
+            : `<${tag}> line ${n}: «${q}» is not in the user's own words. Quote them exactly, or ask, or write it as an [assumption]`);
+        }
+      }
       if (o.kind === "project" && o.source) {
         cited.project.push(o.source);
         if (exists({ kind: "project", source: o.source }) === false) errors.push(`<${tag}> line ${n}: what it cites, «${o.source}», is not in the project`);
@@ -194,7 +244,7 @@ export const checkContract = (text, { rules = [], rulesFiles = [], exists = () =
 // origins it rests on. As in the check, an untagged line takes the tags of the first tagged line below it;
 // a line inside a fence outside goal, scope and constraints is quoted content. Only sections that are found.
 //   → { context: { start, notApplicable, lines: [{ line, text, origins: [{ kind, source }], quoted }] }, … }
-export const contractSections = (text) => {
+export const contractSections = (text, ctx = {}) => {
   const { sections } = parseContract(text);
   const out = {};
   for (const { tag } of SECTIONS) {
@@ -208,12 +258,17 @@ export const contractSections = (text) => {
       if (fence) fenced = !fenced;
       const quoted = (fenced || fence) && !AUTHORITATIVE.has(tag);
       const origins = quoted ? [] : trailingTags(l.text).flatMap(parseOrigin).map(({ kind, source }) => ({ kind, source }));
-      lines.push({ line: l.n, text: l.text.replace(TAGS_AT_END, "").trim(), origins, quoted });
+      lines.push({ line: l.n, text: l.text.replace(TAGS_AT_END, "").trim(), origins, quoted, userWords: [], userWordsFound: null });
     }
     let below = [];
     for (let i = lines.length - 1; i >= 0; i--) {
       if (lines[i].quoted) continue;
       if (lines[i].origins.length) below = lines[i].origins; else lines[i].origins = below;
+    }
+    // The user's exact words each line rests on (its [prompt: "…"] quotes), and whether they are theirs.
+    for (const l of lines) {
+      l.userWords = l.origins.filter((o) => o.kind === "prompt").flatMap((o) => quotesOf(o.source));
+      if (l.userWords.length && ctx.request !== undefined) l.userWordsFound = l.userWords.every((q) => findUserWords(q, ctx).found);
     }
     const body = lines.filter((l) => !l.quoted);
     out[tag] = { start: s.start, notApplicable: body.length === 1 && NOT_APPLICABLE.test(body[0].text), lines };

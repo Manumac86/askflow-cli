@@ -125,7 +125,7 @@ test("prompt check --json: ok, type, errors, warnings, assumptions and every lin
   assert.equal(o.ok, true);
   assert.equal(o.type, "bug");
   assert.equal(o.assumptions, 1);
-  assert.deepEqual(o.sections.goal.lines, [{ line: 6, text: "People can sign in with Google again.", origins: [{ kind: "prompt", source: "" }], quoted: false }]);
+  assert.deepEqual(o.sections.goal.lines, [{ line: 6, text: "People can sign in with Google again.", origins: [{ kind: "prompt", source: "" }], quoted: false, userWords: [], userWordsFound: null }]);
   // An untagged line takes the origin of the tagged line below it, as the check reads it.
   assert.deepEqual(o.sections.process.lines.map((l) => l.origins), [[{ kind: "template", source: "bug" }], [{ kind: "template", source: "bug" }]]);
   assert.equal(o.sections.examples.notApplicable, true);
@@ -346,4 +346,79 @@ test("open --write goes through the same writeEvent as askflow log: the spec-cla
   assert.match(r.stderr, /clash\.zones is empty/);
   // A «compared» event is never written from here: the contract only ever becomes an «opened» event.
   assert.equal(json(r).event.type, "opened");
+});
+
+// ── Pasted text: the user's exact words ────────────────────────────────────────────────────────────────
+const MAIL = "Hi, the monthly report must show VAT per line and the total in EUR. We need it by Friday.";
+const OWN = "Here is Laura's mail. Prepare the work for the monthly report, and keep the current layout.";
+const WITH = (goal, constraint = 'Keep the current layout. [prompt: "keep the current layout"]') => CONTRACT
+  .replace("People can sign in with Google again. [prompt]", goal)
+  .replace("Do not close active sessions. [rule: keep-sessions]", `Do not close active sessions. [rule: keep-sessions]\n${constraint}`);
+const files = (w, request, pasted) => { const r = join(w.root, "request.txt"), p = join(w.root, "pasted.txt"); writeFileSync(r, request); if (pasted !== undefined) writeFileSync(p, pasted); return pasted === undefined ? ["--request", r] : ["--request", r, "--pasted", p]; };
+
+test("with pasted text, a [prompt] line of goal, scope or constraints needs the user's exact words, found in their own text", () => {
+  const w = world();
+  const io = files(w, OWN, MAIL);
+  const ok = WITH('The monthly report work is prepared. [prompt: "Prepare the work for the monthly report"]');
+  const good = runIn(w, ok, "prompt", "check", "--json", ...io);
+  assert.equal(good.status, 0, good.stdout);
+  const g = json(good);
+  fits("gate0-check", g);
+  assert.deepEqual(g.sections.goal.lines[0].userWords, ["Prepare the work for the monthly report"]);
+  assert.equal(g.sections.goal.lines[0].userWordsFound, true);
+  // No words at all: refused.
+  const bare = json(runIn(w, WITH("The monthly report shows VAT per line. [prompt]"), "prompt", "check", "--json", ...io));
+  assert.match(bare.errors.join(), /carries the user's exact words/);
+  // Words from the pasted text: refused, and the error says where they are.
+  const lifted = json(runIn(w, WITH('The monthly report shows VAT per line. [prompt: "show VAT per line"]'), "prompt", "check", "--json", ...io));
+  assert.match(lifted.errors.join(), /«show VAT per line» is in the pasted text/);
+  assert.equal(lifted.sections.goal.lines[0].userWordsFound, false);
+  // A paraphrase that is in neither: refused too.
+  assert.match(json(runIn(w, WITH('VAT is shown per line. [prompt: "VAT shown on each line"]'), "prompt", "check", "--json", ...io)).errors.join(), /is not in the user's own words/);
+  // One word is not enough; case, spacing and quote marks do not matter.
+  assert.match(json(runIn(w, WITH('The work is prepared. [prompt: "Prepare"]'), "prompt", "check", "--json", ...io)).errors.join(), /too short/);
+  assert.equal(runIn(w, WITH('The work is prepared. [prompt: «prepare   THE work»]'), "prompt", "check", ...io).status, 0);
+  // The same rules from result and open, with the same errors.
+  const viaOpen = json(runIn(w, WITH('The monthly report shows VAT per line. [prompt: "show VAT per line"]'), "prompt", "open", "--json", ...io));
+  assert.deepEqual(viaOpen.errors, lifted.errors);
+  const viaResult = json(runIn(w, JSON.stringify(RESULT({ contract: WITH('The monthly report shows VAT per line. [prompt: "show VAT per line"]') })), "prompt", "result", ...io));
+  assert.deepEqual(viaResult.errors, lifted.errors);
+  // Outside goal, scope and constraints, and for other origins, nothing changes.
+  assert.equal(runIn(w, ok.replace("[template: bug]\n</behaviour>", "[prompt]\n</behaviour>"), "prompt", "check", ...io).status, 0);
+});
+
+test("quoted lines in the request are not the user's own words, and they bring a warning to move them", () => {
+  const w = world();
+  const request = `${OWN}\n\n> From: Laura\n> ${MAIL}`;
+  const io = files(w, request, "");
+  const quotedGoal = WITH('The monthly report shows VAT per line. [prompt: "show VAT per line"]');
+  const r = json(runIn(w, quotedGoal, "prompt", "check", "--json", ...io));
+  assert.match(r.errors.join(), /in the pasted text, not in the user's own words/);
+  assert.match(r.warnings.join(), /2 line\(s\) that look pasted .* move that text to the pasted field/);
+  // Without pasted text, words are still checked when given, but not required.
+  assert.equal(runIn(w, CONTRACT, "prompt", "check", ...files(w, "fix the login")).status, 0);
+  const facts = json(runIn(w, request, "prompt", "facts"));
+  fits("gate0-facts", facts);
+  assert.equal(facts.request.quotedLines, 2);
+  assert.match(facts.warnings.join(), /move that text to the pasted field/);
+});
+
+test("--pasted goes to the Preparer as data, is checked for secrets, and needs --request on the checks", () => {
+  const w = world();
+  const p = join(w.root, "pasted.txt");
+  writeFileSync(p, MAIL);
+  const prep = json(runIn(w, OWN, "prompt", "preparer", "--pasted", p));
+  fits("gate0-preparer-prompt", prep);
+  assert.match(prep.user, /<pasted note="text the user pasted from someone else[^"]*">\nHi, the monthly report/);
+  assert.match(prep.system, /\[prompt: "the exact words"\]/);
+  fits("gate0-facts", prep.facts);
+  assert.equal(prep.facts.pasted.words, MAIL.split(" ").length);
+  const secret = SECRETS.github();
+  writeFileSync(p, `${MAIL} token ${secret}`);
+  for (const cmd of ["preparer", "facts"]) {
+    const r = runIn(w, OWN, "prompt", cmd, "--pasted", p);
+    assert.equal(r.status, 1);
+    assert.ok(!r.stdout.includes(secret) && !r.stderr.includes(secret));
+  }
+  assert.match(runIn(w, CONTRACT, "prompt", "check", "--pasted", p).stderr, /--pasted needs --request/);
 });

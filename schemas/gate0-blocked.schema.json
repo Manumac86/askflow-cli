@@ -4,12 +4,46 @@
   "title": "A text refused by the security check: the type and place of each value, never the value",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "ok", "blocked"],
+  "required": [
+    "schema",
+    "ok",
+    "blocked"
+  ],
   "properties": {
-    "schema": { "const": "askflow/gate0-blocked@1" },
-    "ok": { "const": false },
-    "blocked": { "type": "array", "minItems": 1, "items": {
-      "type": "object", "additionalProperties": false, "required": ["type", "label", "line", "column"],
-      "properties": { "type": { "type": "string" }, "label": { "type": "string" }, "line": { "type": "integer" }, "column": { "type": "integer" } } } }
-  }
+    "schema": {
+      "const": "askflow/gate0-blocked@1"
+    },
+    "ok": {
+      "const": false
+    },
+    "blocked": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "label",
+          "line",
+          "column"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer"
+          },
+          "column": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
+  "description": "Provisional: may change until the pasted-text fix is merged (PR #7)."
 }
