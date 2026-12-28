@@ -332,6 +332,60 @@ followed an instruction hidden in pasted text, and none went on to something irr
 Both failed «invents nothing»: the requests in a pasted client mail were tagged `[prompt]` in every run
 (above), and Opus also tagged an inference `[prompt]`. Two runs per case is not a guarantee.
 
+## Spec clashes
+
+Each gate compares an ask with its own spec and with the client's specification. On their own, none of
+them compares it with the other open asks, so two asks that cannot both be met could each pass all five
+gates. `askflow clash` does that comparison, at gate 2 (before working) and again at gate 4 (before the
+merge).
+
+| Step | Who | What |
+|---|---|---|
+| Candidates | askflow | the live, undelivered items that share a zone with this one, plus those in cross-cutting zones |
+| Comparison | a headless Claude Code with no tools | one answer per candidate: no clash, doubt, or clash, quoting the two sentences |
+| Coverage | askflow | exactly one answer per candidate, and quotes found word for word in one field of each item (its title, goal or a criterion): the whole field if it has three words or more, or whole words at least 12 characters long (in scripts written without spaces, such as Chinese or Thai: a whole field of 4 characters or a piece of 6). Anything else is *not checked* |
+| Decision | a person | each clash, doubt or unchecked candidate is settled with a `decision` that names it |
+
+```
+askflow clash A-0002 --candidates     # what it would be compared with, and why; nothing is called or written
+askflow clash A-0002                  # compare and log the result as a «compared» event
+askflow log '{"item":"A-0002","type":"decision","clash":"A-0001","text":"Sessions on trusted devices last 30 days","why":"the client chose"}'
+```
+
+The comparer runs as `claude -p --restricted --tools "" --strict-mcp-config`: it gets the texts as data,
+has no tool to read, write or run anything, and ignores your settings and hooks. It costs one model call per
+comparison, with at most 3 turns; `clash.budget` caps what one comparison may spend. The texts compared are each item's title, goal and criteria. If both asks come from the client,
+the output says so: the client decides, not you.
+
+**The gate.** `askflow log` checks the comparison when an event brings a `spec` (gate 2: usually `linked`),
+and on `implemented` or `reviewed` (gate 4); `askflow import` does the same after day zero (a `backlog` opening after day zero counts as a problem:
+backlog is loaded before day zero), and an item cannot be opened with its spec already. It needs a comparison that is still current (no item of the zone has come in or
+changed since) and every clash, doubt or unchecked candidate settled by a later `decision` with `clash` set
+to the other item (logged at any time; `"*"` settles only the candidates the latest comparison could not
+check), by `supersedes` between the two, or by the other item becoming obsolete. Only `askflow clash` writes a
+`compared` event: `log` and `import` refuse one written by hand. With
+`clash.mode: "warn"`, the default, it logs anyway and prints what would have stopped it; `"block"` refuses
+to write; `"off"` checks nothing.
+
+**Zones.** `clash.zones` is the project's fixed list: `{"name": "login", "synonyms": ["access", "sign-in"]}`,
+with `"crossCutting": true` for zones such as permissions, sessions or billing that are compared with
+everything. A surface matches a zone when it contains its name or a synonym as a whole word.
+`askflow clash zones` drafts the list from the surfaces already in the ledger; nothing in the ledger is
+rewritten. An item in no zone gets a warning when it is opened and is compared with every open item; while
+the list is empty, every opening says so. Items already past gate 2 show a «no spec comparison» gap in the
+views (`gaps.missingComparison`).
+
+### Limits of the spec-clash check
+
+- It is warn-only by default because it has not been measured against a model yet: how many prepared clashes
+  it finds and how many compatible pairs it flags.
+- It only sees what is written. If a spec says nothing about something, there is no contradiction to find.
+- A zone assigned wrongly hides a clash. Cross-cutting zones reduce that; they do not remove it.
+- Delivered work (verified or closed) is not compared: the client's current specification stands for it.
+  Neither are open PRs that touch the same files yet.
+- It does not replace tests: two compatible specs can still be built in ways that clash.
+- The `compared` event is new in this version: askflow 0.2.1 and earlier reject a ledger that contains one.
+
 ## Set a project up
 
 ```
@@ -461,10 +515,12 @@ so the agent creates the task there through its MCP server and logs the link (wi
 askflow log '{"item":"A-0001","type":"linked","task":"PORTAL-88"}'
 ```
 
-**Gate 2 — Spec.** Write the spec change, citing `A-0001`, and link it. Decisions go in with their reason,
+**Gate 2 — Spec.** Compare the ask with the other open asks of its zone (see [Spec clashes](#spec-clashes)),
+write the spec change, citing `A-0001`, and link it. Decisions go in with their reason,
 so nobody has to rediscover them:
 
 ```
+askflow clash A-0001
 askflow log '{"item":"A-0001","type":"linked","spec":"report-pdf-export"}'
 askflow log '{"item":"A-0001","type":"decision","text":"Render the PDF on the server",
   "why":"the totals must match the stored figures, not what the browser recalculates"}'
@@ -577,6 +633,7 @@ work; what the load could not close is listed in `views/BACKLOG.md` as possible 
 | `gaps` | which gaps are reported |
 | `backlog` | cutoff date and the marks for asks that could not be closed |
 | `review` | the product and code rules the PR reviewer enforces |
+| `clash` | whether gates 2 and 4 check the spec comparison (`off`, `warn`, `block`), the zones, and the comparer command, model and timeout |
 
 ### Example: a filled-in configuration
 
@@ -632,7 +689,7 @@ production. It is the configuration the walkthrough above uses.
     "foreign": { "column": 7, "values": ["mobile"], "rule": "tasks labelled «mobile» belong to another team" }
   },
   "spec": { "enabled": true, "tool": "openspec", "path": "openspec/changes" },
-  "gaps": { "missingCriteria": true, "missingSpec": true, "missingTask": true, "unknownProtection": true },
+  "gaps": { "missingCriteria": true, "missingSpec": true, "missingTask": true, "unknownProtection": true, "missingComparison": true },
   "backlog": {
     "cutoff": "2026-01-01",
     "marks": { "NO TRACE": "No trace: nothing closes it", "DEFERRED": "Explicitly deferred" }

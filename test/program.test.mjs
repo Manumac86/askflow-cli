@@ -334,3 +334,16 @@ test("the examples shipped in schemas/examples match their schemas", () => {
   assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)).sort(), Object.keys(map).sort());
   for (const [f, s] of Object.entries(map)) fits(s, JSON.parse(readFileSync(join(dir, `${f}.json`), "utf8")));
 });
+
+test("open --write goes through the same writeEvent as askflow log: the spec-clash notes apply to it", () => {
+  const w = world();
+  const r = runIn(w, CONTRACT, "prompt", "open", "--write", "--json");
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(json(r).written, true);
+  // With the default clash.mode (warn) and no zones, every opening says so, whoever writes it.
+  const viaLog = run(w, "log", JSON.stringify({ type: "opened", title: "Other", goal: "Other", origin: "owner", mode: "preserve", protection: "unit", surface: [], verify: true, criteria: ["x"] }));
+  assert.match(viaLog.stderr, /clash\.zones is empty/);
+  assert.match(r.stderr, /clash\.zones is empty/);
+  // A «compared» event is never written from here: the contract only ever becomes an «opened» event.
+  assert.equal(json(r).event.type, "opened");
+});

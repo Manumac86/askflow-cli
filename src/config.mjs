@@ -2,7 +2,7 @@
 // The engine reads: idPrefix, origins, protections, done.gapLabel, board.enabled/doneStates/foreign,
 // (the CLI also reads board.mode/file/states/taskPrefix to keep the Markdown board),
 // spec.enabled, gaps, backlog.marks and summary.needsInput; the security check reads guard.contacts and
-// gate 0 reads gate0.rules.
+// gate 0 reads gate0.rules and the spec-clash check reads clash and gaps.missingComparison.
 // The rest is read by the skill and the agents.
 
 export const DEFAULTS = {
@@ -54,7 +54,7 @@ export const DEFAULTS = {
     foreign: { column: 7, values: [], rule: "" }, // snapshot column that marks tasks owned by someone else
   },
   spec: { enabled: false, tool: "", path: "" },
-  gaps: { missingCriteria: true, missingSpec: true, missingTask: true, unknownProtection: true },
+  gaps: { missingCriteria: true, missingSpec: true, missingTask: true, unknownProtection: true, missingComparison: true },
   backlog: {
     cutoff: "",
     marks: {
@@ -71,6 +71,15 @@ export const DEFAULTS = {
     rules: [],              // approved rules gate 0 applies, written by hand: {"id": "bugs-need-a-test",
                             //   "text": "Every bug fix comes with a test that failed before it", "applies": ["bug"]}
                             //   (applies: bug | feature | research; leave it out for every kind of work)
+  },
+  clash: {
+    mode: "warn",           // gates 2 and 4 check the spec comparison: "off", "warn" (logs anyway, says why) or "block"
+    zones: [],              // the project's fixed list: {"name": "login", "synonyms": ["access"], "crossCutting": false}
+                            //   (crossCutting: compared with every item, e.g. permissions, sessions, billing)
+    command: "claude",      // the comparer: a headless Claude Code with no tools
+    model: "",              // empty: Claude Code's default
+    budget: "",             // most dollars one comparison may spend (--max-budget-usd); empty: no limit
+    timeout: 300,           // seconds
   },
   protections: ["unit", "e2e", "manual", "none", "unknown"],
   summary: { needsInput: "decision|decide|confirm|contradict" },
@@ -114,6 +123,21 @@ export const checkConfig = (cfg) => {
     else if (r.applies !== undefined && (!Array.isArray(r.applies) || r.applies.some((t) => !["bug", "feature", "research"].includes(t)))) errors.push(`config: «gate0.rules» «${r.id}»: «applies» is a list of bug, feature, research`);
   });
   if (Array.isArray(rules) && new Set(rules.map((r) => r?.id)).size !== rules.length) errors.push("config: «gate0.rules» has two rules with the same id");
+  const c = cfg.clash ?? {};
+  if (!["off", "warn", "block"].includes(c.mode)) errors.push("config: «clash.mode» must be off, warn or block");
+  if (!Array.isArray(c.zones)) errors.push("config: «clash.zones» must be a list");
+  else {
+    c.zones.forEach((z, i) => {
+      if (!z || typeof z.name !== "string" || !z.name.trim()) errors.push(`config: «clash.zones» ${i + 1} needs a «name»`);
+      else if ((z.synonyms !== undefined && (!Array.isArray(z.synonyms) || z.synonyms.some((s) => typeof s !== "string" || !s.trim()))) || (z.crossCutting !== undefined && typeof z.crossCutting !== "boolean"))
+        errors.push(`config: «clash.zones» «${z.name}»: «synonyms» is a list of words and «crossCutting» is true or false`);
+    });
+    const names = c.zones.map((z) => String(z?.name ?? "").toLowerCase());
+    if (new Set(names).size !== names.length) errors.push("config: «clash.zones» has two zones with the same name");
+  }
+  if (typeof c.command !== "string" || !c.command.trim()) errors.push("config: «clash.command» is required");
+  if (c.budget !== "" && c.budget !== undefined && !(Number(c.budget) > 0)) errors.push("config: «clash.budget» must be empty or a positive number of dollars");
+  if (!(Number(c.timeout) > 0)) errors.push("config: «clash.timeout» must be a number of seconds");
   try { new RegExp(cfg.summary?.needsInput ?? ""); } catch { errors.push("config: «summary.needsInput» is not a valid pattern"); }
   return errors;
 };
