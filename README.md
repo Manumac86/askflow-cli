@@ -274,7 +274,7 @@ merge).
 |---|---|---|
 | Candidates | askflow | the live, undelivered items that share a zone with this one, plus those in cross-cutting zones |
 | Comparison | a headless Claude Code with no tools | one answer per candidate: no clash, doubt, or clash, quoting the two sentences |
-| Coverage | askflow | exactly one answer per candidate and quotes found word for word in both texts; anything else is *not checked* |
+| Coverage | askflow | exactly one answer per candidate, and quotes found word for word in one field of each item (its title, goal or a criterion): the whole field if it has three words or more, or whole words at least 12 characters long. Anything else is *not checked* |
 | Decision | a person | each clash, doubt or unchecked candidate is settled with a `decision` that names it |
 
 ```
@@ -288,10 +288,13 @@ has no tool to read, write or run anything, and ignores your settings and hooks.
 comparison. The texts compared are each item's title, goal and criteria. If both asks come from the client,
 the output says so: the client decides, not you.
 
-**The gate.** `askflow log` checks the comparison when it logs `linked` with a `spec` (gate 2), `implemented`
-or `reviewed` (gate 4). It needs a comparison that is still current (no item of the zone has come in or
+**The gate.** `askflow log` checks the comparison when an event brings a `spec` (gate 2: usually `linked`),
+and on `implemented` or `reviewed` (gate 4); `askflow import` does the same after day zero, and an item
+cannot be opened with its spec already. It needs a comparison that is still current (no item of the zone has come in or
 changed since) and every clash, doubt or unchecked candidate settled by a later `decision` with `clash` set
-to the other item (`"*"` settles only the candidates that were not checked), or by `supersedes`. With
+to the other item (logged at any time; `"*"` settles only the candidates the latest comparison could not
+check), by `supersedes` between the two, or by the other item becoming obsolete. Only `askflow clash` writes a
+`compared` event: `log` and `import` refuse one written by hand. With
 `clash.mode: "warn"`, the default, it logs anyway and prints what would have stopped it; `"block"` refuses
 to write; `"off"` checks nothing.
 
@@ -300,7 +303,8 @@ with `"crossCutting": true` for zones such as permissions, sessions or billing t
 everything. A surface matches a zone when it contains its name or a synonym as a whole word.
 `askflow clash zones` drafts the list from the surfaces already in the ledger; nothing in the ledger is
 rewritten. An item in no zone gets a warning when it is opened and is compared with every open item; while
-the list is empty, every opening says so.
+the list is empty, every opening says so. Items already past gate 2 show a «no spec comparison» gap in the
+views (`gaps.missingComparison`).
 
 ### Limits of the spec-clash check
 

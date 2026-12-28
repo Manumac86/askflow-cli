@@ -311,7 +311,8 @@ test("clash review: quotes must come from one field and be long enough; a doubt 
   assert.equal(one({ result: "clash", quote: "min The session", otherQuote: "Keep the session for 30 days" }), "unchecked", "spans two fields");
   assert.equal(one({ result: "doubt", note: "Which one?" }), "unchecked", "a doubt without quotes");
   assert.equal(one({ result: "doubt", note: "Which one?", quote: "The session expires after 15 minutes", otherQuote: "Keep the session for 30 days" }), "doubt");
-  assert.equal(one({ result: "clash", quote: "Session 15 min", otherQuote: "Remember me" }), "clash", "a whole short field counts");
+  assert.equal(one({ result: "clash", quote: "Session 15 min", otherQuote: "Keep the session for 30 days" }), "clash", "a whole field of three words counts");
+  assert.equal(one({ result: "clash", quote: "Session 15 min", otherQuote: "Remember me" }), "unchecked", "a whole field of two words does not");
 });
 
 test("cli clash review: a «compared» event cannot be logged by hand; log keeps the parser's message", () => {
@@ -329,4 +330,45 @@ test("cli clash review: with no zones configured an opening says every item is c
   const o = w.run("log", JSON.stringify(ask("Anything", ["weird"], ["a"])));
   assert.equal(o.status, 0);
   assert.match(o.stderr, /clash\.zones is empty[\s\S]*askflow clash zones/);
+});
+
+test("clash review 2: a decision already taken survives a new comparison; «*» only counts after the latest one", () => {
+  const ev = book(ask("Session 15 min", ["login"], ["The session expires after 15 minutes"]), ask("Remember me", ["login"], ["Keep the session for 30 days"]));
+  const compare = (answers) => { const items = itemsOf(ev); const cands = candidates(items, "A-0001", ZONES);
+    ev.push(L.log(ev, comparisonEvent({ id: "A-0001", gate: 2, cands, checked: checkAnswers(items, "A-0001", cands, answers), print: fingerprint(items, "A-0001", cands) }), "2026-12-03")); };
+  const CLASH = { item: "A-0002", result: "clash", quote: "The session expires after 15 minutes", otherQuote: "Keep the session for 30 days" };
+  compare([CLASH]);
+  ev.push(L.log(ev, { item: "A-0001", type: "decision", clash: "A-0002", text: "15 minutes wins", why: "Security" }, "2026-12-03"));
+  ev.push(L.log(ev, { item: "A-0001", type: "decision", clash: "*", text: "Proceed", why: "w" }, "2026-12-03"));
+  ev.push(L.log(ev, ask("Sign-in limits", ["sign-in"], ["Three tries"]), "2026-12-04"));
+  compare([CLASH]);
+  assert.match(gateProblems(ev, itemsOf(ev), "A-0001", ZONES).join("\n"), /A-0003: not checked/);
+  assert.doesNotMatch(gateProblems(ev, itemsOf(ev), "A-0001", ZONES).join("\n"), /A-0002/);
+});
+
+test("clash review 2: a quote is a whole field of three words or more, or at least 12 characters cut at word boundaries", () => {
+  const ev = book(ask("Session 15 min", ["login"], ["The session expires after 15 minutes", "S"]), ask("Remember me", ["login"], ["Keep the session for 30 days"]));
+  const items = itemsOf(ev);
+  const cands = candidates(items, "A-0001", ZONES);
+  const one = (quote, otherQuote) => checkAnswers(items, "A-0001", cands, [{ item: "A-0002", result: "clash", quote, otherQuote }]).results["A-0002"];
+  assert.equal(one("S", "Keep the session for 30 days"), "unchecked", "a one-letter field");
+  assert.equal(one("ssion expire", "ession for 3"), "unchecked", "pieces that cut words");
+  assert.equal(one("session expires after", "the session for 30"), "clash", "whole words, 12 characters or more");
+  assert.equal(one("Session 15 min", "Keep the session for 30 days"), "clash");
+});
+
+test("cli clash review 2: a spec on any event is a gate; import checks the gate after day zero and never takes «compared»", () => {
+  const w = setup({ mode: "block" });
+  w.run("log", JSON.stringify(ask("Session 15 min", ["login"], ["The session expires after 15 minutes"])));
+  w.run("log", JSON.stringify(ask("Remember me", ["login"], ["Keep the session for 30 days"])));
+  assert.equal(w.run("log", JSON.stringify({ item: "A-0001", type: "decision", spec: "specs/s", text: "t", why: "w" })).status, 1);
+  assert.equal(w.run("log", JSON.stringify({ ...ask("Third", ["login"], ["c"]), spec: "specs/t" })).status, 1);
+  const batch = join(w.home, "b.jsonl");
+  writeFileSync(batch, JSON.stringify({ item: "A-0001", type: "implemented", pr: "#1" }));
+  const imp = w.run("import", batch, "--apply");
+  assert.equal(imp.status, 1);
+  assert.match(imp.stderr, /no spec comparison/);
+  writeFileSync(batch, JSON.stringify({ item: "A-0001", type: "compared", gate: 2, candidates: [], results: {}, fingerprint: {} }));
+  assert.match(w.run("import", batch, "--apply").stderr, /askflow clash/);
+  assert.equal(w.events().length, 2);
 });

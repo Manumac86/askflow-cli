@@ -84,8 +84,11 @@ export const buildRequest = (items, id, cands) => {
 };
 
 const flat = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
-// A quote is one whole field, or a piece of one field at least 12 characters long: never a span across fields.
-const cites = (quote, a) => { const q = flat(quote); return !!q && fields(a).some((f) => flat(f) === q || (q.length >= 12 && flat(f).includes(q))); };
+// A quote is a whole field of three words or more, or a piece of one field at least 12 characters long that
+// starts and ends at word boundaries: never a span across fields, never a cut word.
+const WORD = /[\p{L}\p{N}]/u;
+const piece = (f, q) => { for (let i = f.indexOf(q); i >= 0; i = f.indexOf(q, i + 1)) if (!WORD.test(f[i - 1] ?? "") && !WORD.test(f[i + q.length] ?? "")) return true; return false; };
+const cites = (quote, a) => { const q = flat(quote); return !!q && fields(a).map(flat).some((f) => (f === q && q.split(" ").length >= 3) || (q.length >= 12 && piece(f, q))); };
 
 // Coverage: exactly one valid answer per candidate. Anything missing, repeated or with a quote that is not in
 // the texts word for word counts as unchecked.
@@ -129,9 +132,10 @@ export const gateProblems = (events, items, id, zones = []) => {
   const last = events[at];
   const cands = candidates(items, id, zones);
   if (stale(items, id, cands, last.fingerprint)) return [`${id}: its zone changed since the last comparison. Run again: askflow clash ${id}`];
-  const later = events.slice(at + 1);
-  const settled = (other, r) => later.some((e) =>
-    (e.type === "decision" && ((e.item === id && (e.clash === other || (e.clash === "*" && r === "unchecked"))) || (e.item === other && e.clash === id))) ||
+  // A decision that names the other item settles the pair for good, whenever it was logged; «*» excuses only
+  // what the latest comparison could not check.
+  const settled = (other, r) => events.some((e, i) =>
+    (e.type === "decision" && ((e.item === id && e.clash === other) || (e.item === other && e.clash === id) || (i > at && e.item === id && e.clash === "*" && r === "unchecked"))) ||
     (e.type === "supersedes" && ((e.item === id && e.target === other) || (e.item === other && e.target === id)))) || items.get(other)?.obsolete;
   return Object.entries(last.results).filter(([other, r]) => r !== "none" && !settled(other, r))
     .map(([other, r]) => `${id} and ${other}: ${r === "unchecked" ? "not checked" : r}, with no decision. Log one: askflow log '{"item":"${id}","type":"decision","clash":"${other}","text":"…","why":"…"}'`);

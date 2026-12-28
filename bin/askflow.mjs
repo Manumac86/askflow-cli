@@ -236,18 +236,24 @@ const checkSecrets = (events, config) => {
 
 // The single write path after day zero (the caller checks day zero): validation and the next identifier, the
 // secrets check, the zone of a new item and the spec-comparison gate, then the append.
-const GATE = (e) => (e.type === "linked" && e.spec) || e.type === "implemented" || e.type === "reviewed";
+// Gate 2 is any event that brings a spec; gate 4 is `implemented` and `reviewed`. An item cannot be opened
+// with its spec already, since there is nothing compared yet.
+const gateFor = (c, events, items, e) => {
+  if (c.mode === "off") return [];
+  if (e.type === "opened") return e.spec ? [`${e.item} is opened with a spec, before any comparison. Open it without «spec», run askflow clash ${e.item}, then log «linked» with the spec.`] : [];
+  return e.spec || e.type === "implemented" || e.type === "reviewed" ? gateProblems(events, items, e.item, c.zones) : [];
+};
+const enforce = (c, problems) => {
+  if (problems.length && c.mode === "block") fail(["Nothing was written: the spec comparison does not let this item pass the gate (clash.mode: block).", ...problems].join("\n"));
+  if (problems.length) console.error(["Warning: the spec comparison would stop this gate (clash.mode: warn, so it was logged anyway).", ...problems].join("\n"));
+};
 const writeEvent = (l, incoming, { comparison = false } = {}) => {
   if (incoming?.type === "compared" && !comparison) fail(`A «compared» event is written only by the comparison itself: askflow clash ${incoming.item ?? "<id>"}`);
   let e;
   try { e = l.L.log(l.events, incoming, today()); } catch (x) { fail(x.message); }
   checkSecrets([e], l.config);
   const c = l.config.clash;
-  if (c.mode !== "off" && GATE(e)) {
-    const problems = gateProblems(l.events, l.items, e.item, c.zones);
-    if (problems.length && c.mode === "block") fail(["Nothing was written: the spec comparison does not let this item pass the gate (clash.mode: block).", ...problems].join("\n"));
-    if (problems.length) console.error(["Warning: the spec comparison would stop this gate (clash.mode: warn, so it was logged anyway).", ...problems].join("\n"));
-  }
+  enforce(c, gateFor(c, l.events, l.items, e));
   if (c.mode !== "off" && e.type === "opened" && !c.zones.length) console.error("Note: clash.zones is empty, so every item is compared with every open item. Draft a list with: askflow clash zones");
   if (c.mode !== "off" && e.type === "opened" && c.zones.length) {
     const z = zonesOf(e.surface, c.zones);
@@ -463,6 +469,10 @@ else if (command === "uninstall") {
   let added;
   try { added = l.L.importBatch(l.events, parse(readFileSync(arg, "utf8")), today()); } catch (x) { fail(x.message); }
   checkSecrets(added, l.config);
+  const forged = added.find((e) => e.type === "compared");
+  if (forged) fail(`Nothing was written: a «compared» event is written only by the comparison itself: askflow clash ${forged.item}`);
+  // After day zero an import is live work like any other: the same gates apply, event by event.
+  if (existsSync(join(l.dir, "DAY-ZERO"))) added.forEach((e, i) => { const book = [...l.events, ...added.slice(0, i)]; enforce(l.config.clash, gateFor(l.config.clash, book, l.L.compute(book, l.board), e)); });
   const opened = added.filter((e) => e.type === "opened");
   const range = opened.length ? ` (${opened[0].item} … ${opened.at(-1).item})` : "";
   if (flags.apply) {
