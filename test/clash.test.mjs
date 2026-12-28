@@ -372,3 +372,28 @@ test("cli clash review 2: a spec on any event is a gate; import checks the gate 
   assert.match(w.run("import", batch, "--apply").stderr, /askflow clash/);
   assert.equal(w.events().length, 2);
 });
+
+test("clash review 3: quotes in scripts written without spaces are accepted on their own length", () => {
+  const ev = book(ask("会话", ["login"], ["会话在十五分钟后过期，用户必须重新登录"]), ask("记住我", ["login"], ["会话保持三十天"]));
+  const items = itemsOf(ev);
+  const cands = candidates(items, "A-0001", ZONES);
+  const one = (quote, otherQuote) => checkAnswers(items, "A-0001", cands, [{ item: "A-0002", result: "clash", quote, otherQuote }]).results["A-0002"];
+  assert.equal(one("会话在十五分钟后过期", "会话保持三十天"), "clash");
+  assert.equal(one("用户必须重新登录", "会话保持三十天"), "clash");
+  assert.equal(one("会话在", "会话保持三十天"), "unchecked", "too short");
+});
+
+test("cli clash review 3: backlog loaded after day zero skips the gate; a dry run never says it logged", () => {
+  const w = setup({ mode: "block" });
+  w.run("log", JSON.stringify(ask("Session 15 min", ["login"], ["S"])));
+  const batch = join(w.home, "b.jsonl");
+  writeFileSync(batch, JSON.stringify({ ...ask("Old ask", ["login"], []), imported: true, backlog: true, spec: "specs/old", ref: "OLD-1" }));
+  const r = w.run("import", batch, "--apply");
+  assert.equal(r.status, 0, r.stderr);
+  const v = setup();
+  v.run("log", JSON.stringify(ask("Session 15 min", ["login"], ["S"])));
+  writeFileSync(batch, JSON.stringify({ item: "A-0001", type: "implemented", pr: "#1" }));
+  const dry = v.run("import", batch);
+  assert.match(dry.stderr, /no spec comparison/);
+  assert.doesNotMatch(dry.stderr, /logged anyway/);
+});

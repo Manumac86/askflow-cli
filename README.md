@@ -274,7 +274,7 @@ merge).
 |---|---|---|
 | Candidates | askflow | the live, undelivered items that share a zone with this one, plus those in cross-cutting zones |
 | Comparison | a headless Claude Code with no tools | one answer per candidate: no clash, doubt, or clash, quoting the two sentences |
-| Coverage | askflow | exactly one answer per candidate, and quotes found word for word in one field of each item (its title, goal or a criterion): the whole field if it has three words or more, or whole words at least 12 characters long. Anything else is *not checked* |
+| Coverage | askflow | exactly one answer per candidate, and quotes found word for word in one field of each item (its title, goal or a criterion): the whole field if it has three words or more, or whole words at least 12 characters long (in scripts written without spaces, such as Chinese or Thai: a whole field of 4 characters or a piece of 6). Anything else is *not checked* |
 | Decision | a person | each clash, doubt or unchecked candidate is settled with a `decision` that names it |
 
 ```
@@ -289,8 +289,8 @@ comparison. The texts compared are each item's title, goal and criteria. If both
 the output says so: the client decides, not you.
 
 **The gate.** `askflow log` checks the comparison when an event brings a `spec` (gate 2: usually `linked`),
-and on `implemented` or `reviewed` (gate 4); `askflow import` does the same after day zero, and an item
-cannot be opened with its spec already. It needs a comparison that is still current (no item of the zone has come in or
+and on `implemented` or `reviewed` (gate 4); `askflow import` does the same after day zero (history marked `imported` or `backlog` is
+never a gate), and an item cannot be opened with its spec already. It needs a comparison that is still current (no item of the zone has come in or
 changed since) and every clash, doubt or unchecked candidate settled by a later `decision` with `clash` set
 to the other item (logged at any time; `"*"` settles only the candidates the latest comparison could not
 check), by `supersedes` between the two, or by the other item becoming obsolete. Only `askflow clash` writes a

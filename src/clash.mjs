@@ -84,11 +84,20 @@ export const buildRequest = (items, id, cands) => {
 };
 
 const flat = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
-// A quote is a whole field of three words or more, or a piece of one field at least 12 characters long that
-// starts and ends at word boundaries: never a span across fields, never a cut word.
+// A quote is never a span across fields. In scripts written with spaces it is a whole field of three words or
+// more, or a piece of one field at least 12 characters long that starts and ends at word boundaries. In scripts
+// written without spaces (Chinese, Japanese, Thai…) words cannot be told apart, so length decides: a whole field
+// of 4 characters or more, or a piece of 6 or more.
 const WORD = /[\p{L}\p{N}]/u;
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 const piece = (f, q) => { for (let i = f.indexOf(q); i >= 0; i = f.indexOf(q, i + 1)) if (!WORD.test(f[i - 1] ?? "") && !WORD.test(f[i + q.length] ?? "")) return true; return false; };
-const cites = (quote, a) => { const q = flat(quote); return !!q && fields(a).map(flat).some((f) => (f === q && q.split(" ").length >= 3) || (q.length >= 12 && piece(f, q))); };
+const cites = (quote, a) => {
+  const q = flat(quote);
+  if (!q) return false;
+  const n = [...q].length;
+  if (UNSPACED.test(q)) return fields(a).map(flat).some((f) => (f === q && n >= 4) || (n >= 6 && f.includes(q)));
+  return fields(a).map(flat).some((f) => (f === q && q.split(" ").length >= 3) || (n >= 12 && piece(f, q)));
+};
 
 // Coverage: exactly one valid answer per candidate. Anything missing, repeated or with a quote that is not in
 // the texts word for word counts as unchecked.
