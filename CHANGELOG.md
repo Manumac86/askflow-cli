@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- Spec clashes: `askflow clash <id>` compares an item with the other open items of its zone (same zone,
+  cross-cutting zones, or every item while its zone is unknown). A headless Claude Code with no tools judges
+  each pair; askflow checks that every candidate has exactly one answer and that the quoted sentences are
+  in both texts word for word, and logs the result as a `compared` event. `askflow log` checks it at gate 2
+  (`linked` with a spec) and gate 4 (`implemented`, `reviewed`). New `clash` section in the
+  configuration; `clash.mode` is `warn` by default (logs anyway and says why), `block` refuses, `off`
+  checks nothing. `askflow clash zones` drafts the zone list from the ledger.
+- **Upgrade every reader first.** askflow 0.2.1 and earlier reject unknown event types, so a ledger with a
+  `compared` event is invalid for anyone still on them. Update every machine and session that reads a
+  ledger before running `askflow clash` on it. Ledgers and configurations from 0.1 and 0.2 open unchanged.
+- With the default `clash.mode` (`warn`), items already past gate 2 show a new gap, «no spec comparison»,
+  in the views, and an opening says when `clash.zones` is empty. `clash.mode: "off"` or
+  `gaps.missingComparison: false` turns them off.
+
 ## 0.2.1 (December 2026)
 
 - Security check: a link such as `https://…?xyztoken=<short>&src=…&sig=<random>` is no longer blocked as if
