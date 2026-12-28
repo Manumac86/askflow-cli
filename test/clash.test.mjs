@@ -383,13 +383,21 @@ test("clash review 3: quotes in scripts written without spaces are accepted on t
   assert.equal(one("会话在", "会话保持三十天"), "unchecked", "too short");
 });
 
-test("cli clash review 3: backlog loaded after day zero skips the gate; a dry run never says it logged", () => {
+test("cli clash review 3: after day zero a backlog opening is live work and goes through the gate; a dry run never says it logged", () => {
   const w = setup({ mode: "block" });
   w.run("log", JSON.stringify(ask("Session 15 min", ["login"], ["S"])));
   const batch = join(w.home, "b.jsonl");
   writeFileSync(batch, JSON.stringify({ ...ask("Old ask", ["login"], []), imported: true, backlog: true, spec: "specs/old", ref: "OLD-1" }));
   const r = w.run("import", batch, "--apply");
-  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /backlog is loaded before day zero/);
+  const live = w.run("log", JSON.stringify({ ...ask("Sneaky", ["login"], ["s"]), backlog: true }));
+  assert.equal(live.status, 1);
+  const warn = setup();
+  warn.run("log", JSON.stringify(ask("Session 15 min", ["login"], ["S"])));
+  const wr = warn.run("import", batch, "--apply");
+  assert.equal(wr.status, 0, wr.stderr);
+  assert.match(wr.stderr, /backlog is loaded before day zero/);
   const v = setup();
   v.run("log", JSON.stringify(ask("Session 15 min", ["login"], ["S"])));
   writeFileSync(batch, JSON.stringify({ item: "A-0001", type: "implemented", pr: "#1" }));
@@ -407,6 +415,16 @@ test("clash review 4: a quote mixing scripts follows the rule for spaced text", 
   assert.equal(one("ion lasts 会"), "unchecked");
   assert.equal(one("n 会 expires soo"), "unchecked", "cut words at both ends");
   assert.equal(one("The session 会 expires"), "clash");
+});
+
+test("clash review 5: a quote needs at least three letters", () => {
+  const ev = book(ask("Dots", ["login"], ["............ 123456789012", "1 2 3"]), ask("Remember me", ["login"], ["Keep the session for 30 days"]));
+  const items = itemsOf(ev);
+  const cands = candidates(items, "A-0001", ZONES);
+  const one = (quote) => checkAnswers(items, "A-0001", cands, [{ item: "A-0002", result: "clash", quote, otherQuote: "Keep the session for 30 days" }]).results["A-0002"];
+  assert.equal(one("............"), "unchecked");
+  assert.equal(one("123456789012"), "unchecked");
+  assert.equal(one("1 2 3"), "unchecked");
 });
 
 test("cli clash review 4: «imported» or «backlog» on a live event does not skip the gate; a dry run names the event", () => {

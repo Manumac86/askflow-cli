@@ -238,11 +238,12 @@ const checkSecrets = (events, config) => {
 // secrets check, the zone of a new item and the spec-comparison gate, then the append.
 // Gate 2 is any event that brings a spec; gate 4 is `implemented` and `reviewed`. An item cannot be opened
 // with its spec already, since there is nothing compared yet.
-// A backlog item (asked before the ledger) is never a gate; flags on any other event are not trusted, so an item
-// that is not backlog cannot skip its gates. `items` is computed only when a gate is reached.
+// Called only after day zero, when every event is live work: a backlog opening (asked before the ledger) would
+// hide the item from every gate and comparison, so it is itself a problem. `items` is computed only when needed.
 const gateFor = (c, events, items, e) => {
   if (c.mode === "off") return [];
-  if (e.type === "opened") return e.spec && !e.backlog ? [`${e.item} is opened with a spec, before any comparison. Open it without «spec», run askflow clash ${e.item}, then log «linked» with the spec.`] : [];
+  if (e.type === "opened" && e.backlog) return [`${e.item}: backlog is loaded before day zero. After it, an opening is live work: log it without «backlog».`];
+  if (e.type === "opened") return e.spec ? [`${e.item} is opened with a spec, before any comparison. Open it without «spec», run askflow clash ${e.item}, then log «linked» with the spec.`] : [];
   return e.spec || e.type === "implemented" || e.type === "reviewed" ? gateProblems(events, typeof items === "function" ? items() : items, e.item, c.zones) : [];
 };
 const enforce = (c, problems, dry = false, e = null) => {

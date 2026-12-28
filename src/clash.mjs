@@ -97,7 +97,7 @@ const edge = (inside, outside) => !WORD.test(outside ?? "") || UNSPACED.test(ins
 const piece = (f, q) => { const c = [...q]; for (let i = f.indexOf(q); i >= 0; i = f.indexOf(q, i + 1)) if (edge(c[0], f[i - 1]) && edge(c.at(-1), f[i + q.length])) return true; return false; };
 const cites = (quote, a) => {
   const q = flat(quote);
-  if (!q) return false;
+  if ((q.match(LETTER) ?? []).length < 3) return false; // dots, digits or symbols alone quote nothing
   const n = [...q].length;
   if (pure(q)) return fields(a).map(flat).some((f) => (f === q && n >= 4) || (n >= 6 && f.includes(q)));
   return fields(a).map(flat).some((f) => (f === q && q.split(" ").length >= 3) || (n >= 12 && piece(f, q)));
