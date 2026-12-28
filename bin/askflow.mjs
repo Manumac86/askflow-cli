@@ -459,7 +459,7 @@ else if (command === "uninstall") {
       if (![2, 4].includes(gate)) fail("--gate is 2 (before working) or 4 (before the merge).");
       let answers = [], error;
       if (cands.length) {
-        try { answers = runComparer({ request: buildRequest(l.items, arg, cands), command: c.command, model: c.model, timeout: Number(c.timeout) }); }
+        try { answers = runComparer({ request: buildRequest(l.items, arg, cands), command: c.command, model: c.model, budget: c.budget, timeout: Number(c.timeout) }); }
         catch (x) { error = x.message; }
       }
       const checked = checkAnswers(l.items, arg, cands, answers);

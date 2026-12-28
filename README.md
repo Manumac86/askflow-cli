@@ -285,7 +285,7 @@ askflow log '{"item":"A-0002","type":"decision","clash":"A-0001","text":"Session
 
 The comparer runs as `claude -p --restricted --tools "" --strict-mcp-config`: it gets the texts as data,
 has no tool to read, write or run anything, and ignores your settings and hooks. It costs one model call per
-comparison. The texts compared are each item's title, goal and criteria. If both asks come from the client,
+comparison, with at most 3 turns; `clash.budget` caps what one comparison may spend. The texts compared are each item's title, goal and criteria. If both asks come from the client,
 the output says so: the client decides, not you.
 
 **The gate.** `askflow log` checks the comparison when an event brings a `spec` (gate 2: usually `linked`),

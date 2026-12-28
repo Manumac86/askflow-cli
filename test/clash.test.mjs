@@ -440,3 +440,29 @@ test("cli clash review 4: «imported» or «backlog» on a live event does not s
   assert.equal(w.run("import", batch, "--apply").status, 1);
   assert.match(w.run("import", batch).stderr, /A-0001 linked/);
 });
+
+test("clash comparer: at most a few turns, and a budget when the config sets one", () => {
+  const a = comparerArgs({ system: "S", schema: {}, budget: 0.25 });
+  assert.equal(a[a.indexOf("--max-turns") + 1], "3");
+  assert.equal(a[a.indexOf("--max-budget-usd") + 1], "0.25");
+  assert.ok(!comparerArgs({ system: "S", schema: {} }).includes("--max-budget-usd"));
+  assert.match(checkConfig(normalize({ name: "T", clash: { budget: -1 } })).join(), /clash.budget/);
+  assert.deepEqual(checkConfig(normalize({ name: "T", clash: { budget: 0.5 } })), []);
+});
+
+test("eval clash: lists the cost without --yes; with a fake comparer it runs every case and scores it", () => {
+  const EVAL = fileURLToPath(new URL("../eval/clash.mjs", import.meta.url));
+  const t = realpathSync(mkdtempSync(join(tmpdir(), "askflow-evalclash-")));
+  const fake = join(t, "fake.cjs"); writeFileSync(fake, FAKE); chmodSync(fake, 0o755);
+  const plan = join(t, "plan.json"); writeFileSync(plan, "{}");
+  const env = { ...process.env, ASKFLOW_EVAL_COMMAND: fake, ASKFLOW_EVAL_MODEL: "m", FAKE_LOG: join(t, "log"), FAKE_PLAN: plan };
+  const list = spawnSync("node", [EVAL], { encoding: "utf8", env });
+  assert.match(list.stdout, /12 cases, one comparer call each: 12 calls[\s\S]*Nothing runs without --yes/);
+  assert.equal(existsSync(join(t, "log")), false);
+  const r = spawnSync("node", [EVAL, "--yes"], { encoding: "utf8", env });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(readFileSync(join(t, "log"), "utf8").trim().split("\n").length, 12);
+  assert.match(r.stdout, /Clashes found: 0 of 6 \(clash\)/);
+  assert.match(r.stdout, /Compatible pairs flagged: 0 of 5 \(clash\)/);
+  assert.match(r.stdout, /cases passed: 5 of 12/);
+});

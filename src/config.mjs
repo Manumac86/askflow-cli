@@ -78,6 +78,7 @@ export const DEFAULTS = {
                             //   (crossCutting: compared with every item, e.g. permissions, sessions, billing)
     command: "claude",      // the comparer: a headless Claude Code with no tools
     model: "",              // empty: Claude Code's default
+    budget: "",             // most dollars one comparison may spend (--max-budget-usd); empty: no limit
     timeout: 300,           // seconds
   },
   protections: ["unit", "e2e", "manual", "none", "unknown"],
@@ -135,6 +136,7 @@ export const checkConfig = (cfg) => {
     if (new Set(names).size !== names.length) errors.push("config: «clash.zones» has two zones with the same name");
   }
   if (typeof c.command !== "string" || !c.command.trim()) errors.push("config: «clash.command» is required");
+  if (c.budget !== "" && c.budget !== undefined && !(Number(c.budget) > 0)) errors.push("config: «clash.budget» must be empty or a positive number of dollars");
   if (!(Number(c.timeout) > 0)) errors.push("config: «clash.timeout» must be a number of seconds");
   try { new RegExp(cfg.summary?.needsInput ?? ""); } catch { errors.push("config: «summary.needsInput» is not a valid pattern"); }
   return errors;

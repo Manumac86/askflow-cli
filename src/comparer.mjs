@@ -5,11 +5,14 @@
 import { spawnSync } from "node:child_process";
 
 export const COMPARER_TIMEOUT = 300; // seconds
+export const COMPARER_MAX_TURNS = 3; // one answer; room for the structured output to be retried
 
-export const comparerArgs = ({ system, schema, model }) => [
+export const comparerArgs = ({ system, schema, model, budget }) => [
   "-p", "--restricted", "--tools", "", "--strict-mcp-config", "--no-session-persistence",
   "--output-format", "json", "--json-schema", JSON.stringify(schema), "--system-prompt", system,
+  "--max-turns", String(COMPARER_MAX_TURNS),
   ...(model ? ["--model", model] : []),
+  ...(budget ? ["--max-budget-usd", String(budget)] : []),
 ];
 
 const unfence = (s) => s.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
@@ -27,8 +30,8 @@ export const parseOutput = (stdout) => {
   return out.answers;
 };
 
-export const runComparer = ({ request, command = "claude", model = "", timeout = COMPARER_TIMEOUT }) => {
-  const r = spawnSync(command, comparerArgs({ ...request, model }), { input: request.prompt, encoding: "utf8", timeout: timeout * 1000, maxBuffer: 32 * 1024 * 1024 });
+export const runComparer = ({ request, command = "claude", model = "", budget = "", timeout = COMPARER_TIMEOUT }) => {
+  const r = spawnSync(command, comparerArgs({ ...request, model, budget }), { input: request.prompt, encoding: "utf8", timeout: timeout * 1000, maxBuffer: 32 * 1024 * 1024 });
   if (r.error) throw new Error(r.error.code === "ETIMEDOUT" ? `${command} did not answer within ${timeout} s` : `could not start «${command}» (${r.error.code ?? r.error.message})`);
   if (r.status !== 0) throw new Error(`${command} exited with code ${r.status}`);
   return parseOutput(r.stdout);
