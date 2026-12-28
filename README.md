@@ -299,7 +299,8 @@ to write; `"off"` checks nothing.
 with `"crossCutting": true` for zones such as permissions, sessions or billing that are compared with
 everything. A surface matches a zone when it contains its name or a synonym as a whole word.
 `askflow clash zones` drafts the list from the surfaces already in the ledger; nothing in the ledger is
-rewritten. An item in no zone gets a warning when it is opened and is compared with every open item.
+rewritten. An item in no zone gets a warning when it is opened and is compared with every open item; while
+the list is empty, every opening says so.
 
 ### Limits of the spec-clash check
 

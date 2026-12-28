@@ -237,7 +237,8 @@ const checkSecrets = (events, config) => {
 // The single write path after day zero (the caller checks day zero): validation and the next identifier, the
 // secrets check, the zone of a new item and the spec-comparison gate, then the append.
 const GATE = (e) => (e.type === "linked" && e.spec) || e.type === "implemented" || e.type === "reviewed";
-const writeEvent = (l, incoming) => {
+const writeEvent = (l, incoming, { comparison = false } = {}) => {
+  if (incoming?.type === "compared" && !comparison) fail(`A «compared» event is written only by the comparison itself: askflow clash ${incoming.item ?? "<id>"}`);
   let e;
   try { e = l.L.log(l.events, incoming, today()); } catch (x) { fail(x.message); }
   checkSecrets([e], l.config);
@@ -247,6 +248,7 @@ const writeEvent = (l, incoming) => {
     if (problems.length && c.mode === "block") fail(["Nothing was written: the spec comparison does not let this item pass the gate (clash.mode: block).", ...problems].join("\n"));
     if (problems.length) console.error(["Warning: the spec comparison would stop this gate (clash.mode: warn, so it was logged anyway).", ...problems].join("\n"));
   }
+  if (c.mode !== "off" && e.type === "opened" && !c.zones.length) console.error("Note: clash.zones is empty, so every item is compared with every open item. Draft a list with: askflow clash zones");
   if (c.mode !== "off" && e.type === "opened" && c.zones.length) {
     const z = zonesOf(e.surface, c.zones);
     if (z.unclassified) console.error(`Warning: ${e.item} is in no zone of clash.zones (${z.unknown.join(", ") || "empty surface"}). It is compared with every open item until its zone is added to the list.`);
@@ -428,7 +430,7 @@ else if (command === "uninstall") {
   const l = open(flags);
   if (!existsSync(join(l.dir, "DAY-ZERO"))) fail("Day zero has not been declared: load earlier asks with `askflow import`, then run `askflow day-zero`.");
   let incoming;
-  try { incoming = JSON.parse(arg ?? ""); } catch { fail("The event is not valid JSON."); }
+  try { incoming = JSON.parse(arg ?? ""); } catch (x) { fail(x.message); }
   const e = writeEvent(l, incoming);
   console.log(`${e.item} · ${e.type} logged. Regenerate the views with: askflow views`);
 } else if (command === "clash") {
@@ -451,7 +453,7 @@ else if (command === "uninstall") {
         catch (x) { error = x.message; }
       }
       const checked = checkAnswers(l.items, arg, cands, answers);
-      const e = writeEvent(l, comparisonEvent({ id: arg, gate, cands, checked, print: fingerprint(l.items, arg, cands), error }));
+      const e = writeEvent(l, comparisonEvent({ id: arg, gate, cands, checked, print: fingerprint(l.items, arg, cands), error }), { comparison: true });
       console.log(reportLines(l.items, arg, e, l.config.origins).join("\n"));
     }
   }

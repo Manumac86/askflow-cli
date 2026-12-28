@@ -291,3 +291,42 @@ test("cli clash: an opening outside every zone warns; «clash zones» drafts the
   assert.equal(r.stderr, "");
   assert.equal(off.run("clash", "A-0099").status, 1);
 });
+
+test("clash review: supersedes settles a clash without a new comparison; a candidate that leaves does not make it stale", () => {
+  const ev = book(ask("Session 15 min", ["login"], ["The session expires after 15 minutes"]), ask("Remember me", ["login"], ["Keep the session for 30 days"]));
+  let items = itemsOf(ev);
+  const cands = candidates(items, "A-0001", ZONES);
+  const checked = checkAnswers(items, "A-0001", cands, [{ item: "A-0002", result: "clash", quote: "The session expires after 15 minutes", otherQuote: "Keep the session for 30 days" }]);
+  ev.push(L.log(ev, comparisonEvent({ id: "A-0001", gate: 2, cands, checked, print: fingerprint(items, "A-0001", cands) }), "2026-12-03"));
+  ev.push(L.log(ev, { item: "A-0001", type: "supersedes", target: "A-0002" }, "2026-12-03"));
+  assert.deepEqual(gateProblems(ev, itemsOf(ev), "A-0001", ZONES), []);
+});
+
+test("clash review: quotes must come from one field and be long enough; a doubt quotes both sentences too", () => {
+  const ev = book(ask("Session 15 min", ["login"], ["The session expires after 15 minutes"]), ask("Remember me", ["login"], ["Keep the session for 30 days"]));
+  const items = itemsOf(ev);
+  const cands = candidates(items, "A-0001", ZONES);
+  const one = (a) => checkAnswers(items, "A-0001", cands, [{ item: "A-0002", ...a }]).results["A-0002"];
+  assert.equal(one({ result: "clash", quote: "The", otherQuote: "Keep the session for 30 days" }), "unchecked", "too short");
+  assert.equal(one({ result: "clash", quote: "min The session", otherQuote: "Keep the session for 30 days" }), "unchecked", "spans two fields");
+  assert.equal(one({ result: "doubt", note: "Which one?" }), "unchecked", "a doubt without quotes");
+  assert.equal(one({ result: "doubt", note: "Which one?", quote: "The session expires after 15 minutes", otherQuote: "Keep the session for 30 days" }), "doubt");
+  assert.equal(one({ result: "clash", quote: "Session 15 min", otherQuote: "Remember me" }), "clash", "a whole short field counts");
+});
+
+test("cli clash review: a «compared» event cannot be logged by hand; log keeps the parser's message", () => {
+  const w = setup({ mode: "block" });
+  w.run("log", JSON.stringify(ask("Session 15 min", ["login"], ["S"])));
+  const forged = w.run("log", JSON.stringify({ item: "A-0001", type: "compared", gate: 2, candidates: [], results: {}, fingerprint: "x" }));
+  assert.equal(forged.status, 1);
+  assert.match(forged.stderr, /askflow clash A-0001/);
+  assert.match(w.run("log", "{bad").stderr, /JSON/);
+  assert.notEqual(w.run("log", "{bad").stderr.trim(), "The event is not valid JSON.");
+});
+
+test("cli clash review: with no zones configured an opening says every item is compared with every open one", () => {
+  const w = setup({ zones: [] });
+  const o = w.run("log", JSON.stringify(ask("Anything", ["weird"], ["a"])));
+  assert.equal(o.status, 0);
+  assert.match(o.stderr, /clash\.zones is empty[\s\S]*askflow clash zones/);
+});
