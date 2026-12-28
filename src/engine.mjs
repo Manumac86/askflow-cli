@@ -1,7 +1,7 @@
 // The ledger engine: an event book that only grows. State is computed, never written.
 // Pure functions only (no file access) and no knowledge of any project: everything comes from the config.
 
-export const TYPES = ["opened", "linked", "supersedes", "obsolete", "decision", "partial", "implemented", "reviewed", "verified", "closed"];
+export const TYPES = ["opened", "linked", "supersedes", "obsolete", "decision", "compared", "partial", "implemented", "reviewed", "verified", "closed"];
 export const MODES = ["preserve", "replace"];
 const PHASES = { opened: "open", partial: "partial", implemented: "implemented", reviewed: "reviewed", verified: "verified", closed: "closed" };
 const DONE = ["verified", "closed"];
@@ -47,6 +47,8 @@ export const createLedger = (cfg) => {
       if (e.type === "supersedes" && !ids.has(e.target)) err("«supersedes» needs an existing target item");
       if (e.type === "partial" && !e.reason) err("«partial» needs a reason");
       if (e.type === "decision" && !(e.text && e.why)) err("«decision» needs text and why");
+      if (e.type === "decision" && e.clash !== undefined && e.clash !== "*" && !ids.has(e.clash)) err("«clash» must name an existing item, or «*» for the candidates that were not checked");
+      if (e.type === "compared" && !(Array.isArray(e.candidates) && e.results && typeof e.results === "object" && [2, 4].includes(e.gate))) err("«compared» needs gate (2 or 4), candidates and results");
       if (e.type === "implemented" && !(e.pr || e.commit)) err("«implemented» needs a PR or commit");
       if (e.type === "verified" && !e.evidence) err("«verified» needs evidence");
       seen.add(e.item);
@@ -96,6 +98,7 @@ export const createLedger = (cfg) => {
       if (cfg.board.enabled && cfg.gaps.missingTask && !a.tasks.length) a.gaps.push("no linked task");
       if (cfg.gaps.unknownProtection && a.protection === "unknown") a.gaps.push("protection undetermined");
       if (a.phase === "closed" && a.verify && !a.verified) a.gaps.push(cfg.done.gapLabel);
+      if (cfg.clash && cfg.clash.mode !== "off" && cfg.gaps.missingComparison && !DONE.includes(a.phase) && (a.specs.length || a.phase !== "open") && !a.history.some((e) => e.type === "compared")) a.gaps.push("no spec comparison");
       if (!cfg.board.enabled) continue;
       a.boardDone = boardDone(a.tasks.map((t) => board.get(t)?.state).filter(Boolean));
       if (a.boardDone && !a.obsolete && !DONE.includes(a.phase)) a.gaps.push(BOARD_GAP);

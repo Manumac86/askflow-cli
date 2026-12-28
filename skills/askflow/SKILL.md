@@ -118,6 +118,11 @@ repository (code, commits, PRs).
 - Read the client's current specification for the area and the state of the code. If they differ, the
   specification wins; if it is not specified, ask.
 - Decisions taken are logged as `decision` with their why.
+- Run `askflow clash <id>` before working. Show the person every clash, doubt or unchecked candidate with the
+  two quoted sentences; do not settle them yourself. If both items come from the client, prepare the
+  question for the client. Log the answer as `decision` with `clash` set to the other item (`"*"` only for
+  candidates that were not checked), or `supersedes` if one replaces the other. `askflow log` checks this
+  when it logs `linked` with a spec.
 
 **Board:** task in progress.
 
@@ -141,6 +146,8 @@ repository (code, commits, PRs).
 - Check every blocking or important finding (file and line) before accepting it; discard, with the reason,
   any that does not hold. Fix what is confirmed on the same branch, with its test, and pass the local gate
   again. Present the verdict, confirmed findings, fixes and what remains.
+- Run `askflow clash <id> --gate 4` again if anything in the item's zone came in or changed since gate 2
+  (`askflow log` says so when it logs `implemented` or `reviewed`), and settle what it finds as in gate 2.
 - Log `implemented` (with the PR) and `reviewed`; `partial` with the reason if changes are still pending.
 - Publish nothing on the code host (comments, approvals) unless the user asks.
 

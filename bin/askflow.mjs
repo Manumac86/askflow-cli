@@ -15,6 +15,8 @@ import { scan } from "../src/guard.mjs";
 import { runAssist, runFilesGuard, setAssist, assistFolders, isAssisted, projectLedger, approvedRules, logPrompt, parseAnswers } from "../src/assist.mjs";
 import { checkContract, skeleton, TYPES as CONTRACT_TYPES } from "../src/contract.mjs";
 import { signals } from "../src/intake.mjs";
+import { candidates, buildRequest, checkAnswers, comparisonEvent, fingerprint, gateProblems, zonesOf, zoneDraft, reportLines } from "../src/clash.mjs";
+import { runComparer } from "../src/comparer.mjs";
 
 const HELP = `askflow — from ask to verified
 
@@ -52,6 +54,10 @@ Daily use (run from anywhere inside the project)
   askflow views                 regenerate views/SUMMARY.md, STATUS.md and BACKLOG.md
   askflow show <id>             full history of one item
   askflow log '<json>'          append one event (the only way to write after day zero)
+  askflow clash <id>            compare the item with the open items of its zone (a headless Claude Code with no
+                                tools judges; askflow checks one answer per candidate) and log the result;
+                                --candidates only lists them; --gate 4 before the merge (default 2)
+  askflow clash zones           draft the zone list (clash.zones) from the surfaces in the ledger
   askflow reconcile             compare with the board → views/RECONCILIATION.md
   askflow board                 where the board is and how many tasks are in each state
   askflow board add "<title>" [--item <id>] [--state <state>]
@@ -84,7 +90,7 @@ Security check (run by the agent's hook, not by hand)
 Any command accepts --ledger <dir> (or ASKFLOW_LEDGER) to point at a ledger explicitly.
 Exit codes: 0 ok · 1 error · 3 this directory has no ledger.`;
 
-const BOOLEAN = new Set(["yes", "apply", "history", "ignore", "dry-run", "help", "hooks", "log"]);
+const BOOLEAN = new Set(["yes", "apply", "history", "ignore", "dry-run", "help", "hooks", "log", "candidates"]);
 const parseArgs = (argv) => {
   const flags = {}, rest = [];
   for (let i = 0; i < argv.length; i++) {
@@ -226,6 +232,27 @@ const checkSecrets = (events, config) => {
     const warn = found.filter((f) => f.action === "warn");
     if (warn.length) console.error(`Note: ${e.item ?? "the event"} (${e.type}) contains ${[...new Set(warn.map((f) => f.label))].join(", ")}; the ledger keeps it for good.`);
   }
+};
+
+// The single write path after day zero (the caller checks day zero): validation and the next identifier, the
+// secrets check, the zone of a new item and the spec-comparison gate, then the append.
+const GATE = (e) => (e.type === "linked" && e.spec) || e.type === "implemented" || e.type === "reviewed";
+const writeEvent = (l, incoming) => {
+  let e;
+  try { e = l.L.log(l.events, incoming, today()); } catch (x) { fail(x.message); }
+  checkSecrets([e], l.config);
+  const c = l.config.clash;
+  if (c.mode !== "off" && GATE(e)) {
+    const problems = gateProblems(l.events, l.items, e.item, c.zones);
+    if (problems.length && c.mode === "block") fail(["Nothing was written: the spec comparison does not let this item pass the gate (clash.mode: block).", ...problems].join("\n"));
+    if (problems.length) console.error(["Warning: the spec comparison would stop this gate (clash.mode: warn, so it was logged anyway).", ...problems].join("\n"));
+  }
+  if (c.mode !== "off" && e.type === "opened" && c.zones.length) {
+    const z = zonesOf(e.surface, c.zones);
+    if (z.unclassified) console.error(`Warning: ${e.item} is in no zone of clash.zones (${z.unknown.join(", ") || "empty surface"}). It is compared with every open item until its zone is added to the list.`);
+  }
+  appendFileSync(join(l.dir, "events.jsonl"), JSON.stringify(e) + "\n");
+  return e;
 };
 
 const confirm = async (text) => {
@@ -400,11 +427,34 @@ else if (command === "uninstall") {
 } else if (command === "log") {
   const l = open(flags);
   if (!existsSync(join(l.dir, "DAY-ZERO"))) fail("Day zero has not been declared: load earlier asks with `askflow import`, then run `askflow day-zero`.");
-  let e;
-  try { e = l.L.log(l.events, JSON.parse(arg ?? ""), today()); } catch (x) { fail(x.message); }
-  checkSecrets([e], l.config);
-  appendFileSync(join(l.dir, "events.jsonl"), JSON.stringify(e) + "\n");
+  let incoming;
+  try { incoming = JSON.parse(arg ?? ""); } catch { fail("The event is not valid JSON."); }
+  const e = writeEvent(l, incoming);
   console.log(`${e.item} · ${e.type} logged. Regenerate the views with: askflow views`);
+} else if (command === "clash") {
+  const l = open(flags);
+  const c = l.config.clash;
+  if (arg === "zones") console.log(JSON.stringify({ zones: zoneDraft(l.items) }, null, 2));
+  else {
+    if (!l.items.has(arg)) fail(`No such item: ${arg ?? "(none given)"}. Usage: askflow clash <id> [--candidates] [--gate 2|4] · askflow clash zones`);
+    const cands = candidates(l.items, arg, c.zones);
+    if (flags.candidates) {
+      console.log(`${arg} · ${cands.length} candidates${cands.length ? ":" : ": nothing in its zone to compare with."}`);
+      for (const x of cands) console.log(`- ${x.id} · ${x.why} — ${l.items.get(x.id).title}`);
+    } else {
+      if (!existsSync(join(l.dir, "DAY-ZERO"))) fail("Day zero has not been declared: load earlier asks with `askflow import`, then run `askflow day-zero`.");
+      const gate = flags.gate === undefined ? 2 : Number(flags.gate);
+      if (![2, 4].includes(gate)) fail("--gate is 2 (before working) or 4 (before the merge).");
+      let answers = [], error;
+      if (cands.length) {
+        try { answers = runComparer({ request: buildRequest(l.items, arg, cands), command: c.command, model: c.model, timeout: Number(c.timeout) }); }
+        catch (x) { error = x.message; }
+      }
+      const checked = checkAnswers(l.items, arg, cands, answers);
+      const e = writeEvent(l, comparisonEvent({ id: arg, gate, cands, checked, print: fingerprint(l.items, arg, cands), error }));
+      console.log(reportLines(l.items, arg, e, l.config.origins).join("\n"));
+    }
+  }
 } else if (command === "import") {
   const l = open(flags);
   if (!arg || !existsSync(arg)) fail(`Batch file not found: ${arg ?? "(none given)"}`);
