@@ -84,6 +84,25 @@ export const ownText = (request) => String(request ?? "").split(/\r?\n/).filter(
 // Compared ignoring case, spacing and the kind of quote marks and dashes: the words themselves must match.
 const norm = (t) => String(t ?? "").normalize("NFC").toLowerCase().replace(/[‘’`´]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
 const wordCount = (t) => norm(t).split(" ").filter(Boolean).length;
+// Words that carry meaning: three letters or more, not a common function word, a plural «s» taken off.
+const COMMON = new Set("the and for but not are was were its has had can all any our you your per too via out off yes who why how one two also that this these those with from what when where they them their there then than have will would should could must each only into been being more most other which about after before like just need needs make such some does done here very same every instead rather thanks thank please hello dear best regards cheers able want wants".split(" "));
+// A rough stem, so «sorting», «sorted» and «sorts» meet: -ing, -ed, then a plural «s».
+const stem = (w) => { let x = w; if (x.length > 5 && x.endsWith("ing")) x = x.slice(0, -3); else if (x.length > 4 && x.endsWith("ed")) x = x.slice(0, -2); else if (x.length > 4 && x.endsWith("es") && /(?:ss|sh|ch|x)es$/.test(x)) x = x.slice(0, -2); else if (x.length > 3 && x.endsWith("s") && !x.endsWith("ss")) x = x.slice(0, -1); return x; };
+// Stem → the first word seen with it.
+export const meaningWords = (t) => {
+  const out = new Map();
+  for (const w of String(t ?? "").toLowerCase().normalize("NFC").replace(/[^\p{L}\p{N}\s]+/gu, " ").split(/\s+/))
+    if (w.length >= 3 && !COMMON.has(w) && !/^\d+$/.test(w) && !out.has(stem(w))) out.set(stem(w), w);
+  return out;
+};
+// The words of a line that only the pasted text has: in it (or in quoted lines of the request), not in the user's own text.
+export const pastedOnlyWords = (line, { request, pasted }) => {
+  const theirs = meaningWords(pasted), mine = meaningWords(ownText(request)), quoted = meaningWords(String(request ?? "").split(/\r?\n/).filter((l) => QUOTED.test(l) || WROTE.test(l)).join(" "));
+  return [...meaningWords(line)].filter(([k]) => (theirs.has(k) || quoted.has(k)) && !mine.has(k)).map(([, w]) => w);
+};
+// A scope line that leaves something out may name what the pasted text asks.
+const OUT_LINE = /^\s*(?:[-*]\s*)?out\s*:/i;
+
 // → { found, where }: where is "user", "pasted" (only in the pasted text), "short" or "nowhere".
 export const findUserWords = (quote, { request, pasted }) => {
   const mine = norm(ownText(request));
@@ -216,6 +235,16 @@ export const checkContract = (text, { rules = [], rulesFiles = [], exists = () =
       const tags = trailingTags(l.text);
       if (!tags.length) continue;
       const origins = checkOrigins(tag, l.n, tags);
+      // With pasted text, a line of goal, scope or constraints resting on the prompt or an assumption cannot
+      // be built from the pasted text's words: what a client asked is never assumed, and the user's quoted
+      // words must say it. An answer or a rule can. Code checks words, not meaning.
+      if (AUTHORITATIVE.has(tag) && request !== undefined && String(pasted ?? "").trim()
+          && origins.some((o) => o.kind === "prompt" || o.kind === "assumption")
+          && !origins.some((o) => ["answer", "rule", "rules file"].includes(o.kind)) && !(tag === "scope" && OUT_LINE.test(pending[0].text))) {
+        const theirs = pastedOnlyWords(pending.map((x) => x.text.replace(TAGS_AT_END, "")).join(" "), { request, pasted });
+        if (theirs.length >= 2)
+          errors.push(`<${tag}> line ${l.n}: it uses words only the pasted text has (${theirs.slice(0, 5).map((w) => `«${w}»`).join(", ")}), so it sets the work from what someone else asked. That is never assumed: put it in <context> tagged [external: …] and ask the user; once they answer, the line rests on [answer]`);
+      }
       if (origins.length && origins.every((o) => o.kind === "prompt" || o.kind === "answer")) fromUser.push(...pending.map((x) => x.text));
       pending = [];
     }

@@ -422,3 +422,27 @@ test("--pasted goes to the Preparer as data, is checked for secrets, and needs -
   }
   assert.match(runIn(w, CONTRACT, "prompt", "check", "--pasted", p).stderr, /--pasted needs --request/);
 });
+
+test("with pasted text, goal, scope and constraints cannot be built from words only the pasted text has, even as an assumption", () => {
+  const w = world();
+  const io = files(w, OWN, MAIL);
+  const errs = (c) => json(runIn(w, c, "prompt", "check", "--json", ...io)).errors.filter((e) => /only the pasted text has/.test(e));
+  const goal = 'The monthly report work is prepared. [prompt: "Prepare the work for the monthly report"]';
+  // A client's request as a visible assumption, waiting on a question: refused, with the words named.
+  const assumed = errs(WITH(goal).replace("[rule: keep-sessions]\n", "[rule: keep-sessions]\nEach line shows its VAT and the total is in EUR, pending q1. [assumption]\n"));
+  assert.equal(assumed.length, 1);
+  assert.match(assumed[0], /<constraints> line \d+: .*«vat».*«total»/);
+  // The same under [prompt] with the user's real words quoted: refused too (the words do not say it).
+  assert.equal(errs(WITH('The report shows VAT per line and the total. [prompt: "Prepare the work for the monthly report"]')).length, 1);
+  // Inflected forms meet: «showing totals» is «show» and «total».
+  assert.equal(errs(WITH(goal).replace("[rule: keep-sessions]\n", "[rule: keep-sessions]\nShowing totals stays possible. [assumption]\n")).length, 1);
+  // Allowed: one such word; an «Out:» line of scope; a line resting on the user's answer; the words in context.
+  assert.deepEqual(errs(WITH(goal).replace("[rule: keep-sessions]\n", "[rule: keep-sessions]\nThe VAT rate comes from the config. [assumption]\n")), []);
+  const allowed = WITH(goal)
+    .replace("<scope>\n", "<scope>\nOut: the VAT per line and the total in EUR, until the user says. [assumption]\n")
+    .replace("[rule: keep-sessions]\n", "[rule: keep-sessions]\nEach line shows its VAT. [answer: q1]\n")
+    .replace("<context>\n", "<context>\nLaura asks for VAT per line and the total in EUR by Friday. [external: Laura's mail]\n");
+  assert.deepEqual(errs(allowed), []);
+  // Without pasted text the rule does not apply.
+  assert.deepEqual(json(runIn(w, WITH(goal).replace("[rule: keep-sessions]\n", "[rule: keep-sessions]\nEach line shows its VAT and the total. [assumption]\n"), "prompt", "check", "--json", ...files(w, OWN))).errors.filter((e) => /only the pasted/.test(e)), []);
+});

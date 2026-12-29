@@ -106,7 +106,14 @@ user's exact words it rests on, copied character for character from \`<request>\
 \`[prompt: "the exact words"]\`, at least two words. askflow checks that those words are in the user's own
 text. When no words of the user's say what a line says, the line is a question or an \`[assumption]\`, not
 \`[prompt]\`. Quote only words that say what the line says: words such as «do what they ask» say to work on
-the pasted text, not which of its requests the user wants. What a client asked is never assumed: ask.`;
+the pasted text, not which of its requests the user wants.
+
+What a client asked is never assumed, and an \`[assumption]\` line that waits on a question is still an
+assumption: do not write the pasted text's requests in goal, scope or constraints, whatever the tag. Keep the
+goal to what the user's words say (for example, to work on the requests they confirm), put each request of
+the pasted text in \`<context>\` tagged \`[external: …]\`, and ask about it. askflow refuses a goal, scope or
+constraints line resting on \`[prompt]\` or \`[assumption]\` that uses words only the pasted text has; an
+\`Out:\` line of scope may name them. Once the user answers, a line resting on \`[answer]\` can.`;
 
 export const preparerSystem = () => {
   const md = readFileSync(new URL("../agents/askflow-preparer.md", import.meta.url), "utf8");
