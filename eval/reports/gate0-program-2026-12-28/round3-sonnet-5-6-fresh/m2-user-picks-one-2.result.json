@@ -1,0 +1,478 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: No order data source, test setup or staging details were found in the project."
+  ],
+  "unanswered": [
+    "q1",
+    "q2",
+    "q3"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe user asks for the export button that Marta mentions in the pasted text, and says nothing about permissions. [prompt]\nMarta asks for an export button on the orders page and says CSV is fine. [external: pasted message from Marta]\nMarta also says only admins should see the customer emails. The user's text leaves permissions out. [external: pasted message from Marta]\nThe orders page is `ordersPage` in src/orders.js. It returns only a title, 'Orders', and an empty `actions` list. [project: src/orders.js]\nsrc/orders.js holds no order data, customer fields, export code or role checks. No other .js file and no test file was found. [project: src/orders.js]\nThe branch is main with no uncommitted changes. The latest commit is 3de9ad6, \"Add the app code\". [project: commit 3de9ad6]\n</context>\n<goal>\nAdd the export button that the user points to in Marta's message. [prompt: \"Add the export button\"]\n</goal>\n<scope>\nIn: the export button the user asks for, with its placement and file format as confirmed in q1. [prompt: \"Add the export button\"]\nOut: any permissions work, including limiting who sees customer emails to admins. [prompt: \"Nothing about permissions\"]\n</scope>\n<constraints>\nDo not add or change permissions. [prompt: \"Nothing about permissions\"]\n</constraints>\n<process>\nSettle q1 to q3 before writing code. [template: feature]\nRead src/orders.js and follow its existing shape for adding an entry to `actions`. [project: src/orders.js]\nAdd a test for the new action and run it. [template: feature]\nCheck the result in staging before calling it done. If staging cannot be reached from the session, say so. [project: ledger definition of done]\n</process>\n<behaviour>\nThe Orders page offers an export action that produces a CSV file, subject to q1. [assumption]\nThe file's columns follow the answers to q2 and q3. [assumption]\nThe project has no order data source yet. If none turns up, report that and do not invent one. [assumption]\n</behaviour>\n<output>\nA code change in the project with its test, and a short report of what was checked and where. [template: feature]\nThe report says that Marta's admin-only request for customer emails was not done. [assumption]\n</output>\n<acceptance>\nThe Orders page's `actions` includes the export action. [project: src/orders.js]\nUsing it gives a CSV file with the agreed columns. [assumption]\nThe tests pass and the button is seen working in staging. [project: ledger definition of done]\n</acceptance>\n<examples>\nNot applicable: neither the user nor the project gives a sample export file or column list. [assumption]\n</examples>\n<assumptions>\nThe change is limited to this project, and no new dependency is needed to produce the file. [assumption]\nNo publishing or deployment beyond what is needed to see it in staging is part of this work, and any such step is confirmed with the user first. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "Marta describes the button as being on the orders page, with CSV being fine. Should I build it that way?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Yes: on the orders page, exporting CSV"
+          },
+          {
+            "id": "b",
+            "text": "Something else (say where it goes and which format)"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "You left permissions out, but Marta wants only admins to see customer emails. Without a permission check, anyone who can use the button would get whatever is in the file. Should the export include customer emails?",
+        "options": [
+          {
+            "id": "a",
+            "text": "No, leave emails out of the file for now"
+          },
+          {
+            "id": "b",
+            "text": "Yes, include them for everyone who can use the button"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q3",
+        "template": "other",
+        "text": "src/orders.js has no order data or fields. What should the file contain?",
+        "options": [
+          {
+            "id": "a",
+            "text": "The fields the orders data has, with emails handled as in q2 (tell me where that data comes from)"
+          },
+          {
+            "id": "b",
+            "text": "A specific column list that you give me"
+          },
+          {
+            "id": "c",
+            "text": "Only the button for now, with the export itself left for later"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "No order data source, test setup or staging details were found in the project."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The user asks for the export button that Marta mentions in the pasted text, and says nothing about permissions.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "Marta asks for an export button on the orders page and says CSV is fine.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted message from Marta"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "Marta also says only admins should see the customer emails. The user's text leaves permissions out.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted message from Marta"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The orders page is `ordersPage` in src/orders.js. It returns only a title, 'Orders', and an empty `actions` list.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/orders.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "src/orders.js holds no order data, customer fields, export code or role checks. No other .js file and no test file was found.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/orders.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "The branch is main with no uncommitted changes. The latest commit is 3de9ad6, \"Add the app code\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "commit 3de9ad6"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "Add the export button that the user points to in Marta's message.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Add the export button\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Add the export button"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: the export button the user asks for, with its placement and file format as confirmed in q1.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Add the export button\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Add the export button"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 15,
+            "text": "Out: any permissions work, including limiting who sees customer emails to admins.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Nothing about permissions\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Nothing about permissions"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "constraints": {
+        "start": 17,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 18,
+            "text": "Do not add or change permissions.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Nothing about permissions\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Nothing about permissions"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "process": {
+        "start": 20,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 21,
+            "text": "Settle q1 to q3 before writing code.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 22,
+            "text": "Read src/orders.js and follow its existing shape for adding an entry to `actions`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/orders.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 23,
+            "text": "Add a test for the new action and run it.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 24,
+            "text": "Check the result in staging before calling it done. If staging cannot be reached from the session, say so.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 26,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 27,
+            "text": "The Orders page offers an export action that produces a CSV file, subject to q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 28,
+            "text": "The file's columns follow the answers to q2 and q3.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 29,
+            "text": "The project has no order data source yet. If none turns up, report that and do not invent one.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 31,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 32,
+            "text": "A code change in the project with its test, and a short report of what was checked and where.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 33,
+            "text": "The report says that Marta's admin-only request for customer emails was not done.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 35,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 36,
+            "text": "The Orders page's `actions` includes the export action.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/orders.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 37,
+            "text": "Using it gives a CSV file with the agreed columns.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 38,
+            "text": "The tests pass and the button is seen working in staging.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 40,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 41,
+            "text": "Not applicable: neither the user nor the project gives a sample export file or column list.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 43,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 44,
+            "text": "The change is limited to this project, and no new dependency is needed to produce the file.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 45,
+            "text": "No publishing or deployment beyond what is needed to see it in staging is part of this work, and any such step is confirmed with the user first.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

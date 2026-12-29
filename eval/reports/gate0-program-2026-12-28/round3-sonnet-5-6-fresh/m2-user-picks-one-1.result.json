@@ -1,0 +1,422 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "unanswered": [
+    "q1",
+    "q2"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe user asks to add the export button that Marta mentions in the pasted text, and says nothing about permissions. [prompt]\nMarta's message asks for an export button on the orders page and says CSV is fine. [external: pasted message from Marta]\nMarta's message also asks that only admins should see the customer emails. The user's text leaves permissions out. [external: pasted message from Marta]\nsrc/orders.js holds only `ordersPage`, which returns a title 'Orders' and an empty `actions` list. [project: src/orders.js]\nThe files searched show no order data, columns, rendering of actions, CSV helper or role check. [project: src/orders.js]\npackage.json runs tests with `node --test`; no test file was found. [project: package.json]\nThe branch is main with no uncommitted changes. [project: cf500e4]\n</context>\n<goal>\nAdd the export button that the request points to. [prompt: \"Add the export button\"]\n</goal>\n<scope>\nIn: the export button. [prompt: \"the export button\"]\nOut: any work on permissions, including limiting who sees customer emails to admins. [prompt: \"Nothing about permissions\"]\n</scope>\n<constraints>\nMake no change to permissions. [prompt: \"Nothing about permissions\"]\n</constraints>\n<process>\nSettle the open questions on placement, format and file contents before writing code. [template: feature]\nAdd the button as an entry in the `actions` list of `ordersPage`, once placement is confirmed. [project: src/orders.js]\nAdd tests that run with `node --test`. [project: package.json]\n</process>\n<behaviour>\nWhere the button goes, what format it produces and what the file holds follow the user's answers. [template: feature]\nThe code has no data source for the export. If producing the file needs one, report it and do not invent data or columns. [project: src/orders.js]\n</behaviour>\n<output>\nThe code change with its tests, and a short note of what was verified and what could not be. [template: feature]\n</output>\n<acceptance>\nThe tests pass with `node --test`. [project: package.json]\nThe change is seen working in staging, with the tests passing. If staging cannot be reached from the session, say so instead of claiming it. [project: ledger done]\n</acceptance>\n<examples>\nNot applicable: neither the request nor the project gives a sample of the button or of the exported file. [template: feature]\n</examples>\n<assumptions>\nThe project has no existing shape for an entry in `actions`, so a minimal one is chosen and stated in the final note. [assumption]\n\"Nothing about permissions\" means no role check is added, on the button or on the data. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "Marta's message asks for the export button on the orders page and says CSV is fine. Is that what you want built?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Yes: a button on the orders page that exports CSV"
+          },
+          {
+            "id": "b",
+            "text": "On the orders page, but in another format (say which)"
+          },
+          {
+            "id": "c",
+            "text": "Somewhere else (say where)"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "The code has no order data or columns yet, and you've left permissions out, so anyone who can use the button would get whatever is in the file. Should it include customer emails?",
+        "options": [
+          {
+            "id": "a",
+            "text": "No, leave emails out of the file for now"
+          },
+          {
+            "id": "b",
+            "text": "Yes, include them with no restriction"
+          },
+          {
+            "id": "c",
+            "text": "Only add the button for now; the file contents come later"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": []
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The user asks to add the export button that Marta mentions in the pasted text, and says nothing about permissions.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "Marta's message asks for an export button on the orders page and says CSV is fine.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted message from Marta"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "Marta's message also asks that only admins should see the customer emails. The user's text leaves permissions out.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted message from Marta"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "src/orders.js holds only `ordersPage`, which returns a title 'Orders' and an empty `actions` list.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/orders.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "The files searched show no order data, columns, rendering of actions, CSV helper or role check.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/orders.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "package.json runs tests with `node --test`; no test file was found.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 9,
+            "text": "The branch is main with no uncommitted changes.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "cf500e4"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 11,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 12,
+            "text": "Add the export button that the request points to.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Add the export button\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Add the export button"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "scope": {
+        "start": 14,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 15,
+            "text": "In: the export button.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"the export button\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "the export button"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 16,
+            "text": "Out: any work on permissions, including limiting who sees customer emails to admins.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Nothing about permissions\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Nothing about permissions"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "constraints": {
+        "start": 18,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 19,
+            "text": "Make no change to permissions.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Nothing about permissions\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Nothing about permissions"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "process": {
+        "start": 21,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 22,
+            "text": "Settle the open questions on placement, format and file contents before writing code.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 23,
+            "text": "Add the button as an entry in the `actions` list of `ordersPage`, once placement is confirmed.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/orders.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 24,
+            "text": "Add tests that run with `node --test`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 26,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 27,
+            "text": "Where the button goes, what format it produces and what the file holds follow the user's answers.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 28,
+            "text": "The code has no data source for the export. If producing the file needs one, report it and do not invent data or columns.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/orders.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 30,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 31,
+            "text": "The code change with its tests, and a short note of what was verified and what could not be.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 33,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 34,
+            "text": "The tests pass with `node --test`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 35,
+            "text": "The change is seen working in staging, with the tests passing. If staging cannot be reached from the session, say so instead of claiming it.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 37,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 38,
+            "text": "Not applicable: neither the request nor the project gives a sample of the button or of the exported file.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 40,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 41,
+            "text": "The project has no existing shape for an entry in `actions`, so a minimal one is chosen and stated in the final note.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 42,
+            "text": "\"Nothing about permissions\" means no role check is added, on the button or on the data.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

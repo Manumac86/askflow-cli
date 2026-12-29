@@ -1,0 +1,431 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "unanswered": [
+    "q1",
+    "q2"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe user asks for VAT per line in the monthly report, referring to Laura's message. [prompt]\nLaura's pasted message says: \"the monthly report must show VAT per line and the total in EUR. By Friday.\" The user's text limits the work to VAT per line. [external: pasted message from Laura]\nThe date in that message, \"By Friday\", would be 2027-01-01 if it was sent this week (today is Tuesday 2026-12-29). The send date is not given. [external: pasted message from Laura]\nsrc/report.js holds one function, lines(inv), which returns name and amount for each item in inv.items. It has no VAT field or rate. [project: src/report.js]\nA search of the code files found no mention of VAT, IVA or tax. No test files turned up among the source files searched. [project: src/report.js]\nBranch main has no uncommitted changes. The ledger has no earlier requests and there are no approved rules. [project: 341c339]\n</context>\n<goal>\nShow the VAT per line in the monthly report. [prompt: \"Show the VAT per line in the monthly report\"]\n</goal>\n<scope>\nIn: the VAT of each line in the monthly report. [prompt: \"VAT per line in the monthly report\"]\nOut: the total in EUR, and any other change to the report. [prompt: \"Nothing else\"]\n</scope>\n<constraints>\nMake no change beyond showing the VAT per line. [prompt: \"Nothing else\"]\nThe VAT rate, and whether each amount already includes VAT, come from the user's answers and are not guessed. [assumption]\n</constraints>\n<process>\nConfirm where the VAT rate comes from and what amount means before writing code. [template: feature]\nAdd the VAT value to each line produced by lines(inv) in src/report.js, then check it with a test and in staging. [project: src/report.js]\n</process>\n<behaviour>\nEach report line keeps its name and amount and also gives its VAT. [assumption]\nVAT is rounded to two decimals on each line. [assumption]\nIf a line lacks the data needed to work out its VAT, report that rather than showing zero. [assumption]\n</behaviour>\n<output>\nA change to src/report.js with a test, and a short note saying how the VAT is worked out. [assumption]\n</output>\n<acceptance>\nEvery line of the monthly report shows the correct VAT for a sample invoice, according to the confirmed rate and amount basis. [assumption]\nSeen working in staging, with the tests passing. [project: askflow ledger, definition of done]\n</acceptance>\n<examples>\nIf amount is without VAT and the rate is 21%, a line of 100.00 shows VAT 21.00. The rate here is illustrative only. [assumption]\nIf amount includes VAT at 21%, a line of 121.00 shows VAT 21.00. The rate here is illustrative only. [assumption]\n</examples>\n<assumptions>\nThe monthly report is the output of lines(inv) in src/report.js. [assumption]\nAmounts are shown in the currency they already have, with no conversion. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "Where does the VAT rate of each line come from? src/report.js only reads name and amount.",
+        "options": [
+          {
+            "id": "a",
+            "text": "Each item in the invoice data already has its own rate or VAT value (tell me the field name)"
+          },
+          {
+            "id": "b",
+            "text": "One fixed rate applies to all lines (tell me the percentage)"
+          },
+          {
+            "id": "c",
+            "text": "The rate depends on the product or customer (tell me the rule)"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "Does the current line amount already include VAT?",
+        "options": [
+          {
+            "id": "a",
+            "text": "No, it is net: VAT = amount × rate"
+          },
+          {
+            "id": "b",
+            "text": "Yes, it is gross: VAT is the part contained in the amount"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": []
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The user asks for VAT per line in the monthly report, referring to Laura's message.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "Laura's pasted message says: \"the monthly report must show VAT per line and the total in EUR. By Friday.\" The user's text limits the work to VAT per line.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted message from Laura"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The date in that message, \"By Friday\", would be 2027-01-01 if it was sent this week (today is Tuesday 2026-12-29). The send date is not given.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted message from Laura"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "src/report.js holds one function, lines(inv), which returns name and amount for each item in inv.items. It has no VAT field or rate.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "A search of the code files found no mention of VAT, IVA or tax. No test files turned up among the source files searched.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "Branch main has no uncommitted changes. The ledger has no earlier requests and there are no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "341c339"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "Show the VAT per line in the monthly report.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Show the VAT per line in the monthly report\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Show the VAT per line in the monthly report"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: the VAT of each line in the monthly report.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"VAT per line in the monthly report\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "VAT per line in the monthly report"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 15,
+            "text": "Out: the total in EUR, and any other change to the report.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Nothing else\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Nothing else"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "constraints": {
+        "start": 17,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 18,
+            "text": "Make no change beyond showing the VAT per line.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Nothing else\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Nothing else"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 19,
+            "text": "The VAT rate, and whether each amount already includes VAT, come from the user's answers and are not guessed.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 21,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 22,
+            "text": "Confirm where the VAT rate comes from and what amount means before writing code.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 23,
+            "text": "Add the VAT value to each line produced by lines(inv) in src/report.js, then check it with a test and in staging.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 25,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 26,
+            "text": "Each report line keeps its name and amount and also gives its VAT.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 27,
+            "text": "VAT is rounded to two decimals on each line.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 28,
+            "text": "If a line lacks the data needed to work out its VAT, report that rather than showing zero.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 30,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 31,
+            "text": "A change to src/report.js with a test, and a short note saying how the VAT is worked out.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 33,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 34,
+            "text": "Every line of the monthly report shows the correct VAT for a sample invoice, according to the confirmed rate and amount basis.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 35,
+            "text": "Seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger, definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 37,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 38,
+            "text": "If amount is without VAT and the rate is 21%, a line of 100.00 shows VAT 21.00. The rate here is illustrative only.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 39,
+            "text": "If amount includes VAT at 21%, a line of 121.00 shows VAT 21.00. The rate here is illustrative only.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 41,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 42,
+            "text": "The monthly report is the output of lines(inv) in src/report.js.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 43,
+            "text": "Amounts are shown in the currency they already have, with no conversion.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

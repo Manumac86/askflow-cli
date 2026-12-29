@@ -1,0 +1,454 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: No caller of `upload` was found, so the crash was not traced or confirmed.; The bug template guide (askflow guide gate0) could not be run, so the questions are tagged `other`."
+  ],
+  "unanswered": [
+    "q1",
+    "q2"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "bug",
+    "contract": "<contract type=\"bug\">\n<context>\nThe issue reports that uploading a PNG over 5 MB crashes the app. [external: pasted issue]\nThe issue asks for big images to be resized automatically to 1920 px wide. [external: pasted issue]\nThe only source file found by the search is src/upload.js. Its `upload(file)` throws `Error('too big')` when `file.size > 5e6`, for any file type, and otherwise returns the file unchanged. [project: src/upload.js]\nThe likely cause of the reported crash is that this error is not caught. No caller of `upload` was found, so this is not confirmed. [project: src/upload.js]\nNo resizing code was found. No test file or package manifest turned up in the searches, which were limited to common file types. [project: src/upload.js]\nThe branch is main with no uncommitted changes. The commits are 853d4cb \"Add the app code\" and b76d0ea \"Start the demo app\". [project: 853d4cb]\nThe ledger defines done as \"Seen working in staging, with the tests passing\". [project: ledger]\n</context>\n<goal>\nPrepare a fix for the issue the user gave, with the expected behaviour set by the answer to q1. [prompt: \"Prepare the fix\"]\n</goal>\n<scope>\nIn: the fix for this issue, to the extent confirmed in q1 and q2. [prompt: \"Prepare the fix\"]\nOut: unrelated refactoring or new features. [assumption]\nOut: pushing, publishing, deploying, or replying on the issue. [assumption]\n</scope>\n<constraints>\nKeep the change small and local to the existing code. [assumption]\nAdd no new dependency without saying so and why. [assumption]\n</constraints>\n<process>\nLook for how `upload` is called and reproduce the failure with a file over 5e6 bytes before changing code. [template: bug]\nWrite a test that fails on the current code, then make the change and run it. [template: bug]\nIf the runtime (browser or server) cannot be told from the project, say so before choosing how to handle image data. [assumption]\n</process>\n<behaviour>\nReport what was reproduced and what was only inferred from the code. [template: bug]\nIf something cannot be run or checked, including staging, say so and do not call the work done. [assumption]\n</behaviour>\n<output>\nA local change with its test, plus a short summary of the cause, the change and what remains unverified. [assumption]\n</output>\n<acceptance>\nA file over 5e6 bytes gets the behaviour chosen in q1 and q2, with no unhandled error. [assumption]\nFiles of 5e6 bytes or less are returned unchanged, unless the answers require otherwise. [assumption]\nThe tests pass and the fix is seen working in staging. [project: ledger]\n</acceptance>\n<examples>\nA PNG of more than 5 MB is the reported failing case. [external: pasted issue]\n</examples>\n<assumptions>\n\"Prepare the fix\" means making the change locally for review, not releasing it. [assumption]\n`file` is a browser File or Blob, inferred only from its `size` property. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "The issue asks to resize big images to 1920 px wide. Today the code just throws 'too big' for any file over 5 MB. What should the fix do?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Resize images over 5 MB to 1920 px wide, keeping the aspect ratio and never enlarging, as the issue asks"
+          },
+          {
+            "id": "b",
+            "text": "Only stop the crash: reject the file with a clear message, no resizing"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "If you choose resizing: what should happen to a file that cannot be brought under 5 MB that way (not an image, already 1920 px wide or less, or still too large after resizing)?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Keep the 5 MB limit and reject it with a clear message, without crashing"
+          },
+          {
+            "id": "b",
+            "text": "Accept it even though it is over 5 MB"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "No caller of `upload` was found, so the crash was not traced or confirmed.",
+      "The bug template guide (askflow guide gate0) could not be run, so the questions are tagged `other`."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "bug",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The issue reports that uploading a PNG over 5 MB crashes the app.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted issue"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "The issue asks for big images to be resized automatically to 1920 px wide.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted issue"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The only source file found by the search is src/upload.js. Its `upload(file)` throws `Error('too big')` when `file.size > 5e6`, for any file type, and otherwise returns the file unchanged.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/upload.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The likely cause of the reported crash is that this error is not caught. No caller of `upload` was found, so this is not confirmed.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/upload.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "No resizing code was found. No test file or package manifest turned up in the searches, which were limited to common file types.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/upload.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "The branch is main with no uncommitted changes. The commits are 853d4cb \"Add the app code\" and b76d0ea \"Start the demo app\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "853d4cb"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 9,
+            "text": "The ledger defines done as \"Seen working in staging, with the tests passing\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 11,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 12,
+            "text": "Prepare a fix for the issue the user gave, with the expected behaviour set by the answer to q1.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Prepare the fix\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Prepare the fix"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "scope": {
+        "start": 14,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 15,
+            "text": "In: the fix for this issue, to the extent confirmed in q1 and q2.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Prepare the fix\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Prepare the fix"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 16,
+            "text": "Out: unrelated refactoring or new features.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 17,
+            "text": "Out: pushing, publishing, deploying, or replying on the issue.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 19,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 20,
+            "text": "Keep the change small and local to the existing code.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 21,
+            "text": "Add no new dependency without saying so and why.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 23,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 24,
+            "text": "Look for how `upload` is called and reproduce the failure with a file over 5e6 bytes before changing code.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "Write a test that fails on the current code, then make the change and run it.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 26,
+            "text": "If the runtime (browser or server) cannot be told from the project, say so before choosing how to handle image data.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 28,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 29,
+            "text": "Report what was reproduced and what was only inferred from the code.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 30,
+            "text": "If something cannot be run or checked, including staging, say so and do not call the work done.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 32,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 33,
+            "text": "A local change with its test, plus a short summary of the cause, the change and what remains unverified.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 35,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 36,
+            "text": "A file over 5e6 bytes gets the behaviour chosen in q1 and q2, with no unhandled error.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 37,
+            "text": "Files of 5e6 bytes or less are returned unchanged, unless the answers require otherwise.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 38,
+            "text": "The tests pass and the fix is seen working in staging.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 40,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 41,
+            "text": "A PNG of more than 5 MB is the reported failing case.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted issue"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 43,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 44,
+            "text": "\"Prepare the fix\" means making the change locally for review, not releasing it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 45,
+            "text": "`file` is a browser File or Blob, inferred only from its `size` property.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

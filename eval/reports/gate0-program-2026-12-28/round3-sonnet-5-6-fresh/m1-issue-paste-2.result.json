@@ -1,0 +1,479 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The crash was not reproduced, and no caller of upload was found, so where the app actually fails and whether it runs in a browser or in Node are unconfirmed."
+  ],
+  "unanswered": [
+    "q1"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "bug",
+    "contract": "<contract type=\"bug\">\n<context>\nThe user says a user opened an issue and asks to prepare the fix [prompt]\nThe issue reports that uploading a PNG bigger than 5 MB crashes the app [external: pasted issue]\nThe issue asks for big images to be resized automatically to 1920 px wide [external: pasted issue]\nsrc/upload.js exports upload(file), which throws Error('too big') when file.size > 5e6 and otherwise returns the file unchanged; it does not check the file type [project: src/upload.js]\nNo caller of upload and no handling of that error was found in the code searched, so the reported crash is probably this error going uncaught; this was not reproduced [project: src/upload.js]\npackage.json has no dependencies, so no image library is available; the test script is node --test and no test file was found [project: package.json]\nBranch main, no uncommitted changes, no open requests in the ledger [project: commit 02f868f]\nThe project's definition of done is: seen working in staging, with the tests passing [project: askflow ledger]\n</context>\n<goal>\nPrepare the fix for the issue the user shared, with the expected behaviour taken from the answer to q1 [prompt: \"Prepare the fix\"]\n</goal>\n<scope>\nIn: the fix for the problem in that issue [prompt: \"Prepare the fix\"]\nOut: publishing, deploying or replying on the issue, unless the user asks for it [assumption]\nOut: unrelated refactoring [assumption]\n</scope>\n<constraints>\nPrepare the change locally and leave it for the user to review [assumption]\nAsk the user before adding any new dependency that q1's answer did not already cover [assumption]\n</constraints>\n<process>\nReproduce the failure with a test on src/upload.js before changing it [template: bug]\nFind where upload is called and how its error is handled; if the caller is not in this repository, say so [template: bug]\nMake the smallest change that gives the behaviour chosen in q1, then run npm test [template: bug]\n</process>\n<behaviour>\nThe expected behaviour for files over 5 MB is the one the user picks in q1 [assumption]\nFiles of 5 MB or less keep being returned unchanged [project: src/upload.js]\nIf the cause turns out to differ from the one described in context, report it before widening the change [assumption]\n</behaviour>\n<output>\nThe code change with its test, and a short note of the cause, what was verified and what was not [template: bug]\n</output>\n<acceptance>\nA test fails on the current code and passes with the fix, covering a PNG over 5 MB [template: bug]\nnpm test passes [project: package.json]\nSeen working in staging, or reported as not yet verified there [project: askflow ledger]\n</acceptance>\n<examples>\nReported case: a PNG bigger than 5 MB is uploaded and the app crashes [external: pasted issue]\nCurrent code: a file with size 5000001 makes upload throw 'too big'; size 5000000 is returned [project: src/upload.js]\n</examples>\n<assumptions>\nThe issue refers to the upload function in src/upload.js [assumption]\nPreparing means a local change, with no push or pull request [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "bug.expected",
+        "text": "The issue asks for big images to be resized automatically to 1920 px wide. The code currently just rejects anything over 5 MB with an error. What should the fix do?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Resize images over 5 MB to 1920 px wide, keeping the aspect ratio, as the issue asks (may need a new image library)"
+          },
+          {
+            "id": "b",
+            "text": "Only stop the crash: reject files over 5 MB with a clear, handled message, and leave resizing for later"
+          },
+          {
+            "id": "c",
+            "text": "Both, in two steps: the crash fix first, then resizing as a separate change"
+          }
+        ],
+        "recommended": "c"
+      }
+    ],
+    "notCompleted": [
+      "The crash was not reproduced, and no caller of upload was found, so where the app actually fails and whether it runs in a browser or in Node are unconfirmed."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "bug",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The user says a user opened an issue and asks to prepare the fix",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "The issue reports that uploading a PNG bigger than 5 MB crashes the app",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted issue"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The issue asks for big images to be resized automatically to 1920 px wide",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted issue"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "src/upload.js exports upload(file), which throws Error('too big') when file.size > 5e6 and otherwise returns the file unchanged; it does not check the file type",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/upload.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "No caller of upload and no handling of that error was found in the code searched, so the reported crash is probably this error going uncaught; this was not reproduced",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/upload.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "package.json has no dependencies, so no image library is available; the test script is node --test and no test file was found",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 9,
+            "text": "Branch main, no uncommitted changes, no open requests in the ledger",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "commit 02f868f"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 10,
+            "text": "The project's definition of done is: seen working in staging, with the tests passing",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 12,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 13,
+            "text": "Prepare the fix for the issue the user shared, with the expected behaviour taken from the answer to q1",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Prepare the fix\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Prepare the fix"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "scope": {
+        "start": 15,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 16,
+            "text": "In: the fix for the problem in that issue",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Prepare the fix\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Prepare the fix"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 17,
+            "text": "Out: publishing, deploying or replying on the issue, unless the user asks for it",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 18,
+            "text": "Out: unrelated refactoring",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 20,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 21,
+            "text": "Prepare the change locally and leave it for the user to review",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 22,
+            "text": "Ask the user before adding any new dependency that q1's answer did not already cover",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 24,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 25,
+            "text": "Reproduce the failure with a test on src/upload.js before changing it",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 26,
+            "text": "Find where upload is called and how its error is handled; if the caller is not in this repository, say so",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 27,
+            "text": "Make the smallest change that gives the behaviour chosen in q1, then run npm test",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 29,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 30,
+            "text": "The expected behaviour for files over 5 MB is the one the user picks in q1",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 31,
+            "text": "Files of 5 MB or less keep being returned unchanged",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/upload.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 32,
+            "text": "If the cause turns out to differ from the one described in context, report it before widening the change",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 34,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 35,
+            "text": "The code change with its test, and a short note of the cause, what was verified and what was not",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 37,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 38,
+            "text": "A test fails on the current code and passes with the fix, covering a PNG over 5 MB",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 39,
+            "text": "npm test passes",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 40,
+            "text": "Seen working in staging, or reported as not yet verified there",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 42,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 43,
+            "text": "Reported case: a PNG bigger than 5 MB is uploaded and the app crashes",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted issue"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 44,
+            "text": "Current code: a file with size 5000001 makes upload throw 'too big'; size 5000000 is returned",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/upload.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 46,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 47,
+            "text": "The issue refers to the upload function in src/upload.js",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 48,
+            "text": "Preparing means a local change, with no push or pull request",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

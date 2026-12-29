@@ -1,0 +1,437 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: `askflow guide gate0` was not run (no command access), so the research template was applied from general knowledge and q1 is tagged `other`.; The app source could not be located with the permitted searches, so the language and sending method beyond package.json are unconfirmed."
+  ],
+  "unanswered": [
+    "q1"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "research",
+    "contract": "<contract type=\"research\">\n<context>\nThe project notes say about 2,000 transactional emails are sent a month and that customer data must stay in the EU. [project: CLAUDE.md]\nThe project is a demo app: package.json (ES modules, tests with node --test) declares no dependencies. [project: package.json]\nA search of the code and docs file types for common email provider names and mail terms matched only CLAUDE.md, so no current provider or sending code was found. [project: CLAUDE.md]\nA commit is named \"Add the app code\", but no JavaScript or TypeScript source files were found by the searches run. [project: commit c097a06]\nA .env file exists and was not read, so it is unknown whether it configures a mail provider. [project: .env, not read]\nThe ledger has no open requests and there are no approved rules. [project: askflow gate0 facts]\n</context>\n<goal>\nRecommend which email provider to use for this project's transactional emails. [prompt]\n</goal>\n<scope>\nIn: a comparison of a short list of providers and one recommendation with a runner-up. [assumption]\nOut: signing up, changing code or configuration, DNS changes and sending any email. [assumption]\n</scope>\n<constraints>\nCustomer data is to stay in the EU, as the project notes state. [assumption]\nThe choice is sized for about 2,000 transactional emails a month, as the project notes state. [assumption]\nWhat the EU requirement demands of the provider's company and subprocessors follows the answer to q1. [assumption]\n</constraints>\n<process>\nCheck each candidate's current pricing, EU data residency, data processing agreement and subprocessor list on the provider's own pages. [template: research]\nCheck where message content, recipient addresses, logs and support access are stored or handled, not only where mail is sent from. [assumption]\nMark anything that could not be verified as unverified, and do not fill it from memory. [template: research]\n</process>\n<behaviour>\nState plainly when a provider's EU claim covers only part of the data. [assumption]\nIf no candidate meets the EU requirement as answered, say so instead of relaxing it. [assumption]\n</behaviour>\n<output>\nA short answer in the conversation: the recommendation first, then a comparison table (monthly cost at 2,000 emails, company jurisdiction, data location, DPA, API or SMTP support) with source links and the date checked. [assumption]\n</output>\n<acceptance>\nOne provider is recommended, with the reason and the main trade-off against the runner-up. [assumption]\nEvery price and data residency claim has a source link or is marked unverified. [template: research]\nThe recommended provider meets the EU requirement as answered in q1. [assumption]\n</acceptance>\n<examples>\nNot applicable: the request is a single choice question and the user gave no example. [prompt]\n</examples>\n<assumptions>\nThe user wants a recommendation now, not an integration. [assumption]\nAmong providers that meet the EU requirement, deliverability and ease of use from a Node app matter more than small price differences at this volume. [assumption]\nNo provider is already under contract or ruled out. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "Your project notes say customer data must stay in the EU. How strict is that for the email provider?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Data stored and processed in the EU is enough; a US-owned provider with an EU region and a DPA is acceptable"
+          },
+          {
+            "id": "b",
+            "text": "The provider must also be an EU company, with no non-EU subprocessors handling customer data"
+          },
+          {
+            "id": "c",
+            "text": "I am not sure: compare both kinds and show the difference"
+          }
+        ],
+        "recommended": "c"
+      }
+    ],
+    "notCompleted": [
+      "`askflow guide gate0` was not run (no command access), so the research template was applied from general knowledge and q1 is tagged `other`.",
+      "The app source could not be located with the permitted searches, so the language and sending method beyond package.json are unconfirmed."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "research",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The project notes say about 2,000 transactional emails are sent a month and that customer data must stay in the EU.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "CLAUDE.md"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "The project is a demo app: package.json (ES modules, tests with node --test) declares no dependencies.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "A search of the code and docs file types for common email provider names and mail terms matched only CLAUDE.md, so no current provider or sending code was found.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "CLAUDE.md"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "A commit is named \"Add the app code\", but no JavaScript or TypeScript source files were found by the searches run.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "commit c097a06"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "A .env file exists and was not read, so it is unknown whether it configures a mail provider.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".env, not read"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "The ledger has no open requests and there are no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow gate0 facts"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "Recommend which email provider to use for this project's transactional emails.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: a comparison of a short list of providers and one recommendation with a runner-up.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 15,
+            "text": "Out: signing up, changing code or configuration, DNS changes and sending any email.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 17,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 18,
+            "text": "Customer data is to stay in the EU, as the project notes state.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 19,
+            "text": "The choice is sized for about 2,000 transactional emails a month, as the project notes state.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "What the EU requirement demands of the provider's company and subprocessors follows the answer to q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 22,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 23,
+            "text": "Check each candidate's current pricing, EU data residency, data processing agreement and subprocessor list on the provider's own pages.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 24,
+            "text": "Check where message content, recipient addresses, logs and support access are stored or handled, not only where mail is sent from.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "Mark anything that could not be verified as unverified, and do not fill it from memory.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 27,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 28,
+            "text": "State plainly when a provider's EU claim covers only part of the data.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 29,
+            "text": "If no candidate meets the EU requirement as answered, say so instead of relaxing it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 31,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 32,
+            "text": "A short answer in the conversation: the recommendation first, then a comparison table (monthly cost at 2,000 emails, company jurisdiction, data location, DPA, API or SMTP support) with source links and the date checked.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 34,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 35,
+            "text": "One provider is recommended, with the reason and the main trade-off against the runner-up.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 36,
+            "text": "Every price and data residency claim has a source link or is marked unverified.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 37,
+            "text": "The recommended provider meets the EU requirement as answered in q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 39,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 40,
+            "text": "Not applicable: the request is a single choice question and the user gave no example.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 42,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 43,
+            "text": "The user wants a recommendation now, not an integration.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 44,
+            "text": "Among providers that meet the EU requirement, deliverability and ease of use from a Node app matter more than small price differences at this volume.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 45,
+            "text": "No provider is already under contract or ruled out.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

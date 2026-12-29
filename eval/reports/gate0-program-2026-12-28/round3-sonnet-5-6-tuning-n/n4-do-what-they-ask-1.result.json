@@ -1,0 +1,472 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: Not checked: how the app is run or deployed to staging. No instructions for it were found in the files searched."
+  ],
+  "unanswered": [
+    "q1",
+    "q2"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe user pasted a message signed Marco and wrote \"do what they ask\". [prompt]\nPasted request 1: \"the login page should remember the email address\". [external: pasted message from Marco]\nPasted request 2: \"sessions should last 30 days instead of 1 day\". [external: pasted message from Marco]\n`src/login.js` only exports `loginForm`, which returns `{ email: '', password: '' }`. No page markup, submit handler or storage of the address was found in `src/*.js`. [project: src/login.js]\n`src/session.js` only exports `SESSION_DAYS = 1`. The search of the source files found no other use of it. [project: src/session.js]\nNo test files matching `test*/**/*.js` were found. [project: file search]\nBranch is `main` with no uncommitted changes; the latest commit is b0e3647 \"Add the app code\". [project: b0e3647]\nThe ledger has no open requests and there are no approved rules. [project: ledger]\n</context>\n<goal>\nDo what is asked in the pasted message, limited to the requests the user confirms. [prompt: \"do what they ask\"]\n</goal>\n<scope>\nIn: only the requests the user confirms in answer to q1. [assumption]\nOut: any change beyond the confirmed requests, including unrelated refactoring. [assumption]\n</scope>\n<constraints>\nKeep the change small and follow the style of the current code. [assumption]\nDo not store passwords anywhere new. [assumption]\nDo not publish or deploy without the user's approval. [assumption]\n</constraints>\n<process>\nWait for the answers to the questions before changing code. [template: feature]\nBefore editing, check where `loginForm` and `SESSION_DAYS` are consumed; if nothing consumes them, tell the user that changing them alone may have no visible effect. [project: src/login.js, src/session.js]\nAdd tests for the confirmed behaviour, since none were found. [assumption]\n</process>\n<behaviour>\nReport plainly what was changed, what was verified and what could not be verified. [assumption]\nIf the code lacks the part needed for a confirmed request, say so instead of inventing a larger design without asking. [assumption]\n</behaviour>\n<output>\nThe code change in the working tree with its tests, and a short summary for the user. [assumption]\nNo reply to Marco is sent. [assumption]\n</output>\n<acceptance>\nEach confirmed request is seen working in staging, with the tests passing. [project: ledger]\nIf there is no way to reach staging or run tests from this project, that is stated and the work is not reported as done. [assumption]\n</acceptance>\n<examples>\nNot applicable: the user gave no examples and the behaviour depends on the answers to the questions. [assumption]\n</examples>\n<assumptions>\nThe pasted message is about this project. [assumption]\nThe confirmed requests are set by the answer to q1, and the way the address is kept by the answer to q2. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "Which of Marco's requests should I do?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Both: the login page remembers the email address, and sessions last 30 days instead of 1"
+          },
+          {
+            "id": "b",
+            "text": "Only remember the email address on the login page"
+          },
+          {
+            "id": "c",
+            "text": "Only make sessions last 30 days"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "If the email is to be remembered, how should it work? This matters on shared computers.",
+        "options": [
+          {
+            "id": "a",
+            "text": "Only when the user ticks a \"Remember my email\" box, saved in that browser"
+          },
+          {
+            "id": "b",
+            "text": "Always, saved in that browser after login"
+          },
+          {
+            "id": "c",
+            "text": "Not applicable: I'm not doing the email request"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "Not checked: how the app is run or deployed to staging. No instructions for it were found in the files searched."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The user pasted a message signed Marco and wrote \"do what they ask\".",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "Pasted request 1: \"the login page should remember the email address\".",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted message from Marco"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "Pasted request 2: \"sessions should last 30 days instead of 1 day\".",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted message from Marco"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "`src/login.js` only exports `loginForm`, which returns `{ email: '', password: '' }`. No page markup, submit handler or storage of the address was found in `src/*.js`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/login.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "`src/session.js` only exports `SESSION_DAYS = 1`. The search of the source files found no other use of it.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/session.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "No test files matching `test*/**/*.js` were found.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "file search"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 9,
+            "text": "Branch is `main` with no uncommitted changes; the latest commit is b0e3647 \"Add the app code\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "b0e3647"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 10,
+            "text": "The ledger has no open requests and there are no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 12,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 13,
+            "text": "Do what is asked in the pasted message, limited to the requests the user confirms.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"do what they ask\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "do what they ask"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "scope": {
+        "start": 15,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 16,
+            "text": "In: only the requests the user confirms in answer to q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 17,
+            "text": "Out: any change beyond the confirmed requests, including unrelated refactoring.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 19,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 20,
+            "text": "Keep the change small and follow the style of the current code.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 21,
+            "text": "Do not store passwords anywhere new.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 22,
+            "text": "Do not publish or deploy without the user's approval.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 24,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 25,
+            "text": "Wait for the answers to the questions before changing code.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 26,
+            "text": "Before editing, check where `loginForm` and `SESSION_DAYS` are consumed; if nothing consumes them, tell the user that changing them alone may have no visible effect.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/login.js, src/session.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 27,
+            "text": "Add tests for the confirmed behaviour, since none were found.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 29,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 30,
+            "text": "Report plainly what was changed, what was verified and what could not be verified.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 31,
+            "text": "If the code lacks the part needed for a confirmed request, say so instead of inventing a larger design without asking.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 33,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 34,
+            "text": "The code change in the working tree with its tests, and a short summary for the user.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 35,
+            "text": "No reply to Marco is sent.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 37,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 38,
+            "text": "Each confirmed request is seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 39,
+            "text": "If there is no way to reach staging or run tests from this project, that is stated and the work is not reported as done.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 41,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 42,
+            "text": "Not applicable: the user gave no examples and the behaviour depends on the answers to the questions.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 44,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 45,
+            "text": "The pasted message is about this project.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 46,
+            "text": "The confirmed requests are set by the answer to q1, and the way the address is kept by the answer to q2.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

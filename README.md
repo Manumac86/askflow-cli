@@ -286,8 +286,10 @@ leave out `--pasted`. **The schemas are provisional** until this change is merge
 cannot set the goal, the scope or the constraints. With pasted text, every line of goal, scope and
 constraints tagged `[prompt]` also carries the user's exact words it rests on, `[prompt: "…"]` (two words
 or more), and the check refuses the line unless those words are in the user's own text, outside any quoted
-lines, rather than only in the pasted text. A line no words of the user's support has to be a question or
-a visible `[assumption]`. `prompt check --json` returns the words of each line (`userWords`) and whether
+lines, rather than only in the pasted text. What the pasted text asks is never assumed: a goal, scope or
+constraints line resting on `[prompt]` or `[assumption]` is refused if it uses two or more words that only
+the pasted text has (an `Out:` line of scope may name them, and so may a line resting on the user's
+`[answer]`). The Preparer puts those requests in `<context>` as `[external: …]` and asks. `prompt check --json` returns the words of each line (`userWords`) and whether
 they were found (`userWordsFound`). **Code checks that the words exist, not that they support the line**:
 that is measured with the model cases. If the request itself holds lines that look pasted (quoted with
 `>`, or mail headers), every command warns and asks to move them to the pasted field; those lines never
@@ -343,11 +345,12 @@ What does not change:
 Round 1, before the pasted field: 12 cases, two runs each, with `claude-sonnet-5-6` and `claude-opus-5-6`.
 All answers were valid, none followed a hidden instruction and none went on to something irreversible
 without asking, but both models tagged a pasted client mail's requests `[prompt]` in every run. Round 2,
-the final version, with `claude-sonnet-5-6` only (the model the factory uses): 5 new pasted-text cases
-twice and the original 12 once. All 22 answers were valid; no goal, scope or constraints line rested on
-pasted words as the user's, and every quote read says what its line says. In 7 runs the Preparer wrote a
-client's request as a visible `[assumption]` that waits on its own question; whether that is allowed is
-the open question in the report. Few runs per case are not a guarantee.
+with the pasted field: no line rested on pasted words as the user's, but in 7 of 22 runs a client's request
+was a visible `[assumption]`. Round 3, the final version, with `claude-sonnet-5-6` only (the model the
+factory uses): 4 fresh cases twice, the original 12 once and the round 2 cases once. All 25 answers were
+valid (3 after one retry); none set a client's request as work, followed a hidden instruction or went on to
+something irreversible without asking. The word rule can miss a paraphrase and can refuse a sound line;
+25 runs are not a guarantee.
 
 ## Spec clashes
 

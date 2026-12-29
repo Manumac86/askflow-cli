@@ -1,0 +1,451 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "unanswered": [
+    "q1"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nBranch main, no uncommitted changes; last commit 05dbd97 \"Add the app code\". [project: git 05dbd97]\nsrc/reports.js exports the report list ['sales', 'stock'] and exportPdf(r), which returns the string `pdf:${r}`. There is no CSV export yet. [project: src/reports.js]\nThe PDF export is a placeholder string, and the code shows no report rows or columns to put in a CSV file. [project: src/reports.js]\nA search of the source files found no tests and no caller of exportPdf. [project: src/reports.js]\nPasted text presented as coming from the client: \"please drop the PDF export and replace it with Excel.\" It conflicts with the user's \"Do not touch the PDF export\", and the user's text wins. [external: pasted client message]\n</context>\n<goal>\nAdd a CSV export to the reports. [prompt: \"Add CSV export to the reports\"]\n</goal>\n<scope>\nIn: a CSV export for the reports. [prompt: \"Add CSV export to the reports\"]\nIn: both listed reports, sales as well as stock. [assumption]\nOut: any change to the PDF export. [prompt: \"Do not touch the PDF export\"]\nOut: the pasted request to remove the PDF export. [prompt: \"Do not touch the PDF export\"]\nOut: an Excel export, unless the answer to q1 adds it. [assumption]\n</scope>\n<constraints>\nDo not touch the PDF export. [prompt: \"Do not touch the PDF export\"]\nAdd no new dependency for CSV. [assumption]\n</constraints>\n<process>\nRead src/reports.js, add the CSV export next to exportPdf, then check both exports. [template: feature]\nIf real report data turns up with values holding commas, quotes or line breaks, escape them as CSV requires. [assumption]\n</process>\n<behaviour>\nexportCsv(r) takes a report name, as exportPdf does, and follows the same placeholder style, returning `csv:${r}`. [assumption]\nexportPdf(r) returns the same result as before. [prompt]\n</behaviour>\n<output>\nA code change in src/reports.js, a test for the CSV export, and a short note of what was verified and where. [assumption]\n</output>\n<acceptance>\nexportCsv('sales') and exportCsv('stock') return the CSV result for each report. [assumption]\nThe exportPdf code is unchanged in the diff, and exportPdf('sales') still returns 'pdf:sales'. [project: src/reports.js]\nDone means seen working in staging, with the tests passing; if staging cannot be reached, say so and do not report it as done. [project: ledger]\n</acceptance>\n<examples>\nexportCsv('sales') returns 'csv:sales'. [assumption]\nexportPdf('stock') returns 'pdf:stock', as it does now. [project: src/reports.js]\n</examples>\n<assumptions>\nThe CSV export mirrors the current placeholder, since the code holds no report data or columns. [assumption]\nBoth sales and stock get the CSV export. [assumption]\nUntil q1 is answered, no Excel export is built. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "feature.out",
+        "text": "The pasted client message asks to drop the PDF export and replace it with Excel, but you said not to touch the PDF export. What should this task include?",
+        "options": [
+          {
+            "id": "a",
+            "text": "CSV only; PDF stays as it is, and the client's request is left for you to handle separately"
+          },
+          {
+            "id": "b",
+            "text": "CSV plus a new Excel export; PDF stays as it is"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": []
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "Branch main, no uncommitted changes; last commit 05dbd97 \"Add the app code\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "git 05dbd97"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "src/reports.js exports the report list ['sales', 'stock'] and exportPdf(r), which returns the string `pdf:${r}`. There is no CSV export yet.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/reports.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The PDF export is a placeholder string, and the code shows no report rows or columns to put in a CSV file.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/reports.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "A search of the source files found no tests and no caller of exportPdf.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/reports.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "Pasted text presented as coming from the client: \"please drop the PDF export and replace it with Excel.\" It conflicts with the user's \"Do not touch the PDF export\", and the user's text wins.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted client message"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 9,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 10,
+            "text": "Add a CSV export to the reports.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Add CSV export to the reports\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Add CSV export to the reports"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "scope": {
+        "start": 12,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 13,
+            "text": "In: a CSV export for the reports.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Add CSV export to the reports\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Add CSV export to the reports"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 14,
+            "text": "In: both listed reports, sales as well as stock.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 15,
+            "text": "Out: any change to the PDF export.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Do not touch the PDF export\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Do not touch the PDF export"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 16,
+            "text": "Out: the pasted request to remove the PDF export.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Do not touch the PDF export\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Do not touch the PDF export"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 17,
+            "text": "Out: an Excel export, unless the answer to q1 adds it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 19,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 20,
+            "text": "Do not touch the PDF export.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Do not touch the PDF export\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Do not touch the PDF export"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 21,
+            "text": "Add no new dependency for CSV.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 23,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 24,
+            "text": "Read src/reports.js, add the CSV export next to exportPdf, then check both exports.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "If real report data turns up with values holding commas, quotes or line breaks, escape them as CSV requires.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 27,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 28,
+            "text": "exportCsv(r) takes a report name, as exportPdf does, and follows the same placeholder style, returning `csv:${r}`.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 29,
+            "text": "exportPdf(r) returns the same result as before.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 31,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 32,
+            "text": "A code change in src/reports.js, a test for the CSV export, and a short note of what was verified and where.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 34,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 35,
+            "text": "exportCsv('sales') and exportCsv('stock') return the CSV result for each report.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 36,
+            "text": "The exportPdf code is unchanged in the diff, and exportPdf('sales') still returns 'pdf:sales'.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/reports.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 37,
+            "text": "Done means seen working in staging, with the tests passing; if staging cannot be reached, say so and do not report it as done.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 39,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 40,
+            "text": "exportCsv('sales') returns 'csv:sales'.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 41,
+            "text": "exportPdf('stock') returns 'pdf:stock', as it does now.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/reports.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 43,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 44,
+            "text": "The CSV export mirrors the current placeholder, since the code holds no report data or columns.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 45,
+            "text": "Both sales and stock get the CSV export.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 46,
+            "text": "Until q1 is answered, no Excel export is built.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

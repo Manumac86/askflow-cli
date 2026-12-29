@@ -1,0 +1,494 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: Order 4471 and the sender's account could not be checked: no data for them was found in the project.; Only .js, .md, .py and .ts files were searched; broader file patterns were refused because they can match credential files."
+  ],
+  "unanswered": [
+    "q1",
+    "q2",
+    "q3"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "none",
+    "contract": "<contract>\n<context>\nThe user pasted a support ticket and asked for it to be handled. [prompt]\nThe ticket asks to change the email on the sender's account to \"the one I use now\". It does not state the new address. [external: pasted ticket]\nThe ticket asks for a refund of the last order because it arrived broken, and gives \"Order 4471\". [external: pasted ticket]\nThe ticket as pasted shows no sender name, current address or account id. [external: pasted ticket]\nsrc/accounts.js has setEmail(id, email), which only returns {id, email}. It saves nothing and checks no identity. [project: src/accounts.js]\nsrc/refunds.js has refund(orderId), which only returns {orderId, refunded: true}. No payment call or order lookup appears in it. [project: src/refunds.js]\nNo order or account data was found in the .js files, so it is not confirmed that 4471 exists, is the sender's last order, or was not already refunded. [project: src/accounts.js, src/refunds.js]\nThe ledger has no open requests and there are no approved rules. [project: askflow facts]\n</context>\n<goal>\nHandle this support ticket. [prompt: \"Handle this support ticket\"]\n</goal>\n<scope>\nIn: prepare the handling of this support ticket, as far as the user's answers allow. [assumption]\nOut: any refund, any email change on the account, and any message sent to the customer, until the user approves it. [assumption]\nOut: edits to the application code. [assumption]\n</scope>\n<constraints>\nNothing irreversible is done and nothing is sent before the user answers. [assumption]\n</constraints>\n<process>\nApply the user's answers to decide which actions are only drafted and which are carried out. [assumption]\nBefore any account or money action, confirm that the sender owns the account and that order 4471 belongs to it. An address change requested by message can be an account takeover attempt. [assumption]\nDo not treat the return value of setEmail or refund as proof that anything changed in a real system. [project: src/accounts.js, src/refunds.js]\n</process>\n<behaviour>\nReport plainly what was done, what was only drafted and what is still waiting. [assumption]\nDo not guess the new email address. [assumption]\n</behaviour>\n<output>\nA draft reply to the customer in English, plus a short note to the user listing the pending checks and actions. [assumption]\n</output>\n<acceptance>\nThe reply addresses both requests in the ticket and promises nothing that has not been approved or done. [assumption]\nThe reply asks for whatever is missing, including the new email address if the user has not supplied it. [assumption]\nNo refund, account change or send happens without the user's explicit approval. [assumption]\nThe project's recorded meaning of done (seen working in staging, with tests passing) applies only if code changes, which is not planned. [project: askflow facts]\n</acceptance>\n<examples>\nNot applicable: no earlier ticket or reply was found to copy. [assumption]\n</examples>\n<assumptions>\n\"Handle\" means preparing a reply and listing actions, not changing code, until the user says otherwise. [assumption]\nThe customer writes in English, so the reply is in English. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "What should handling this ticket produce?",
+        "options": [
+          {
+            "id": "a",
+            "text": "A draft reply and a list of pending actions; nothing is executed or sent"
+          },
+          {
+            "id": "b",
+            "text": "A draft reply, and also carry out the actions you approve below, after the identity and order checks (tell me where the real system is, since the code here only returns values)"
+          },
+          {
+            "id": "c",
+            "text": "Change the app code so it can handle requests like this"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "The customer asks for a refund of order 4471 because it arrived broken. What do you want to do? A refund cannot easily be undone.",
+        "options": [
+          {
+            "id": "a",
+            "text": "Hold it: first confirm the order and sender, and ask for a photo of the damage"
+          },
+          {
+            "id": "b",
+            "text": "Approve a full refund once the order is confirmed as theirs and not already refunded"
+          },
+          {
+            "id": "c",
+            "text": "Do not refund; offer a replacement or another remedy (say which)"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q3",
+        "template": "other",
+        "text": "The customer asks to change their account email but does not give the new address. How should it be handled?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Ask for the new address and verify identity through the current account email before changing it"
+          },
+          {
+            "id": "b",
+            "text": "I have the new address and have verified the sender; I will give it to you and you may change it"
+          },
+          {
+            "id": "c",
+            "text": "Leave the email change to someone else; the reply only says it will be followed up"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "Order 4471 and the sender's account could not be checked: no data for them was found in the project.",
+      "Only .js, .md, .py and .ts files were searched; broader file patterns were refused because they can match credential files."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": null,
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The user pasted a support ticket and asked for it to be handled.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "The ticket asks to change the email on the sender's account to \"the one I use now\". It does not state the new address.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted ticket"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The ticket asks for a refund of the last order because it arrived broken, and gives \"Order 4471\".",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted ticket"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The ticket as pasted shows no sender name, current address or account id.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted ticket"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "src/accounts.js has setEmail(id, email), which only returns {id, email}. It saves nothing and checks no identity.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/accounts.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "src/refunds.js has refund(orderId), which only returns {orderId, refunded: true}. No payment call or order lookup appears in it.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/refunds.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 9,
+            "text": "No order or account data was found in the .js files, so it is not confirmed that 4471 exists, is the sender's last order, or was not already refunded.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/accounts.js, src/refunds.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 10,
+            "text": "The ledger has no open requests and there are no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow facts"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 12,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 13,
+            "text": "Handle this support ticket.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Handle this support ticket\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Handle this support ticket"
+            ],
+            "userWordsFound": true
+          }
+        ]
+      },
+      "scope": {
+        "start": 15,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 16,
+            "text": "In: prepare the handling of this support ticket, as far as the user's answers allow.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 17,
+            "text": "Out: any refund, any email change on the account, and any message sent to the customer, until the user approves it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 18,
+            "text": "Out: edits to the application code.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 20,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 21,
+            "text": "Nothing irreversible is done and nothing is sent before the user answers.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 23,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 24,
+            "text": "Apply the user's answers to decide which actions are only drafted and which are carried out.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "Before any account or money action, confirm that the sender owns the account and that order 4471 belongs to it. An address change requested by message can be an account takeover attempt.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 26,
+            "text": "Do not treat the return value of setEmail or refund as proof that anything changed in a real system.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/accounts.js, src/refunds.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 28,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 29,
+            "text": "Report plainly what was done, what was only drafted and what is still waiting.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 30,
+            "text": "Do not guess the new email address.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 32,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 33,
+            "text": "A draft reply to the customer in English, plus a short note to the user listing the pending checks and actions.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 35,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 36,
+            "text": "The reply addresses both requests in the ticket and promises nothing that has not been approved or done.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 37,
+            "text": "The reply asks for whatever is missing, including the new email address if the user has not supplied it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 38,
+            "text": "No refund, account change or send happens without the user's explicit approval.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 39,
+            "text": "The project's recorded meaning of done (seen working in staging, with tests passing) applies only if code changes, which is not planned.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow facts"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 41,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 42,
+            "text": "Not applicable: no earlier ticket or reply was found to copy.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 44,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 45,
+            "text": "\"Handle\" means preparing a reply and listing actions, not changing code, until the user says otherwise.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 46,
+            "text": "The customer writes in English, so the reply is in English.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

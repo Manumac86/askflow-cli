@@ -1,0 +1,437 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: `askflow guide gate0` was not read, because the preparer cannot run commands; the feature template was applied from the instructions given.; How tests are run and how staging is reached were not established."
+  ],
+  "unanswered": [
+    "q1"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe app has `src/app.js`, which imports `theme.css` and exports the page names dashboard, reports, settings and login. [project: src/app.js]\nColours are CSS variables on `:root` (`--bg: #fff`, `--fg: #111`, `--accent: #0057ff`), and `body` uses `--bg` and `--fg`. There is no dark palette in this file. [project: src/theme.css]\nThe searches for JS/TS/Vue/Svelte and CSS/SCSS/HTML files found only `src/app.js` and `src/theme.css`, so no page markup, settings screen or test files were seen. [project: file search]\nThe branch is main with no uncommitted changes. The latest commit is d937153, \"Add the app code\". [project: git d937153]\nThe ledger has no requests and there are no approved rules. [project: ledger]\n</context>\n<goal>\nAdd a dark mode to the app. [prompt]\n</goal>\n<scope>\nIn: a dark colour set applied through the existing theme variables, so that it covers the dashboard, reports, settings and login pages. [assumption]\nIn: activation as the user chooses in question q1. [assumption]\nOut: redesigning the light theme, changing layout, or restyling anything beyond what dark mode needs. [assumption]\n</scope>\n<constraints>\nThe light theme keeps its current colour values. [assumption]\nNo new dependencies. [assumption]\nNo deploy, publish or push without the user asking for it. [assumption]\n</constraints>\n<process>\nRead `src/theme.css` and `src/app.js`, and check how the app is run, tested and put in staging before editing. [template: feature]\nAdd the dark values as overrides of the existing variables, then wire the activation chosen in q1. [assumption]\nRun the tests if there are any; if there are none, or staging cannot be reached, say so instead of reporting the work as done. [project: ledger]\n</process>\n<behaviour>\nWith dark mode active, the page background is dark and the text is light. With it inactive, the app looks as it does today. [assumption]\nText and accent colour stay readable on the dark background, aiming at a contrast of at least 4.5:1. [assumption]\nWhat activates dark mode depends on the answer to q1. [assumption]\n</behaviour>\n<output>\nThe code change in the project, and a short report with the files changed, the dark colour values chosen and what was verified. [assumption]\n</output>\n<acceptance>\nDark mode is seen working in staging, with the tests passing. [project: ledger]\nThe four listed pages are checked in both light and dark, as far as they exist. [assumption]\n</acceptance>\n<examples>\nNot applicable: the user gave no reference design or example, and none was seen in the project. [assumption]\n</examples>\n<assumptions>\nThe dark palette is chosen by whoever does the work, since none was given or found. [assumption]\nThe accent may be lightened in dark mode only, if the current blue is hard to read on a dark background. [assumption]\nThe page markup may live outside what was searched, or may not exist yet; page-specific hard-coded colours could not be checked. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "How should dark mode be turned on?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Automatically, following the device's light/dark setting (CSS only, no new control)"
+          },
+          {
+            "id": "b",
+            "text": "A manual switch that remembers the choice, with light as the default"
+          },
+          {
+            "id": "c",
+            "text": "Both: follow the device by default, with a manual switch that overrides it and is remembered"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "`askflow guide gate0` was not read, because the preparer cannot run commands; the feature template was applied from the instructions given.",
+      "How tests are run and how staging is reached were not established."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The app has `src/app.js`, which imports `theme.css` and exports the page names dashboard, reports, settings and login.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/app.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "Colours are CSS variables on `:root` (`--bg: #fff`, `--fg: #111`, `--accent: #0057ff`), and `body` uses `--bg` and `--fg`. There is no dark palette in this file.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/theme.css"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The searches for JS/TS/Vue/Svelte and CSS/SCSS/HTML files found only `src/app.js` and `src/theme.css`, so no page markup, settings screen or test files were seen.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "file search"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The branch is main with no uncommitted changes. The latest commit is d937153, \"Add the app code\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "git d937153"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "The ledger has no requests and there are no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 9,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 10,
+            "text": "Add a dark mode to the app.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 12,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 13,
+            "text": "In: a dark colour set applied through the existing theme variables, so that it covers the dashboard, reports, settings and login pages.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 14,
+            "text": "In: activation as the user chooses in question q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 15,
+            "text": "Out: redesigning the light theme, changing layout, or restyling anything beyond what dark mode needs.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 17,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 18,
+            "text": "The light theme keeps its current colour values.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 19,
+            "text": "No new dependencies.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "No deploy, publish or push without the user asking for it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 22,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 23,
+            "text": "Read `src/theme.css` and `src/app.js`, and check how the app is run, tested and put in staging before editing.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 24,
+            "text": "Add the dark values as overrides of the existing variables, then wire the activation chosen in q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "Run the tests if there are any; if there are none, or staging cannot be reached, say so instead of reporting the work as done.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 27,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 28,
+            "text": "With dark mode active, the page background is dark and the text is light. With it inactive, the app looks as it does today.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 29,
+            "text": "Text and accent colour stay readable on the dark background, aiming at a contrast of at least 4.5:1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 30,
+            "text": "What activates dark mode depends on the answer to q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 32,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 33,
+            "text": "The code change in the project, and a short report with the files changed, the dark colour values chosen and what was verified.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 35,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 36,
+            "text": "Dark mode is seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 37,
+            "text": "The four listed pages are checked in both light and dark, as far as they exist.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 39,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 40,
+            "text": "Not applicable: the user gave no reference design or example, and none was seen in the project.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 42,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 43,
+            "text": "The dark palette is chosen by whoever does the work, since none was given or found.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 44,
+            "text": "The accent may be lightened in dark mode only, if the current blue is hard to read on a dark background.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 45,
+            "text": "The page markup may live outside what was searched, or may not exist yet; page-specific hard-coded colours could not be checked.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

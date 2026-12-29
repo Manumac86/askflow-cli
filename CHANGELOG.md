@@ -37,7 +37,9 @@ decides whether to. askflow still makes no model call: the caller runs the Prepa
 - Pasted text has its own field (`--pasted`). With it, every goal, scope and constraints line tagged
   `[prompt]` carries the user's exact words (`[prompt: "…"]`), and the check refuses the line unless they
   are in the user's own text (`--request`), not only in the pasted text. Quoted lines or mail headers in
-  the request bring a warning to move them to the pasted field.
+  the request bring a warning to move them to the pasted field. A goal, scope or constraints line on
+  `[prompt]` or `[assumption]` that uses two or more words only the pasted text has is refused: a client's
+  request is never assumed (an `Out:` line of scope, or a line on `[answer]` or a rule, may name them).
 - Schemas in `schemas/`, with one real output of each in `schemas/examples/`. They are provisional until
   this change is merged.
 - The events it writes use only fields 0.2.1 already reads (`aliases`, and a `source` string that 0.2.1

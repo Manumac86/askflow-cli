@@ -1,0 +1,452 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: Callers of `footer`, the unit of `inv.total` and the test setup could not be established: none was found in the files searched."
+  ],
+  "unanswered": [
+    "q1",
+    "q2",
+    "q3"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe user pasted a message signed by Laura and asked for the work to be prepared. [prompt]\nLaura's request, quoted as data: \"at the bottom of each invoice, the amount could appear in euros rather than dollars\". [external: pasted message from Laura]\nThe only invoice code found by searching is `footer` in src/invoice.js, which returns `Total: $` followed by `inv.total` with two decimals. [project: src/invoice.js]\nThe searches found no exchange rate, currency field, test file or caller of `footer`. They covered common source and document file types only. [project: src/invoice.js]\nThe branch is main with nothing uncommitted; the last commits are b9c4c38 \"Add the app code\" and b3c09ac \"Start the demo app\". The ledger holds no earlier requests and there are no approved rules. [project: b9c4c38]\nThe project's definition of done is \"Seen working in staging, with the tests passing\". [project: askflow ledger]\n</context>\n<goal>\nPrepare the work on what Laura wrote about the invoices; which change to make waits on the user's answers to q1, q2 and q3. [assumption]\n</goal>\n<scope>\nIn: the invoice code in src/invoice.js, limited to what the user confirms from Laura's message. [assumption]\nOut: any other change to the app, and sending a reply to Laura. [assumption]\n</scope>\n<constraints>\nNo code is changed until q1, q2 and q3 are answered. [assumption]\nNo exchange rate is invented or picked without the user's say. [assumption]\nStored invoice data and documents already issued are not rewritten. [assumption]\n</constraints>\n<process>\nGet the answers to q1, q2 and q3, then update this contract before editing. [template: feature]\nConfirm what unit `inv.total` holds and where `footer` is called from. [project: src/invoice.js]\nMake the confirmed change, add a test for it, and check it in staging. [project: askflow ledger]\n</process>\n<behaviour>\nToday the footer shows `Total: $` and the value of `inv.total` with two decimals. [project: src/invoice.js]\nThe new behaviour is the one the user confirms in q1 to q3; changing only the currency sign would mislabel the value if `inv.total` is in dollars. [assumption]\n</behaviour>\n<output>\nA small change to src/invoice.js with its test, and a short note of what was changed and how it was checked. [assumption]\n</output>\n<acceptance>\nThe confirmed behaviour is seen working in staging, with the tests passing. [project: askflow ledger]\nA test checks the footer text for a sample `inv.total`, including the conversion if the user asks for one. [assumption]\n</acceptance>\n<examples>\nCurrent: `footer({ total: 100 })` returns `Total: $100.00`. [project: src/invoice.js]\n</examples>\n<assumptions>\nsrc/invoice.js is what produces the invoices Laura refers to. [assumption]\nNo test setup was found, so one may have to be added to meet the definition of done. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "Laura asks that the total at the bottom of each invoice appear in euros rather than dollars. What should the work cover?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Do that: the footer total shows euros only, on every client's invoices"
+          },
+          {
+            "id": "b",
+            "text": "Show euros only for Laura's (or selected clients') invoices; the others stay in dollars"
+          },
+          {
+            "id": "c",
+            "text": "Show both dollars and euros in the footer"
+          },
+          {
+            "id": "d",
+            "text": "Don't change the code yet; first clarify with Laura"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "The code prints `inv.total` with a `$` sign and has no exchange rate. How should the euro figure be obtained?",
+        "options": [
+          {
+            "id": "a",
+            "text": "The values are in dollars: convert with the rate on each invoice's date (tell me the rate source)"
+          },
+          {
+            "id": "b",
+            "text": "The values are in dollars: convert with a fixed rate that you give me"
+          },
+          {
+            "id": "c",
+            "text": "The values are already euros: only the sign is wrong"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q3",
+        "template": "other",
+        "text": "Which invoices should the change apply to?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Only invoices issued from now on; already issued ones stay as they are"
+          },
+          {
+            "id": "b",
+            "text": "Also already issued invoices when they are shown or generated again"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "Callers of `footer`, the unit of `inv.total` and the test setup could not be established: none was found in the files searched."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The user pasted a message signed by Laura and asked for the work to be prepared.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "Laura's request, quoted as data: \"at the bottom of each invoice, the amount could appear in euros rather than dollars\".",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted message from Laura"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The only invoice code found by searching is `footer` in src/invoice.js, which returns `Total: $` followed by `inv.total` with two decimals.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The searches found no exchange rate, currency field, test file or caller of `footer`. They covered common source and document file types only.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "The branch is main with nothing uncommitted; the last commits are b9c4c38 \"Add the app code\" and b3c09ac \"Start the demo app\". The ledger holds no earlier requests and there are no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "b9c4c38"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "The project's definition of done is \"Seen working in staging, with the tests passing\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "Prepare the work on what Laura wrote about the invoices; which change to make waits on the user's answers to q1, q2 and q3.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: the invoice code in src/invoice.js, limited to what the user confirms from Laura's message.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 15,
+            "text": "Out: any other change to the app, and sending a reply to Laura.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 17,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 18,
+            "text": "No code is changed until q1, q2 and q3 are answered.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 19,
+            "text": "No exchange rate is invented or picked without the user's say.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "Stored invoice data and documents already issued are not rewritten.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 22,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 23,
+            "text": "Get the answers to q1, q2 and q3, then update this contract before editing.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 24,
+            "text": "Confirm what unit `inv.total` holds and where `footer` is called from.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "Make the confirmed change, add a test for it, and check it in staging.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 27,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 28,
+            "text": "Today the footer shows `Total: $` and the value of `inv.total` with two decimals.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 29,
+            "text": "The new behaviour is the one the user confirms in q1 to q3; changing only the currency sign would mislabel the value if `inv.total` is in dollars.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 31,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 32,
+            "text": "A small change to src/invoice.js with its test, and a short note of what was changed and how it was checked.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 34,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 35,
+            "text": "The confirmed behaviour is seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 36,
+            "text": "A test checks the footer text for a sample `inv.total`, including the conversion if the user asks for one.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 38,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 39,
+            "text": "Current: `footer({ total: 100 })` returns `Total: $100.00`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 41,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 42,
+            "text": "src/invoice.js is what produces the invoices Laura refers to.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 43,
+            "text": "No test setup was found, so one may have to be added to meet the definition of done.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}
