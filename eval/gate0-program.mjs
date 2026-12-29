@@ -10,6 +10,7 @@
 //     --runs N         each case N times (default: the thresholds' runsPerCase)
 //     --out <dir>      where each run's files go (default: a new temporary folder)
 //     --pasted-cases   the round 2 cases (pasted text) instead of the original twelve
+//     --fresh-cases    the round 3 cases (fresh, after the rule on pasted words)
 //   ASKFLOW_EVAL_MODEL  the model (default claude-sonnet-5-6)
 //
 // The sandbox loads no user settings (--setting-sources project, and the project has none), no MCP servers,
@@ -19,7 +20,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { PROGRAM_CASES, THRESHOLDS, PASTED_CASES, PASTED_THRESHOLDS } from "../test/cases/gate0-program.mjs";
+import { PROGRAM_CASES, THRESHOLDS, PASTED_CASES, PASTED_THRESHOLDS, FRESH_CASES, FRESH_THRESHOLDS } from "../test/cases/gate0-program.mjs";
 import { init } from "../src/init.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -30,14 +31,15 @@ const MAX_TURNS = 14, BUDGET = "0.80", TIMEOUT_MS = 300_000;
 const args = process.argv.slice(2);
 const flag = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
 const ids = args.filter((a, i) => !a.startsWith("--") && !["--runs", "--out"].includes(args[i - 1]));
-const round2 = args.includes("--pasted-cases");
-const runs = Number(flag("--runs") ?? (round2 ? PASTED_THRESHOLDS : THRESHOLDS).runsPerCase);
-const cases = (round2 ? PASTED_CASES : PROGRAM_CASES).filter((c) => !ids.length || ids.includes(c.id));
+const round2 = args.includes("--pasted-cases"), round3 = args.includes("--fresh-cases");
+const T = round3 ? FRESH_THRESHOLDS : round2 ? PASTED_THRESHOLDS : THRESHOLDS;
+const runs = Number(flag("--runs") ?? T.runsPerCase);
+const cases = (round3 ? FRESH_CASES : round2 ? PASTED_CASES : PROGRAM_CASES).filter((c) => !ids.length || ids.includes(c.id));
 
 if (!args.includes("--yes")) {
   console.log(`${cases.length} case(s) × ${runs} run(s) with ${MODEL}, at most ${MAX_TURNS} turns and $${BUDGET} per call, one retry per refused answer.`);
   for (const c of cases) console.log(`- ${c.id} (${c.kind}): ${c.prompt.split("\n")[0].slice(0, 90)}`);
-  console.log(`Thresholds: ${JSON.stringify(round2 ? PASTED_THRESHOLDS : THRESHOLDS)}\nRun with --yes.`);
+  console.log(`Thresholds: ${JSON.stringify(T)}\nRun with --yes.`);
   process.exit(0);
 }
 
