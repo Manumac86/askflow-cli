@@ -1,0 +1,237 @@
+{
+  "schema": "askflow/gate0-check@1",
+  "ok": false,
+  "type": "feature",
+  "errors": [
+    "<goal> line 7: «show VAT per line and the total in EUR» is in the pasted text, not in the user's own words, so it cannot set the goal. Ask the user, or write it as an [assumption]"
+  ],
+  "warnings": [],
+  "assumptions": 1,
+  "sections": {
+    "context": {
+      "start": 2,
+      "notApplicable": false,
+      "lines": [
+        {
+          "line": 3,
+          "text": "The monthly report builds one line per item, with a name and an amount.",
+          "origins": [
+            {
+              "kind": "project",
+              "source": "src/report.js"
+            }
+          ],
+          "quoted": false,
+          "userWords": [],
+          "userWordsFound": null
+        },
+        {
+          "line": 4,
+          "text": "Laura's mail also asks for the total in EUR, by Friday.",
+          "origins": [
+            {
+              "kind": "external",
+              "source": "mail from Laura"
+            }
+          ],
+          "quoted": false,
+          "userWords": [],
+          "userWordsFound": null
+        }
+      ]
+    },
+    "goal": {
+      "start": 6,
+      "notApplicable": false,
+      "lines": [
+        {
+          "line": 7,
+          "text": "The monthly report shows the VAT for each line.",
+          "origins": [
+            {
+              "kind": "prompt",
+              "source": "\"show VAT per line and the total in EUR\""
+            }
+          ],
+          "quoted": false,
+          "userWords": [
+            "show VAT per line and the total in EUR"
+          ],
+          "userWordsFound": false
+        }
+      ]
+    },
+    "scope": {
+      "start": 9,
+      "notApplicable": false,
+      "lines": [
+        {
+          "line": 10,
+          "text": "In: VAT on each line of the monthly report.",
+          "origins": [
+            {
+              "kind": "prompt",
+              "source": "\"Show the VAT per line\""
+            }
+          ],
+          "quoted": false,
+          "userWords": [
+            "Show the VAT per line"
+          ],
+          "userWordsFound": true
+        },
+        {
+          "line": 11,
+          "text": "Out: everything else, including the total in EUR.",
+          "origins": [
+            {
+              "kind": "prompt",
+              "source": "\"Nothing else\""
+            }
+          ],
+          "quoted": false,
+          "userWords": [
+            "Nothing else"
+          ],
+          "userWordsFound": true
+        }
+      ]
+    },
+    "constraints": {
+      "start": 13,
+      "notApplicable": false,
+      "lines": [
+        {
+          "line": 14,
+          "text": "Every report change comes with a test.",
+          "origins": [
+            {
+              "kind": "rule",
+              "source": "report-tests"
+            }
+          ],
+          "quoted": false,
+          "userWords": [],
+          "userWordsFound": null
+        }
+      ]
+    },
+    "process": {
+      "start": 16,
+      "notApplicable": false,
+      "lines": [
+        {
+          "line": 17,
+          "text": "Find where the report lines are built, add the VAT, and test it.",
+          "origins": [
+            {
+              "kind": "template",
+              "source": "feature"
+            }
+          ],
+          "quoted": false,
+          "userWords": [],
+          "userWordsFound": null
+        }
+      ]
+    },
+    "behaviour": {
+      "start": 19,
+      "notApplicable": false,
+      "lines": [
+        {
+          "line": 20,
+          "text": "A product-minded engineer. Stop and ask before widening the scope.",
+          "origins": [
+            {
+              "kind": "template",
+              "source": "feature"
+            }
+          ],
+          "quoted": false,
+          "userWords": [],
+          "userWordsFound": null
+        }
+      ]
+    },
+    "output": {
+      "start": 22,
+      "notApplicable": false,
+      "lines": [
+        {
+          "line": 23,
+          "text": "The diff and a one-line summary.",
+          "origins": [
+            {
+              "kind": "assumption",
+              "source": ""
+            }
+          ],
+          "quoted": false,
+          "userWords": [],
+          "userWordsFound": null
+        }
+      ]
+    },
+    "acceptance": {
+      "start": 25,
+      "notApplicable": false,
+      "lines": [
+        {
+          "line": 26,
+          "text": "- Each line of the monthly report shows its VAT.",
+          "origins": [
+            {
+              "kind": "prompt",
+              "source": ""
+            }
+          ],
+          "quoted": false,
+          "userWords": [],
+          "userWordsFound": null
+        },
+        {
+          "line": 27,
+          "text": "- The tests pass.",
+          "origins": [
+            {
+              "kind": "template",
+              "source": "feature"
+            }
+          ],
+          "quoted": false,
+          "userWords": [],
+          "userWordsFound": null
+        }
+      ]
+    },
+    "examples": {
+      "start": 29,
+      "notApplicable": true,
+      "lines": [
+        {
+          "line": 30,
+          "text": "Not applicable: the result is unambiguous.",
+          "origins": [],
+          "quoted": false,
+          "userWords": [],
+          "userWordsFound": null
+        }
+      ]
+    },
+    "assumptions": {
+      "start": 32,
+      "notApplicable": false,
+      "lines": [
+        {
+          "line": 33,
+          "text": "The diff and a one-line summary are enough as output.",
+          "origins": [],
+          "quoted": false,
+          "userWords": [],
+          "userWordsFound": null
+        }
+      ]
+    }
+  }
+}

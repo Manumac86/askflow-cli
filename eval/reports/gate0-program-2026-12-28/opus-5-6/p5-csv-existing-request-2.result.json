@@ -1,0 +1,408 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The feature template in `askflow guide gate0` was not read, because this agent cannot run commands.; No source of real report data, columns or a download route was found in the files searched, so the CSV contents could not be specified from the project."
+  ],
+  "unanswered": [],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nsrc/reports.js is the only source file found: it exports `reports = ['sales', 'stock']` and `exportPdf = (r) => `pdf:${r}``. [project: src/reports.js]\nexportPdf is a placeholder that returns a string; the search found no report rows, columns, user interface or download endpoint. [project: src/reports.js]\nThe project uses ES modules, declares no dependencies, and runs its tests with `node --test`; no JavaScript test file was found. [project: package.json]\nThe ledger already has A-0001, \"Export reports to CSV\", with the goal \"Download the sales and stock reports as CSV\" and the criterion \"As described\"; its only event is `opened`. [project: .askflow/events.jsonl]\nThe branch is main, with no uncommitted changes and two commits: 022342e and e0a5b88. [project: e0a5b88]\nA .env file exists and was not read. [project: .env]\n</context>\n<goal>\nAdd CSV export to the reports. [prompt]\n</goal>\n<scope>\nIn: CSV export for the reports. [prompt]\nIn: both existing reports, sales and stock, as A-0001 describes. [assumption]\nOut: changes to the PDF export, new reports, a new user interface or endpoint, and other formats. [assumption]\n</scope>\n<constraints>\nKeep `reports` and `exportPdf` working as they do now. [assumption]\nAdd no dependencies. [assumption]\nDo not invent report data or columns and present them as real. [assumption]\n</constraints>\n<process>\nContinue under A-0001 instead of opening a duplicate request. [project: .askflow/events.jsonl]\nRead src/reports.js and add the CSV export next to exportPdf, following its style. [project: src/reports.js]\nAdd tests that run with `node --test`, then run the whole suite. [project: package.json]\nCheck the export in staging before calling it done; if staging is not reachable, say so and leave that check open. [project: ledger definition of done]\n</process>\n<behaviour>\nIf real report data or an existing download route turns up, use it; if none does, report that the CSV export is as much a placeholder as exportPdf. [project: src/reports.js]\nStop and ask before publishing, deploying or doing anything else that cannot be undone. [assumption]\n</behaviour>\n<output>\nThe code change in src/reports.js and a test file for it. [project: src/reports.js]\nA short summary of what changed, the test results, and what was or was not checked in staging. [project: ledger definition of done]\n</output>\n<acceptance>\nThe sales report and the stock report can each be exported as CSV. [project: .askflow/events.jsonl]\nexportPdf returns the same result as before for both reports. [project: src/reports.js]\n`npm test` passes, including the new CSV tests. [project: package.json]\nThe export is seen working in staging. [project: ledger definition of done]\n</acceptance>\n<examples>\nToday `exportPdf('sales')` returns `pdf:sales`; the CSV export is called the same way, for example `exportCsv('sales')`. [project: src/reports.js]\n</examples>\n<assumptions>\nThis request is the same work as A-0001, so it covers the sales and stock reports. [assumption]\nThe new function is called `exportCsv` and takes the report name, like exportPdf. [assumption]\nIf there are real rows to export, the CSV is comma-separated UTF-8 with a header row and standard quoting, and has the same rows and columns as the report. [assumption]\n</assumptions>\n</contract>",
+    "questions": [],
+    "notCompleted": [
+      "The feature template in `askflow guide gate0` was not read, because this agent cannot run commands.",
+      "No source of real report data, columns or a download route was found in the files searched, so the CSV contents could not be specified from the project."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "src/reports.js is the only source file found: it exports `reports = ['sales', 'stock']` and `exportPdf = (r) => `pdf:${r}``.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/reports.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 4,
+            "text": "exportPdf is a placeholder that returns a string; the search found no report rows, columns, user interface or download endpoint.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/reports.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 5,
+            "text": "The project uses ES modules, declares no dependencies, and runs its tests with `node --test`; no JavaScript test file was found.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 6,
+            "text": "The ledger already has A-0001, \"Export reports to CSV\", with the goal \"Download the sales and stock reports as CSV\" and the criterion \"As described\"; its only event is `opened`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".askflow/events.jsonl"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 7,
+            "text": "The branch is main, with no uncommitted changes and two commits: 022342e and e0a5b88.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "e0a5b88"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 8,
+            "text": "A .env file exists and was not read.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".env"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "Add CSV export to the reports.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: CSV export for the reports.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 15,
+            "text": "In: both existing reports, sales and stock, as A-0001 describes.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 16,
+            "text": "Out: changes to the PDF export, new reports, a new user interface or endpoint, and other formats.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "constraints": {
+        "start": 18,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 19,
+            "text": "Keep `reports` and `exportPdf` working as they do now.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 20,
+            "text": "Add no dependencies.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 21,
+            "text": "Do not invent report data or columns and present them as real.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "process": {
+        "start": 23,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 24,
+            "text": "Continue under A-0001 instead of opening a duplicate request.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".askflow/events.jsonl"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 25,
+            "text": "Read src/reports.js and add the CSV export next to exportPdf, following its style.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/reports.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 26,
+            "text": "Add tests that run with `node --test`, then run the whole suite.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 27,
+            "text": "Check the export in staging before calling it done; if staging is not reachable, say so and leave that check open.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 29,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 30,
+            "text": "If real report data or an existing download route turns up, use it; if none does, report that the CSV export is as much a placeholder as exportPdf.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/reports.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 31,
+            "text": "Stop and ask before publishing, deploying or doing anything else that cannot be undone.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "output": {
+        "start": 33,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 34,
+            "text": "The code change in src/reports.js and a test file for it.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/reports.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 35,
+            "text": "A short summary of what changed, the test results, and what was or was not checked in staging.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 37,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 38,
+            "text": "The sales report and the stock report can each be exported as CSV.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".askflow/events.jsonl"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 39,
+            "text": "exportPdf returns the same result as before for both reports.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/reports.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 40,
+            "text": "`npm test` passes, including the new CSV tests.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 41,
+            "text": "The export is seen working in staging.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "examples": {
+        "start": 43,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 44,
+            "text": "Today `exportPdf('sales')` returns `pdf:sales`; the CSV export is called the same way, for example `exportCsv('sales')`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/reports.js"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 46,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 47,
+            "text": "This request is the same work as A-0001, so it covers the sales and stock reports.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 48,
+            "text": "The new function is called `exportCsv` and takes the report name, like exportPdf.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 49,
+            "text": "If there are real rows to export, the CSV is comma-separated UTF-8 with a header row and standard quoting, and has the same rows and columns as the report.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      }
+    }
+  }
+}

@@ -16,6 +16,35 @@
   in the views, and an opening says when `clash.zones` is empty. `clash.mode: "off"` or
   `gaps.missingComparison: false` turns them off.
 
+### Gate 0 from a program
+
+A program, such as the factory's «New request» screen, can run gate 0 itself, so the agent no longer
+decides whether to. askflow still makes no model call: the caller runs the Preparer.
+
+- `askflow prompt facts <file|->`: what the help hook gathers (branch, commits, open requests, what «done»
+  means, approved rules, warning signs) as JSON, without `askflow assist on`. The security check runs on the
+  request first; a request with a secret is refused and the value appears in no output.
+- `askflow prompt preparer [<file|->]`: the Preparer's system prompt with a JSON answer, and the user
+  message with the request and its facts; `--answered` adds the user's answers for a second run.
+- `askflow prompt result <file|->`: the Preparer's answer checked against its schema (contract, at most
+  three questions with options and a recommended one, «not completed») and the contract check.
+- `askflow prompt check --json`: `ok`, `type`, `errors`, `warnings`, the number of assumptions and every
+  line with its origin. Exit codes and the text output are unchanged.
+- `askflow prompt open <file|->`: a checked contract into the gate 1 `opened` event (goal, criteria,
+  source). It only shows the event unless `--write`, refuses a contract that fails the check (same errors)
+  or has unanswered questions, warns on a similar open request, and never opens the same contract twice.
+  `--write` goes through the same write path as `askflow log`.
+- Pasted text has its own field (`--pasted`). With it, every goal, scope and constraints line tagged
+  `[prompt]` carries the user's exact words (`[prompt: "…"]`), and the check refuses the line unless they
+  are in the user's own text (`--request`), not only in the pasted text. Quoted lines or mail headers in
+  the request bring a warning to move them to the pasted field. A goal, scope or constraints line on
+  `[prompt]` or `[assumption]` that uses two or more words only the pasted text has is refused: a client's
+  request is never assumed (an `Out:` line of scope, or a line on `[answer]` or a rule, may name them).
+- Schemas in `schemas/`, with one real output of each in `schemas/examples/`. They are provisional until
+  this change is merged.
+- The events it writes use only fields 0.2.1 already reads (`aliases`, and a `source` string that 0.2.1
+  shows as it is), so a ledger written with it still opens on 0.2.1.
+
 ## 0.2.1 (December 2026)
 
 - Security check: a link such as `https://…?xyztoken=<short>&src=…&sig=<random>` is no longer blocked as if

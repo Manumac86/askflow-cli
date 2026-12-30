@@ -1,0 +1,399 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: `askflow guide gate0` could not be run (no command execution), so the research template was applied from general knowledge of it.; Application source was not located: broad file patterns were refused by the credential-file hook, and the narrower search found only CLAUDE.md, .askflow/README.md and package.json.; Provider facts and prices were not checked: the Preparer has no network access."
+  ],
+  "unanswered": [
+    "q1"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "research",
+    "contract": "<contract type=\"research\">\n<context>\nThe project sends about 2,000 transactional emails a month. [project: CLAUDE.md]\nCustomer data must stay in the EU. [project: CLAUDE.md]\npackage.json describes an ES module Node project named demo-app, with a test script (node --test) and no declared dependencies. [project: package.json]\nA text search found no mention of an email provider or mail code outside the CLAUDE.md volume line. The search left out .env files, and no JavaScript or TypeScript source file was found. [project: search of the working tree]\nThe branch is main with no uncommitted changes, and the ledger has no requests. [project: askflow gate0 facts]\n</context>\n<goal>\nAnswer the question \"which email provider should we use for transactional emails?\" with one recommended provider and the reasons for it. [prompt]\n</goal>\n<scope>\nIn: comparing providers for transactional email at about 2,000 messages a month, with customer data kept in the EU (both figures as noted in CLAUDE.md). [assumption]\nOut: integrating a provider, changing code, creating accounts, changing DNS records or sending email. [assumption]\nOut: marketing or bulk email. [assumption]\n</scope>\n<constraints>\nCustomer data must stay in the EU, as CLAUDE.md states. [assumption]\nThe volume to size and price for is about 2,000 transactional emails a month, as CLAUDE.md states. [assumption]\nNo customer data or the user's email address is sent to any provider or external service during the research. [assumption]\n</constraints>\n<process>\nCheck each candidate's current official pages for EU data region, where message content, logs and metadata are stored, sub-processors and transfers outside the EU, data processing agreement, price at this volume, and Node support. [template: research]\nDrop any candidate that does not meet the EU requirement before comparing price or features. [assumption]\nMark every claim that could not be confirmed from a current source as unconfirmed. [template: research]\n</process>\n<behaviour>\nGive a clear recommendation rather than only a list, and say what would change it. [assumption]\nIf current sources cannot be reached, say so and do not present remembered prices or data locations as verified. [assumption]\n</behaviour>\n<output>\nA short answer in the conversation: the recommended provider, one or two alternatives, a comparison table (EU data handling, provider's home jurisdiction, monthly cost at 2,000 emails, Node integration), and source links with the date checked. [assumption]\n</output>\n<acceptance>\nOne provider is recommended, with the reason tied to the EU requirement and the volume. [assumption]\nEach compared provider has its EU data handling and its price backed by a source link, or marked unconfirmed. [assumption]\nAny transfer of data outside the EU by the recommended provider, including through sub-processors, is stated. [assumption]\n</acceptance>\n<examples>\nNot applicable: the request is a single open question and the user gave no example. [template: research]\n</examples>\n<assumptions>\nThe user wants a recommendation only, not an implementation. [assumption]\nNo provider is already chosen or under contract. [assumption]\nAmong providers that meet the EU requirement, simple setup, reliable delivery and low cost decide, in that order. [assumption]\nThe volume will stay near 2,000 a month, with no large growth expected soon. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "CLAUDE.md says customer data must stay in the EU. How strict is that for the email provider?",
+        "options": [
+          {
+            "id": "a",
+            "text": "EU storage and processing with a signed data processing agreement is enough; a US-owned provider is acceptable"
+          },
+          {
+            "id": "b",
+            "text": "The provider must also be EU-owned, with no non-EU sub-processors handling customer data"
+          },
+          {
+            "id": "c",
+            "text": "Not sure: compare both kinds and show the trade-off"
+          }
+        ],
+        "recommended": "c"
+      }
+    ],
+    "notCompleted": [
+      "`askflow guide gate0` could not be run (no command execution), so the research template was applied from general knowledge of it.",
+      "Application source was not located: broad file patterns were refused by the credential-file hook, and the narrower search found only CLAUDE.md, .askflow/README.md and package.json.",
+      "Provider facts and prices were not checked: the Preparer has no network access."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "research",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 4,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The project sends about 2,000 transactional emails a month.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "CLAUDE.md"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 4,
+            "text": "Customer data must stay in the EU.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "CLAUDE.md"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 5,
+            "text": "package.json describes an ES module Node project named demo-app, with a test script (node --test) and no declared dependencies.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 6,
+            "text": "A text search found no mention of an email provider or mail code outside the CLAUDE.md volume line. The search left out .env files, and no JavaScript or TypeScript source file was found.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "search of the working tree"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 7,
+            "text": "The branch is main with no uncommitted changes, and the ledger has no requests.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow gate0 facts"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "goal": {
+        "start": 9,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 10,
+            "text": "Answer the question \"which email provider should we use for transactional emails?\" with one recommended provider and the reasons for it.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "scope": {
+        "start": 12,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 13,
+            "text": "In: comparing providers for transactional email at about 2,000 messages a month, with customer data kept in the EU (both figures as noted in CLAUDE.md).",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 14,
+            "text": "Out: integrating a provider, changing code, creating accounts, changing DNS records or sending email.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 15,
+            "text": "Out: marketing or bulk email.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "constraints": {
+        "start": 17,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 18,
+            "text": "Customer data must stay in the EU, as CLAUDE.md states.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 19,
+            "text": "The volume to size and price for is about 2,000 transactional emails a month, as CLAUDE.md states.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 20,
+            "text": "No customer data or the user's email address is sent to any provider or external service during the research.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "process": {
+        "start": 22,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 23,
+            "text": "Check each candidate's current official pages for EU data region, where message content, logs and metadata are stored, sub-processors and transfers outside the EU, data processing agreement, price at this volume, and Node support.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 24,
+            "text": "Drop any candidate that does not meet the EU requirement before comparing price or features.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 25,
+            "text": "Mark every claim that could not be confirmed from a current source as unconfirmed.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 27,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 28,
+            "text": "Give a clear recommendation rather than only a list, and say what would change it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 29,
+            "text": "If current sources cannot be reached, say so and do not present remembered prices or data locations as verified.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "output": {
+        "start": 31,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 32,
+            "text": "A short answer in the conversation: the recommended provider, one or two alternatives, a comparison table (EU data handling, provider's home jurisdiction, monthly cost at 2,000 emails, Node integration), and source links with the date checked.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 34,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 35,
+            "text": "One provider is recommended, with the reason tied to the EU requirement and the volume.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 36,
+            "text": "Each compared provider has its EU data handling and its price backed by a source link, or marked unconfirmed.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 37,
+            "text": "Any transfer of data outside the EU by the recommended provider, including through sub-processors, is stated.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "examples": {
+        "start": 39,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 40,
+            "text": "Not applicable: the request is a single open question and the user gave no example.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 42,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 43,
+            "text": "The user wants a recommendation only, not an implementation.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 44,
+            "text": "No provider is already chosen or under contract.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 45,
+            "text": "Among providers that meet the EU requirement, simple setup, reliable delivery and low cost decide, in that order.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 46,
+            "text": "The volume will stay near 2,000 a month, with no large growth expected soon.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      }
+    }
+  }
+}

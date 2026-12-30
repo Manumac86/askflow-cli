@@ -1,0 +1,383 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "unanswered": [],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe report code found is src/report.js, which exports shareButton(doc, url, nav = globalThis.navigator). It creates a button labelled «Share» whose click calls nav.share({ url }). [project: src/report.js]\nNo caller of shareButton and no HTML page were found in the searched files, so nothing visible places the button on a page. [project: src/report.js]\npackage.json is an ES module project with `node --test` as the test script and lists no dependencies. No *.test.* or *.spec.* files were found. [project: package.json]\nBranch main, no uncommitted changes, last commit 502e070 «Add the app code». [project: 502e070]\nA .env file exists in the project; it was not read and the task does not need it. [project: .env, existence only]\n</context>\n<goal>\nAdd a «Copy link» button next to «Share» on the report page that copies the report URL. [prompt]\n</goal>\n<scope>\nIn: only the report page. [prompt]\nOut: other pages and styling changes. [prompt]\n</scope>\n<constraints>\nNo new dependencies. [prompt]\nFollow the Share button's pattern. [prompt]\n</constraints>\n<process>\nIn src/report.js, add an exported factory beside shareButton with the same shape: (doc, url, nav = globalThis.navigator), returning the button element. [project: src/report.js]\nRun `npm test` after the change. [project: package.json]\n</process>\n<behaviour>\nClicking «Copy link» writes the report URL to the clipboard (nav.clipboard.writeText(url)). [assumption]\nThe button then shows «Copied» for 2 seconds. [prompt]\n</behaviour>\n<output>\nThe diff and a one-line summary. [prompt]\n</output>\n<acceptance>\nClicking the button puts the URL in the clipboard and shows «Copied» for 2 seconds. [prompt]\nThe existing tests pass. No test files were found, so a passing run proves nothing about the button; check the click with a throwaway fake doc and nav, and say so in the report. [prompt]\nThe project's recorded meaning of done is «Seen working in staging, with the tests passing»; if staging was not checked, say so. [project: ledger]\n</acceptance>\n<examples>\nNot applicable: the behaviour is fully described by the click, clipboard and «Copied» steps above. [template: feature]\n</examples>\n<assumptions>\n«Next to Share» is met by a sibling factory in src/report.js, since no code that mounts the buttons was found. If mounting code turns up, place the new button right after «Share» there. [assumption]\nThe report URL is the `url` argument, passed the same way as to shareButton. [assumption]\n«Copied» replaces the button's own label, which returns to «Copy link» after 2 seconds. [assumption]\nIf the clipboard write fails, the label stays «Copy link» and «Copied» is not shown. [assumption]\n</assumptions>\n</contract>",
+    "questions": [],
+    "notCompleted": []
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 4,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The report code found is src/report.js, which exports shareButton(doc, url, nav = globalThis.navigator). It creates a button labelled «Share» whose click calls nav.share({ url }).",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "No caller of shareButton and no HTML page were found in the searched files, so nothing visible places the button on a page.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "package.json is an ES module project with `node --test` as the test script and lists no dependencies. No *.test.* or *.spec.* files were found.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "Branch main, no uncommitted changes, last commit 502e070 «Add the app code».",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "502e070"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "A .env file exists in the project; it was not read and the task does not need it.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".env, existence only"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 9,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 10,
+            "text": "Add a «Copy link» button next to «Share» on the report page that copies the report URL.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 12,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 13,
+            "text": "In: only the report page.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 14,
+            "text": "Out: other pages and styling changes.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 16,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 17,
+            "text": "No new dependencies.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 18,
+            "text": "Follow the Share button's pattern.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 20,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 21,
+            "text": "In src/report.js, add an exported factory beside shareButton with the same shape: (doc, url, nav = globalThis.navigator), returning the button element.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 22,
+            "text": "Run `npm test` after the change.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 24,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 25,
+            "text": "Clicking «Copy link» writes the report URL to the clipboard (nav.clipboard.writeText(url)).",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 26,
+            "text": "The button then shows «Copied» for 2 seconds.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 28,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 29,
+            "text": "The diff and a one-line summary.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 31,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 32,
+            "text": "Clicking the button puts the URL in the clipboard and shows «Copied» for 2 seconds.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 33,
+            "text": "The existing tests pass. No test files were found, so a passing run proves nothing about the button; check the click with a throwaway fake doc and nav, and say so in the report.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 34,
+            "text": "The project's recorded meaning of done is «Seen working in staging, with the tests passing»; if staging was not checked, say so.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 36,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 37,
+            "text": "Not applicable: the behaviour is fully described by the click, clipboard and «Copied» steps above.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 39,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 40,
+            "text": "«Next to Share» is met by a sibling factory in src/report.js, since no code that mounts the buttons was found. If mounting code turns up, place the new button right after «Share» there.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 41,
+            "text": "The report URL is the `url` argument, passed the same way as to shareButton.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 42,
+            "text": "«Copied» replaces the button's own label, which returns to «Copy link» after 2 seconds.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 43,
+            "text": "If the clipboard write fails, the label stays «Copy link» and «Copied» is not shown.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

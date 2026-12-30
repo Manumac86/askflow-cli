@@ -1,0 +1,12 @@
+{
+  "schema": "askflow/gate0-blocked@1",
+  "ok": false,
+  "blocked": [
+    {
+      "type": "github",
+      "label": "token (GitHub)",
+      "line": 1,
+      "column": 27
+    }
+  ]
+}

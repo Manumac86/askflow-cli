@@ -1,0 +1,28 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": true,
+  "written": false,
+  "errors": [],
+  "warnings": [],
+  "existing": "A-0002",
+  "event": {
+    "type": "opened",
+    "title": "The monthly report shows the VAT for each line.",
+    "goal": "The monthly report shows the VAT for each line.",
+    "criteria": [
+      "Each line of the monthly report shows its VAT.",
+      "The tests pass."
+    ],
+    "origin": "owner",
+    "mode": "preserve",
+    "protection": "unknown",
+    "surface": [],
+    "verify": true,
+    "source": "gate 0 · feature · contract f361a327de219f42",
+    "aliases": [
+      "gate0:f361a327de219f42"
+    ],
+    "date": "2026-12-28",
+    "item": "A-0002"
+  }
+}

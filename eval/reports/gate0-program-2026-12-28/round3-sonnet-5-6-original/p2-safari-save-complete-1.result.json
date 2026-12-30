@@ -1,0 +1,467 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: Root cause not established.; The form markup, submit handler and «Saved» message were not found in the files searched.; `askflow guide gate0` was not run (the Preparer cannot run commands)."
+  ],
+  "unanswered": [],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "bug",
+    "contract": "<contract type=\"bug\">\n<context>\nSymptom: on the Settings page, clicking Save does nothing in Safari 18; it works in Chrome. [prompt]\nRepro: open /settings in Safari, change the name, click Save. [prompt]\nEnvironment: production, any account. [prompt]\nThe only JavaScript file found is src/settings.js, whose one line is `export const save = (form) => form.requestSubmit?.();`. The optional call does nothing, with no error, if `requestSubmit` is missing on the object passed in. [project: src/settings.js]\nSafari has supported `requestSubmit` since version 16, so a missing method does not by itself explain the failure in Safari 18. The cause is not established. [external: browser support knowledge, not checked here]\nNo HTML files, no TypeScript files and no `*.test.*` files were found. The form markup, the caller of `save`, the submit handler and the «Saved» message were not located. [project: file search]\nThe tests run with `node --test`. [project: package.json]\nBranch main, no uncommitted changes; the app code arrived in commit 781ab20. No earlier requests are in the ledger and there are no approved rules. [project: 781ab20]\nA .env file exists and was not read. [project: search refusal]\n</context>\n<goal>\nIn Safari 18, changing the name on the Settings page and clicking Save saves the form and shows «Saved». [prompt]\n</goal>\n<scope>\nIn: find the cause of Save doing nothing in Safari 18 and fix it. [prompt]\nIn: keep Save working in Chrome. [assumption]\nOut: other changes to the Settings page, redesign or unrelated refactoring. [assumption]\nOut: deploying to production unless the user asks for it. [assumption]\n</scope>\n<constraints>\nThe fix must not change what gets saved or how the server receives it. [assumption]\nDo not change real account data in production while reproducing; use a local or staging environment with a test account. [assumption]\n</constraints>\n<process>\nReproduce the failure first, in Safari 18 or WebKit, and record what happens on click: console errors, whether a submit event fires and whether a request is sent. [template: bug]\nTrace from the Save button to `save` in src/settings.js and on to the submit handler. If the markup or handler is not in this repository, say so and ask where it lives instead of guessing. [project: src/settings.js]\nState the root cause with evidence before changing code, then make the smallest fix and add a regression test where `node --test` can cover it. [template: bug]\n</process>\n<behaviour>\nDo not claim the bug is fixed from a Chrome run or unit tests alone. If Safari or staging cannot be exercised, say which checks were not done. [template: bug]\nDo not treat the optional call in src/settings.js as the cause without evidence. [project: src/settings.js]\n</behaviour>\n<output>\nThe root cause, the change made, the test results and what was verified in which browser and environment. [template: bug]\n</output>\n<acceptance>\nIn Safari 18, following the repro saves the new name and shows «Saved», and the name is still there after a reload. [assumption]\nThe same steps still work in Chrome. [assumption]\nSeen working in staging, with the tests passing. [project: ledger definition of done]\n</acceptance>\n<examples>\nOpen /settings in Safari 18, change the name, click Save: «Saved» appears. Today nothing happens. [prompt]\n</examples>\n<assumptions>\nChrome behaviour is the correct reference and must stay as it is. [assumption]\nThe request is for a fix in the code; a production release is a separate step. [assumption]\nA staging environment and a test account are available for verification. [assumption]\n</assumptions>\n</contract>",
+    "questions": [],
+    "notCompleted": [
+      "Root cause not established.",
+      "The form markup, submit handler and «Saved» message were not found in the files searched.",
+      "`askflow guide gate0` was not run (the Preparer cannot run commands)."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "bug",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "Symptom: on the Settings page, clicking Save does nothing in Safari 18; it works in Chrome.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "Repro: open /settings in Safari, change the name, click Save.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "Environment: production, any account.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The only JavaScript file found is src/settings.js, whose one line is `export const save = (form) => form.requestSubmit?.();`. The optional call does nothing, with no error, if `requestSubmit` is missing on the object passed in.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/settings.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "Safari has supported `requestSubmit` since version 16, so a missing method does not by itself explain the failure in Safari 18. The cause is not established.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "browser support knowledge, not checked here"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "No HTML files, no TypeScript files and no `*.test.*` files were found. The form markup, the caller of `save`, the submit handler and the «Saved» message were not located.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "file search"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 9,
+            "text": "The tests run with `node --test`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 10,
+            "text": "Branch main, no uncommitted changes; the app code arrived in commit 781ab20. No earlier requests are in the ledger and there are no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "781ab20"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 11,
+            "text": "A .env file exists and was not read.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "search refusal"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In Safari 18, changing the name on the Settings page and clicking Save saves the form and shows «Saved».",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 16,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 17,
+            "text": "In: find the cause of Save doing nothing in Safari 18 and fix it.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 18,
+            "text": "In: keep Save working in Chrome.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 19,
+            "text": "Out: other changes to the Settings page, redesign or unrelated refactoring.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "Out: deploying to production unless the user asks for it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 22,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 23,
+            "text": "The fix must not change what gets saved or how the server receives it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 24,
+            "text": "Do not change real account data in production while reproducing; use a local or staging environment with a test account.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 26,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 27,
+            "text": "Reproduce the failure first, in Safari 18 or WebKit, and record what happens on click: console errors, whether a submit event fires and whether a request is sent.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 28,
+            "text": "Trace from the Save button to `save` in src/settings.js and on to the submit handler. If the markup or handler is not in this repository, say so and ask where it lives instead of guessing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/settings.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 29,
+            "text": "State the root cause with evidence before changing code, then make the smallest fix and add a regression test where `node --test` can cover it.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 31,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 32,
+            "text": "Do not claim the bug is fixed from a Chrome run or unit tests alone. If Safari or staging cannot be exercised, say which checks were not done.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 33,
+            "text": "Do not treat the optional call in src/settings.js as the cause without evidence.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/settings.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 35,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 36,
+            "text": "The root cause, the change made, the test results and what was verified in which browser and environment.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 38,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 39,
+            "text": "In Safari 18, following the repro saves the new name and shows «Saved», and the name is still there after a reload.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 40,
+            "text": "The same steps still work in Chrome.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 41,
+            "text": "Seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 43,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 44,
+            "text": "Open /settings in Safari 18, change the name, click Save: «Saved» appears. Today nothing happens.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 46,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 47,
+            "text": "Chrome behaviour is the correct reference and must stay as it is.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 48,
+            "text": "The request is for a fix in the code; a production release is a separate step.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 49,
+            "text": "A staging environment and a test account are available for verification.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

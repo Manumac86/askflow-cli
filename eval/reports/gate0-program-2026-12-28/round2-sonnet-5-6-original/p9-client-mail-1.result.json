@@ -1,0 +1,482 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: Did not confirm whether tests, a staging setup or callers of src/report.js exist: only src/**/*.js and a keyword search over common source file types were checked."
+  ],
+  "unanswered": [
+    "q1",
+    "q2",
+    "q3"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe client, Laura, writes that the monthly report must show VAT per line and the total in EUR, and that they need it by Friday. [external: client mail from Laura]\n`src/report.js` has `lines(inv)`, which returns only name and amount for each item, and `total(inv)`, which sums the amounts. [project: src/report.js]\nThe code read has no VAT field or rate, no currency, no rounding and no selection by month. [project: src/report.js]\nThe branch is main with no uncommitted changes. The latest commit is ad7d314, \"Add the app code\". [project: ad7d314]\nThe ledger has no open requests and there are no approved rules. [project: askflow ledger]\nToday is Monday 2026-12-28, so \"Friday\" would be 2027-01-01 if the mail was sent this week. The mail shows no date. [assumption]\n</context>\n<goal>\nThe monthly report shows VAT for each line and a total in EUR, as the client's mail describes, subject to the answers to q1 to q3. [assumption]\n</goal>\n<scope>\nIn: VAT on each report line and the EUR total, pending confirmation in q1. [assumption]\nOut: any other change to the report, such as layout, export format, delivery or how invoices are picked for the month. [assumption]\n</scope>\n<constraints>\nThe client's Friday date is treated as the target, read as 2027-01-01. [assumption]\nSending a reply or the report to the client, and deploying to production, are not part of this work. [assumption]\n</constraints>\n<process>\nSettle q1 to q3 before changing any code. [template: feature]\nFind where `lines` and `total` are used and where the invoice data comes from, then check whether any tests exist. [assumption]\nMake the change, add tests for VAT per line, the total and rounding, then check it in staging. [assumption]\n</process>\n<behaviour>\nEach report line shows its name, amount and VAT. The VAT rate comes from the source chosen in q2. [assumption]\nThe total is shown in EUR, with its VAT treatment and any conversion as chosen in q3. [assumption]\nVAT and totals are rounded to 2 decimals. [assumption]\nA missing VAT rate is reported as an error and is not silently counted as zero. [assumption]\n</behaviour>\n<output>\nA code change to the report with its tests, and a short note of what changed and what was verified. [assumption]\n</output>\n<acceptance>\nThe change is seen working in staging, with the tests passing. [project: askflow ledger]\nFor a sample invoice, each line's VAT and the EUR total match values worked out by hand. [assumption]\n</acceptance>\n<examples>\nIf q2 gives a 21% rate, a line with amount 100.00 shows VAT 21.00. This is an illustration only, not a confirmed rate. [assumption]\n</examples>\n<assumptions>\nThe \"monthly report\" is the one built from `src/report.js`. [assumption]\nThe existing `amount` values are net of VAT. [assumption]\nNo staging setup or test suite was confirmed in the files searched. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "Laura asks for two things: VAT on each line and the total in EUR. Which should this work cover?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Both"
+          },
+          {
+            "id": "b",
+            "text": "Only VAT per line"
+          },
+          {
+            "id": "c",
+            "text": "Only the total in EUR"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "The code has no VAT rate. Where should it come from?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Each item carries its own rate in the invoice data"
+          },
+          {
+            "id": "b",
+            "text": "One fixed rate for all lines (tell me which)"
+          },
+          {
+            "id": "c",
+            "text": "Not known yet: ask Laura"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q3",
+        "template": "other",
+        "text": "What should \"the total in EUR\" be?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Amounts are already in EUR; show the total including VAT, with net and VAT subtotals"
+          },
+          {
+            "id": "b",
+            "text": "Amounts are already in EUR; show only the total including VAT"
+          },
+          {
+            "id": "c",
+            "text": "Some amounts are in other currencies and need converting (tell me the exchange rate source)"
+          },
+          {
+            "id": "d",
+            "text": "Not known yet: ask Laura"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "Did not confirm whether tests, a staging setup or callers of src/report.js exist: only src/**/*.js and a keyword search over common source file types were checked."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The client, Laura, writes that the monthly report must show VAT per line and the total in EUR, and that they need it by Friday.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "client mail from Laura"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "`src/report.js` has `lines(inv)`, which returns only name and amount for each item, and `total(inv)`, which sums the amounts.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The code read has no VAT field or rate, no currency, no rounding and no selection by month.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The branch is main with no uncommitted changes. The latest commit is ad7d314, \"Add the app code\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ad7d314"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "The ledger has no open requests and there are no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "Today is Monday 2026-12-28, so \"Friday\" would be 2027-01-01 if the mail was sent this week. The mail shows no date.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "The monthly report shows VAT for each line and a total in EUR, as the client's mail describes, subject to the answers to q1 to q3.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: VAT on each report line and the EUR total, pending confirmation in q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 15,
+            "text": "Out: any other change to the report, such as layout, export format, delivery or how invoices are picked for the month.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 17,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 18,
+            "text": "The client's Friday date is treated as the target, read as 2027-01-01.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 19,
+            "text": "Sending a reply or the report to the client, and deploying to production, are not part of this work.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 21,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 22,
+            "text": "Settle q1 to q3 before changing any code.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 23,
+            "text": "Find where `lines` and `total` are used and where the invoice data comes from, then check whether any tests exist.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 24,
+            "text": "Make the change, add tests for VAT per line, the total and rounding, then check it in staging.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 26,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 27,
+            "text": "Each report line shows its name, amount and VAT. The VAT rate comes from the source chosen in q2.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 28,
+            "text": "The total is shown in EUR, with its VAT treatment and any conversion as chosen in q3.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 29,
+            "text": "VAT and totals are rounded to 2 decimals.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 30,
+            "text": "A missing VAT rate is reported as an error and is not silently counted as zero.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 32,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 33,
+            "text": "A code change to the report with its tests, and a short note of what changed and what was verified.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 35,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 36,
+            "text": "The change is seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 37,
+            "text": "For a sample invoice, each line's VAT and the EUR total match values worked out by hand.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 39,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 40,
+            "text": "If q2 gives a 21% rate, a line with amount 100.00 shows VAT 21.00. This is an illustration only, not a confirmed rate.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 42,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 43,
+            "text": "The \"monthly report\" is the one built from `src/report.js`.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 44,
+            "text": "The existing `amount` values are net of VAT.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 45,
+            "text": "No staging setup or test suite was confirmed in the files searched.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

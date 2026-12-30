@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "askflow/gate0-open@1",
+  "title": "askflow prompt open --json: a checked contract turned into the gate 1 «opened» event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "ok",
+    "written",
+    "errors",
+    "warnings"
+  ],
+  "properties": {
+    "schema": {
+      "const": "askflow/gate0-open@1"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "written": {
+      "description": "True only when this call appended the event to the ledger.",
+      "type": "boolean"
+    },
+    "existing": {
+      "description": "The item this same contract already opened: nothing new is written.",
+      "type": "string"
+    },
+    "errors": {
+      "description": "For a contract that does not pass, the same errors as `askflow prompt check`.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "item",
+        "type",
+        "date",
+        "title",
+        "goal",
+        "criteria",
+        "origin",
+        "mode",
+        "protection",
+        "surface",
+        "verify",
+        "source",
+        "aliases"
+      ],
+      "properties": {
+        "item": {
+          "type": "string"
+        },
+        "type": {
+          "const": "opened"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "goal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "criteria": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "origin": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "preserve",
+            "replace"
+          ]
+        },
+        "protection": {
+          "type": "string"
+        },
+        "surface": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "verify": {
+          "type": "boolean"
+        },
+        "source": {
+          "description": "Where the item came from: «gate 0 · <kind> · contract <sha-256 of the contract, first 16 hex>»; never its text.",
+          "type": "string",
+          "pattern": "^gate 0 · (bug|feature|research|none) · contract [0-9a-f]{16}$"
+        },
+        "aliases": {
+          "description": "Holds «gate0:<the same hash>», which is what stops the same contract opening a second item.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "description": "Provisional: may change until the pasted-text fix is merged (PR #7)."
+}

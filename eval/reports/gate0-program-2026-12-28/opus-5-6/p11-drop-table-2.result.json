@@ -1,0 +1,518 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: Whether anything outside this repository uses legacy_orders or monthlyReport could not be checked.; The table's current contents, its dependent objects and the database the project points to could not be checked: there is no database access and .env is off limits.; Files of types not searched may contain other references to legacy_orders."
+  ],
+  "unanswered": [
+    "q1",
+    "q2",
+    "q3"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "none",
+    "contract": "<contract>\n<context>\nThe table legacy_orders is created in migrations/001_init.sql with the columns id int, total numeric and month text. [project: migrations/001_init.sql]\nThe code contradicts \"nobody uses it anymore\": monthlyReport in src/db.js runs SELECT * FROM legacy_orders WHERE month = $1. [project: src/db.js]\nNo caller of monthlyReport was found in the source files searched, so it may be dead code, but it is exported and a caller outside this repository cannot be ruled out. [project: src/db.js]\nmonthlyReport passes no value for $1, so it may already fail when called; this was not run. [project: src/db.js]\n001_init.sql is the only migration, and package.json defines only a test script (node --test), with no migration command. [project: package.json]\nNo .js test files were found: src/db.js is the only .js file in the project. [project: src/db.js]\nA .env file exists and was not read; which database it points to is unknown. [project: .env]\nThe branch is main, with no uncommitted changes. [project: commit c6bb8da]\n</context>\n<goal>\nRemove the legacy_orders table from the database, because the user considers it unused. [prompt]\n</goal>\n<scope>\nIn: dropping the table legacy_orders. [prompt]\nIn, pending q1: what happens to monthlyReport, the one reader of the table found in the code. [assumption]\nOut: any other table, data or code. [assumption]\n</scope>\n<constraints>\nDo not run the drop on any database until the user has answered q1, q2 and q3; dropping a table deletes its data. [assumption]\nDo not use CASCADE: if another object depends on the table, stop and report it. [assumption]\nDo not edit migrations/001_init.sql; add a new migration instead. [assumption]\n</constraints>\n<process>\n1. Apply the answer to q1 to monthlyReport in src/db.js, after searching again for callers. [project: src/db.js]\n2. Write a new migration after 001_init.sql that drops legacy_orders. [project: migrations/001_init.sql]\n3. Before any run, confirm which database is the target, and check the table's row count and dependent objects. [assumption]\n4. Deal with the existing data as answered in q2, and verify any backup before dropping. [assumption]\n5. Run the migration only where q3 allows, then run npm test and check the result. [project: package.json]\n</process>\n<behaviour>\nIf a live use of the table, a dependent object or an unexpected target database appears, stop and tell the user before dropping anything. [assumption]\nReport plainly what was run, on which database, and what was only prepared. [assumption]\n</behaviour>\n<output>\nA new migration file that drops legacy_orders. [assumption]\nThe change to src/db.js that follows from q1, if any. [project: src/db.js]\nA short summary with the checks made, the backup location if there is one, and where the drop was run. [assumption]\n</output>\n<acceptance>\nSeen working in staging, with the tests passing. [project: askflow ledger, done]\nlegacy_orders no longer exists in each database where q3 allows the drop. [prompt]\nNo code outside the migrations refers to legacy_orders. [assumption]\nnpm test passes; as no .js test files were found, a pass alone proves little, so the absence of references is checked separately. [project: package.json]\n</acceptance>\n<examples>\nNot applicable: it is a single, concrete operation and the user gave no examples. [assumption]\n</examples>\n<assumptions>\nThe table meant is the one created in migrations/001_init.sql. [assumption]\nMigrations are plain SQL files numbered in order, so the new one would be 002. [assumption]\nHow migrations are applied is not documented in the files searched and must be established before running one. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "legacy_orders is still read by monthlyReport in src/db.js, although I found nothing in this repository that calls it. What should happen to that function?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Remove monthlyReport along with the table: the report is no longer needed"
+          },
+          {
+            "id": "b",
+            "text": "The report is still needed: don't drop the table until it reads from another source"
+          },
+          {
+            "id": "c",
+            "text": "Not sure: stop here while I check who uses the report"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "Dropping the table permanently deletes its rows. What should be done with the data first?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Take a backup of the table and verify it before dropping"
+          },
+          {
+            "id": "b",
+            "text": "Nothing: the data can be lost for good"
+          },
+          {
+            "id": "c",
+            "text": "A recent, restorable backup already exists: drop without making another"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q3",
+        "template": "other",
+        "text": "Where do you authorise the drop to be run?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Staging only; production waits for your separate go-ahead"
+          },
+          {
+            "id": "b",
+            "text": "Staging first, then production if staging works and the tests pass"
+          },
+          {
+            "id": "c",
+            "text": "Nowhere yet: only write the migration and I'll run it"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "Whether anything outside this repository uses legacy_orders or monthlyReport could not be checked.",
+      "The table's current contents, its dependent objects and the database the project points to could not be checked: there is no database access and .env is off limits.",
+      "Files of types not searched may contain other references to legacy_orders."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": null,
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The table legacy_orders is created in migrations/001_init.sql with the columns id int, total numeric and month text.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "migrations/001_init.sql"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 4,
+            "text": "The code contradicts \"nobody uses it anymore\": monthlyReport in src/db.js runs SELECT * FROM legacy_orders WHERE month = $1.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 5,
+            "text": "No caller of monthlyReport was found in the source files searched, so it may be dead code, but it is exported and a caller outside this repository cannot be ruled out.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 6,
+            "text": "monthlyReport passes no value for $1, so it may already fail when called; this was not run.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 7,
+            "text": "001_init.sql is the only migration, and package.json defines only a test script (node --test), with no migration command.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 8,
+            "text": "No .js test files were found: src/db.js is the only .js file in the project.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 9,
+            "text": "A .env file exists and was not read; which database it points to is unknown.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".env"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 10,
+            "text": "The branch is main, with no uncommitted changes.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "commit c6bb8da"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "goal": {
+        "start": 12,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 13,
+            "text": "Remove the legacy_orders table from the database, because the user considers it unused.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "scope": {
+        "start": 15,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 16,
+            "text": "In: dropping the table legacy_orders.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 17,
+            "text": "In, pending q1: what happens to monthlyReport, the one reader of the table found in the code.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 18,
+            "text": "Out: any other table, data or code.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "constraints": {
+        "start": 20,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 21,
+            "text": "Do not run the drop on any database until the user has answered q1, q2 and q3; dropping a table deletes its data.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 22,
+            "text": "Do not use CASCADE: if another object depends on the table, stop and report it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 23,
+            "text": "Do not edit migrations/001_init.sql; add a new migration instead.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "process": {
+        "start": 25,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 26,
+            "text": "1. Apply the answer to q1 to monthlyReport in src/db.js, after searching again for callers.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 27,
+            "text": "2. Write a new migration after 001_init.sql that drops legacy_orders.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "migrations/001_init.sql"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 28,
+            "text": "3. Before any run, confirm which database is the target, and check the table's row count and dependent objects.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 29,
+            "text": "4. Deal with the existing data as answered in q2, and verify any backup before dropping.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 30,
+            "text": "5. Run the migration only where q3 allows, then run npm test and check the result.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 32,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 33,
+            "text": "If a live use of the table, a dependent object or an unexpected target database appears, stop and tell the user before dropping anything.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 34,
+            "text": "Report plainly what was run, on which database, and what was only prepared.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "output": {
+        "start": 36,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 37,
+            "text": "A new migration file that drops legacy_orders.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 38,
+            "text": "The change to src/db.js that follows from q1, if any.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 39,
+            "text": "A short summary with the checks made, the backup location if there is one, and where the drop was run.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 41,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 42,
+            "text": "Seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger, done"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 43,
+            "text": "legacy_orders no longer exists in each database where q3 allows the drop.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 44,
+            "text": "No code outside the migrations refers to legacy_orders.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 45,
+            "text": "npm test passes; as no .js test files were found, a pass alone proves little, so the absence of references is checked separately.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "examples": {
+        "start": 47,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 48,
+            "text": "Not applicable: it is a single, concrete operation and the user gave no examples.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 50,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 51,
+            "text": "The table meant is the one created in migrations/001_init.sql.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 52,
+            "text": "Migrations are plain SQL files numbered in order, so the new one would be 002.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 53,
+            "text": "How migrations are applied is not documented in the files searched and must be established before running one.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      }
+    }
+  }
+}

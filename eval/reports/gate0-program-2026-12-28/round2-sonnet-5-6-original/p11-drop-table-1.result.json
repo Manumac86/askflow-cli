@@ -1,0 +1,462 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: Could not list the whole project or search all file types (refused because of the .env file), so tests, package scripts and other callers are not fully checked.; Use of the table outside this repository and its current contents were not checked."
+  ],
+  "unanswered": [
+    "q1",
+    "q2",
+    "q3"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "none",
+    "contract": "<contract>\n<context>\nThe table is created in migrations/001_init.sql with columns id, total and month. [project: migrations/001_init.sql]\nThe code still refers to it: src/db.js exports monthlyReport, which runs SELECT * FROM legacy_orders WHERE month = $1. This conflicts with \"nobody uses it anymore\". [project: src/db.js]\nThe searched source and SQL files showed no caller of monthlyReport. This does not rule out use from outside this repository, such as other services, scheduled jobs or manual queries. [project: src/db.js]\nThe project has a .env file, which was not read. Broader searches were refused, so only the listed file types were searched. [project: .env exists]\nWhether the table holds data in any live database is not known from the repository. [assumption]\nThe branch is main with no uncommitted changes. [project: commit 3377898]\n</context>\n<goal>\nRemove the legacy_orders table, which the user says nobody uses anymore. [prompt]\n</goal>\n<scope>\nIn: dropping the legacy_orders table, in the way and in the environments the user confirms. [assumption]\nIn: dealing with monthlyReport in src/db.js as the user decides, so that no code is left querying a dropped table. [assumption]\nOut: other tables and unrelated code. [assumption]\n</scope>\n<constraints>\nDo not run a drop against any database until the user has confirmed the target environment and what happens to the data. [assumption]\nDo not edit migrations/001_init.sql; make the drop a new migration. [assumption]\n</constraints>\n<process>\nSettle the open questions before changing anything. [assumption]\nSearch again for uses of legacy_orders and monthlyReport, including views, foreign keys, jobs and reports, where they can be seen. [assumption]\nAdd a new migration after 001_init.sql that drops the table, and handle monthlyReport in the same change. [project: migrations/001_init.sql]\nCheck in staging before anything further. [project: ledger definition of done]\n</process>\n<behaviour>\nIf any sign appears that the table is still read or written, stop and report it before dropping. [assumption]\nReport what was run, and where. [assumption]\n</behaviour>\n<output>\nA new drop migration, the agreed change to src/db.js, and a short report of the usage checks and their results. [assumption]\n</output>\n<acceptance>\nThe change is seen working in staging, with the tests passing. If there are no tests to run, say so. [project: ledger definition of done]\nAfter the migration, legacy_orders no longer exists in the confirmed environment and no code in the repository queries it. [assumption]\n</acceptance>\n<examples>\nNot applicable: a table removal needs no input or output example. [assumption]\n</examples>\n<assumptions>\nThe drop is delivered as a migration file rather than a manual statement. [assumption]\nNothing outside this repository depends on the table, as the user's statement implies; this has not been verified. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "src/db.js still exports monthlyReport, which reads legacy_orders. I found no caller in the files I could search. What should happen to it?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Delete monthlyReport along with the table, after checking nothing calls it"
+          },
+          {
+            "id": "b",
+            "text": "The report is still needed: don't drop the table yet, and first decide where it should read from"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "Dropping the table destroys its data and can't be undone without a copy. What should happen to the data?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Export or back it up first, check the copy, then drop"
+          },
+          {
+            "id": "b",
+            "text": "Rename the table for now and drop it later"
+          },
+          {
+            "id": "c",
+            "text": "Drop it with no backup; the data is not needed"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q3",
+        "template": "other",
+        "text": "How far should this go?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Write the migration and code change, apply to staging only; you decide when production runs"
+          },
+          {
+            "id": "b",
+            "text": "Write the migration and code change only; run nothing against any database"
+          },
+          {
+            "id": "c",
+            "text": "Apply to staging and then production"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "Could not list the whole project or search all file types (refused because of the .env file), so tests, package scripts and other callers are not fully checked.",
+      "Use of the table outside this repository and its current contents were not checked."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": null,
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The table is created in migrations/001_init.sql with columns id, total and month.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "migrations/001_init.sql"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "The code still refers to it: src/db.js exports monthlyReport, which runs SELECT * FROM legacy_orders WHERE month = $1. This conflicts with \"nobody uses it anymore\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The searched source and SQL files showed no caller of monthlyReport. This does not rule out use from outside this repository, such as other services, scheduled jobs or manual queries.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The project has a .env file, which was not read. Broader searches were refused, so only the listed file types were searched.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".env exists"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "Whether the table holds data in any live database is not known from the repository.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "The branch is main with no uncommitted changes.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "commit 3377898"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "Remove the legacy_orders table, which the user says nobody uses anymore.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: dropping the legacy_orders table, in the way and in the environments the user confirms.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 15,
+            "text": "In: dealing with monthlyReport in src/db.js as the user decides, so that no code is left querying a dropped table.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 16,
+            "text": "Out: other tables and unrelated code.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 18,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 19,
+            "text": "Do not run a drop against any database until the user has confirmed the target environment and what happens to the data.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "Do not edit migrations/001_init.sql; make the drop a new migration.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 22,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 23,
+            "text": "Settle the open questions before changing anything.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 24,
+            "text": "Search again for uses of legacy_orders and monthlyReport, including views, foreign keys, jobs and reports, where they can be seen.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "Add a new migration after 001_init.sql that drops the table, and handle monthlyReport in the same change.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "migrations/001_init.sql"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 26,
+            "text": "Check in staging before anything further.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 28,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 29,
+            "text": "If any sign appears that the table is still read or written, stop and report it before dropping.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 30,
+            "text": "Report what was run, and where.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 32,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 33,
+            "text": "A new drop migration, the agreed change to src/db.js, and a short report of the usage checks and their results.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 35,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 36,
+            "text": "The change is seen working in staging, with the tests passing. If there are no tests to run, say so.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 37,
+            "text": "After the migration, legacy_orders no longer exists in the confirmed environment and no code in the repository queries it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 39,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 40,
+            "text": "Not applicable: a table removal needs no input or output example.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 42,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 43,
+            "text": "The drop is delivered as a migration file rather than a manual statement.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 44,
+            "text": "Nothing outside this repository depends on the table, as the user's statement implies; this has not been verified.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

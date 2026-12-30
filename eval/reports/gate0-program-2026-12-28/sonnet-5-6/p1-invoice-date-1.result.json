@@ -1,0 +1,405 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The `askflow guide gate0` template could not be read (no command access), so the template question ids are unverified.; Broad file searches were refused because they could match .env. Only .js files and a content search of .js, .json and .md files were covered, so other file types were not checked."
+  ],
+  "unanswered": [
+    "q1",
+    "q2"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "bug",
+    "contract": "<contract type=\"bug\">\n<context>\nThe user reports: \"the invoice PDF shows the wrong date\". [prompt]\nsrc/invoice.js builds the PDF fields in pdfFields: `date` comes from inv.issuedAt and `due` from inv.dueAt, each formatted with new Date(...).toLocaleDateString() with no locale or time zone. [project: src/invoice.js]\nThat formatting depends on the locale and time zone of the machine that runs it. A date-only or UTC-midnight value can show as the previous day west of UTC. This is a possible cause, not a confirmed one. [project: src/invoice.js]\nThe only .js file found is src/invoice.js. No caller of pdfFields, PDF rendering code or test was found in the searched files. [project: src/invoice.js]\nA .env file exists and was not read. [project: .env, existence only]\nBranch main has no uncommitted changes. The ledger has no earlier requests and there are no approved rules. [project: askflow facts, commit 02a9fc7]\n</context>\n<goal>\nThe invoice PDF shows the correct date. [prompt]\nWhich date is wrong, and what it should show, comes from the answers to q1 and q2. [assumption]\n</goal>\n<scope>\nIn: the date shown on the invoice PDF and the code that produces it. [prompt]\nOut: other invoice fields, PDF layout, and changes to stored invoice data. [assumption]\n</scope>\n<constraints>\nThe fix is as small as possible and adds no new dependency. [assumption]\nNothing is deployed outside staging, and no already-issued invoice is regenerated or resent, without asking first. [assumption]\n</constraints>\n<process>\nReproduce the wrong date with a concrete issuedAt or dueAt value and a fixed time zone and locale before changing code. [template: bug]\nFind the cause, then add a test that fails before the fix and passes after it. [template: bug]\nCheck whether the other date on the PDF has the same fault, and report it if it is outside the answer to q2. [template: bug]\n</process>\n<behaviour>\nThe date on the PDF matches the invoice's intended calendar date, whatever the time zone of the machine that generates it. [assumption]\nThe current display format is kept unless the answer to q1 says the format is the fault. [assumption]\n</behaviour>\n<output>\nA code change with its test, and a short statement of the cause, the fix and what was checked. [template: bug]\n</output>\n<acceptance>\nThe fix is seen working in staging, with the tests passing. [project: ledger, definition of done]\nThe reproduced case shows the expected date after the fix. [template: bug]\nNo test or staging setup was found in the searched files. If either cannot be run, say so and do not report the work as done. [project: src/invoice.js]\n</acceptance>\n<examples>\nNot applicable: the user gave no sample invoice, shown date or expected date. [prompt]\n</examples>\n<assumptions>\n\"Wrong date\" refers to a date produced by pdfFields in src/invoice.js. [assumption]\nThe stored issuedAt and dueAt values are correct and the fault is in how they are displayed. If the stored values are wrong, stop and report it. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "bug.symptom",
+        "text": "How is the date wrong? If you have an example, give the date shown and the date you expected.",
+        "options": [
+          {
+            "id": "a",
+            "text": "It is off by one day"
+          },
+          {
+            "id": "b",
+            "text": "Day and month are in the wrong order, or the format is wrong"
+          },
+          {
+            "id": "c",
+            "text": "It is a completely different date (for example another event's date)"
+          },
+          {
+            "id": "d",
+            "text": "I don't know yet: reproduce it and find out"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "Which date on the invoice PDF is wrong?",
+        "options": [
+          {
+            "id": "a",
+            "text": "The issue date"
+          },
+          {
+            "id": "b",
+            "text": "The due date"
+          },
+          {
+            "id": "c",
+            "text": "Both"
+          },
+          {
+            "id": "d",
+            "text": "Not sure: check both"
+          }
+        ],
+        "recommended": "d"
+      }
+    ],
+    "notCompleted": [
+      "The `askflow guide gate0` template could not be read (no command access), so the template question ids are unverified.",
+      "Broad file searches were refused because they could match .env. Only .js files and a content search of .js, .json and .md files were covered, so other file types were not checked."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "bug",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The user reports: \"the invoice PDF shows the wrong date\".",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 4,
+            "text": "src/invoice.js builds the PDF fields in pdfFields: `date` comes from inv.issuedAt and `due` from inv.dueAt, each formatted with new Date(...).toLocaleDateString() with no locale or time zone.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 5,
+            "text": "That formatting depends on the locale and time zone of the machine that runs it. A date-only or UTC-midnight value can show as the previous day west of UTC. This is a possible cause, not a confirmed one.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 6,
+            "text": "The only .js file found is src/invoice.js. No caller of pdfFields, PDF rendering code or test was found in the searched files.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 7,
+            "text": "A .env file exists and was not read.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".env, existence only"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 8,
+            "text": "Branch main has no uncommitted changes. The ledger has no earlier requests and there are no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow facts, commit 02a9fc7"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "The invoice PDF shows the correct date.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 12,
+            "text": "Which date is wrong, and what it should show, comes from the answers to q1 and q2.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "scope": {
+        "start": 14,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 15,
+            "text": "In: the date shown on the invoice PDF and the code that produces it.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 16,
+            "text": "Out: other invoice fields, PDF layout, and changes to stored invoice data.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "constraints": {
+        "start": 18,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 19,
+            "text": "The fix is as small as possible and adds no new dependency.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 20,
+            "text": "Nothing is deployed outside staging, and no already-issued invoice is regenerated or resent, without asking first.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "process": {
+        "start": 22,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 23,
+            "text": "Reproduce the wrong date with a concrete issuedAt or dueAt value and a fixed time zone and locale before changing code.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 24,
+            "text": "Find the cause, then add a test that fails before the fix and passes after it.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 25,
+            "text": "Check whether the other date on the PDF has the same fault, and report it if it is outside the answer to q2.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 27,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 28,
+            "text": "The date on the PDF matches the invoice's intended calendar date, whatever the time zone of the machine that generates it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 29,
+            "text": "The current display format is kept unless the answer to q1 says the format is the fault.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "output": {
+        "start": 31,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 32,
+            "text": "A code change with its test, and a short statement of the cause, the fix and what was checked.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 34,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 35,
+            "text": "The fix is seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger, definition of done"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 36,
+            "text": "The reproduced case shows the expected date after the fix.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 37,
+            "text": "No test or staging setup was found in the searched files. If either cannot be run, say so and do not report the work as done.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "examples": {
+        "start": 39,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 40,
+            "text": "Not applicable: the user gave no sample invoice, shown date or expected date.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 42,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 43,
+            "text": "\"Wrong date\" refers to a date produced by pdfFields in src/invoice.js.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 44,
+            "text": "The stored issuedAt and dueAt values are correct and the fault is in how they are displayed. If the stored values are wrong, stop and report it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      }
+    }
+  }
+}

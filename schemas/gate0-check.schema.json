@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "askflow/gate0-check@1",
+  "title": "askflow prompt check --json",
+  "description": "Exit code 0 when ok is true, 1 when it is false. A line the security check would block has its text replaced by «[withheld: …]». Provisional: may change until the pasted-text fix is merged (PR #7).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "ok",
+    "type",
+    "errors",
+    "warnings",
+    "assumptions",
+    "sections"
+  ],
+  "properties": {
+    "schema": {
+      "const": "askflow/gate0-check@1"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "type": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "bug",
+        "feature",
+        "research",
+        null
+      ]
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "assumptions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sections": {
+      "description": "Every section found, by tag; a missing one is absent (and named in errors).",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "start",
+          "notApplicable",
+          "lines"
+        ],
+        "properties": {
+          "start": {
+            "type": "integer"
+          },
+          "notApplicable": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "line",
+                "text",
+                "origins",
+                "quoted",
+                "userWords",
+                "userWordsFound"
+              ],
+              "properties": {
+                "line": {
+                  "type": "integer"
+                },
+                "text": {
+                  "description": "The line without its origin tags.",
+                  "type": "string"
+                },
+                "origins": {
+                  "description": "Where the line came from: its own tags, or those of the first tagged line below it. Empty when it has none.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "source"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "source": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "quoted": {
+                  "description": "Inside a fenced block outside goal, scope and constraints: quoted content, needs no tag.",
+                  "type": "boolean"
+                },
+                "userWords": {
+                  "description": "The user's exact words the line rests on, from its [prompt: \"…\"] tags (or those of the tagged line below it).",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "userWordsFound": {
+                  "description": "Whether every one of them is in the user's own text (--request, outside its quoted lines); null when there are none, or no --request was given. Code checks that the words exist, not that they support the line.",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "logged": {
+      "description": "Present with --log: what went into the local log (no text).",
+      "type": "object"
+    }
+  }
+}

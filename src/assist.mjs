@@ -58,7 +58,7 @@ const git = (cwd, args) => {
   const r = spawnSync("git", args, { cwd, encoding: "utf8", timeout: GIT_MS });
   return r.status === 0 ? r.stdout.trim() : null;
 };
-const gitFacts = (cwd) => {
+export const gitFacts = (cwd) => {
   const branch = git(cwd, ["rev-parse", "--abbrev-ref", "HEAD"]);
   if (branch === null) return null;
   const status = git(cwd, ["status", "--porcelain"]);
@@ -78,7 +78,7 @@ export const projectLedger = (cwd, home) => {
   try { events = parse(readFileSync(join(dir, "events.jsonl"), "utf8")); } catch { events = []; }
   return { dir, config, events };
 };
-const openRequests = ({ config, events }) => {
+export const openRequests = ({ config, events }) => {
   try {
     const items = createLedger(config).compute(events);
     return [...items.values()].filter((a) => !a.obsolete && !a.backlog && !DONE.includes(a.phase)).map((a) => ({ id: a.id, title: a.title, goal: a.goal }));

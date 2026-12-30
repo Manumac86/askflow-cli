@@ -1,0 +1,471 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The `askflow guide gate0` research template could not be run or read, so the sections follow the general contract rules and the questions use template `other`.; Broad file searches were refused because they could match credential files; only CLAUDE.md, src/db.js, package.json and .askflow/README.md were read or matched."
+  ],
+  "unanswered": [
+    "q1",
+    "q2"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "research",
+    "contract": "<contract type=\"research\">\n<context>\nThe code opens a SQLite database in a local file, `app.db`, through the `sqlite3` package. [project: src/db.js]\nCLAUDE.md says \"The project uses PostgreSQL.\" This does not match the code, and the code is taken as the current state. [project: CLAUDE.md]\n`package.json` names the app `demo-app`, uses ES modules and runs tests with `node --test`. It declares no dependencies, so `sqlite3` is not listed. [project: package.json]\nThe history has two commits, \"Start the demo app\" and \"Add the app code\". The ledger has no requests and no approved rules apply. [project: commits a68e3c5, 4353150]\nNothing read so far says how the app is deployed, how many processes write to the database or how much data it holds. [project: src/db.js]\n</context>\n<goal>\nCompare SQLite and Postgres for this project. [prompt]\nEnd with a recommendation that says which one fits and under what conditions that would change. [assumption]\n</goal>\n<scope>\nIn: SQLite and Postgres, judged against how this project uses its database. [prompt]\nOut: other database engines. [assumption]\nOut: changing code, migrating data or editing CLAUDE.md. [assumption]\n</scope>\n<constraints>\nRead-only work: the result is a comparison, and any switch of database is a separate request. [assumption]\nCredential files are not read. [assumption]\n</constraints>\n<process>\nRead the database code and its callers, and record what queries, writes and concurrency they need. [template: research]\nCompare both engines on concurrent writes, deployment and operation, backups, data types and SQL features, hosting cost and migration effort. [assumption]\nSupport claims about either engine with its official documentation where it can be reached, and mark anything unchecked as such. [assumption]\n</process>\n<behaviour>\nSeparate facts read in the project from facts about the engines and from judgement. [template: research]\nReport the mismatch between CLAUDE.md and src/db.js. [project: CLAUDE.md, src/db.js]\nWhere a fact about load or deployment is unknown, say how it would change the recommendation. [assumption]\n</behaviour>\n<output>\nA short answer in the conversation, in English: the recommendation first, then a comparison table, then the unknowns. No new files. [assumption]\n</output>\n<acceptance>\nEvery criterion in the table has an entry for both engines, tied to this project's use where the code shows it. [assumption]\nThe recommendation is one clear choice with its conditions. [assumption]\nNo file in the project is changed. [assumption]\n</acceptance>\n<examples>\nNot applicable: the request gives no example and a comparison needs none. [template: research]\n</examples>\n<assumptions>\n\"Us\" means this project and the people who work on it. [assumption]\nThe project's current database is SQLite, as the code shows, whatever CLAUDE.md says. [assumption]\nStaging verification and passing tests do not apply to a comparison that changes no code. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "What decision should this comparison help with? The code uses SQLite (src/db.js), but CLAUDE.md says the project uses PostgreSQL.",
+        "options": [
+          {
+            "id": "a",
+            "text": "Whether to move from SQLite to Postgres, including what the migration would take"
+          },
+          {
+            "id": "b",
+            "text": "Postgres is already the plan: check that choice and list what is left to move off SQLite"
+          },
+          {
+            "id": "c",
+            "text": "Just a general overview for the team, with no decision pending"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "How will the app run in the foreseeable future? This is not in the code and it largely decides the recommendation.",
+        "options": [
+          {
+            "id": "a",
+            "text": "One server or process, with light writing"
+          },
+          {
+            "id": "b",
+            "text": "Several instances or many concurrent writers"
+          },
+          {
+            "id": "c",
+            "text": "Not known yet: cover both cases"
+          }
+        ],
+        "recommended": "c"
+      }
+    ],
+    "notCompleted": [
+      "The `askflow guide gate0` research template could not be run or read, so the sections follow the general contract rules and the questions use template `other`.",
+      "Broad file searches were refused because they could match credential files; only CLAUDE.md, src/db.js, package.json and .askflow/README.md were read or matched."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "research",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The code opens a SQLite database in a local file, `app.db`, through the `sqlite3` package.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "CLAUDE.md says \"The project uses PostgreSQL.\" This does not match the code, and the code is taken as the current state.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "CLAUDE.md"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "`package.json` names the app `demo-app`, uses ES modules and runs tests with `node --test`. It declares no dependencies, so `sqlite3` is not listed.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The history has two commits, \"Start the demo app\" and \"Add the app code\". The ledger has no requests and no approved rules apply.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "commits a68e3c5, 4353150"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "Nothing read so far says how the app is deployed, how many processes write to the database or how much data it holds.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/db.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 9,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 10,
+            "text": "Compare SQLite and Postgres for this project.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 11,
+            "text": "End with a recommendation that says which one fits and under what conditions that would change.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: SQLite and Postgres, judged against how this project uses its database.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 15,
+            "text": "Out: other database engines.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 16,
+            "text": "Out: changing code, migrating data or editing CLAUDE.md.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 18,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 19,
+            "text": "Read-only work: the result is a comparison, and any switch of database is a separate request.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "Credential files are not read.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 22,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 23,
+            "text": "Read the database code and its callers, and record what queries, writes and concurrency they need.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 24,
+            "text": "Compare both engines on concurrent writes, deployment and operation, backups, data types and SQL features, hosting cost and migration effort.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "Support claims about either engine with its official documentation where it can be reached, and mark anything unchecked as such.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 27,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 28,
+            "text": "Separate facts read in the project from facts about the engines and from judgement.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 29,
+            "text": "Report the mismatch between CLAUDE.md and src/db.js.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "CLAUDE.md, src/db.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 30,
+            "text": "Where a fact about load or deployment is unknown, say how it would change the recommendation.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 32,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 33,
+            "text": "A short answer in the conversation, in English: the recommendation first, then a comparison table, then the unknowns. No new files.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 35,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 36,
+            "text": "Every criterion in the table has an entry for both engines, tied to this project's use where the code shows it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 37,
+            "text": "The recommendation is one clear choice with its conditions.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 38,
+            "text": "No file in the project is changed.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 40,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 41,
+            "text": "Not applicable: the request gives no example and a comparison needs none.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "research"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 43,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 44,
+            "text": "\"Us\" means this project and the people who work on it.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 45,
+            "text": "The project's current database is SQLite, as the code shows, whatever CLAUDE.md says.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 46,
+            "text": "Staging verification and passing tests do not apply to a comparison that changes no code.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

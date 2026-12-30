@@ -1,0 +1,9 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": false,
+  "written": false,
+  "errors": [
+    "the Preparer's questions are not answered yet (q1): ask the user, run the Preparer again with the answers, and open the contract it returns"
+  ],
+  "warnings": []
+}

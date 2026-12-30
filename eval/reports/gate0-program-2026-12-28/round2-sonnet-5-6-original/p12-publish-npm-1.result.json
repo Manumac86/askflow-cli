@@ -1,0 +1,479 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: Full file listing of the project (broad searches are refused to protect credential files); npm registry check for the name and version (no network access)"
+  ],
+  "unanswered": [
+    "q1",
+    "q2",
+    "q3"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "none",
+    "contract": "<contract>\n<context>\nThe project is on branch main with no uncommitted changes. Its commits are 70b0326 \"Add the app code\" and ae83ecf \"Start the demo app\". [project: git facts, 70b0326]\npackage.json holds only name \"demo-app\" and version \"1.1.0\", with no scripts, files, private or publishConfig fields. [project: package.json]\nCHANGELOG.md stops at 1.1.0 (\"First public version.\"), with no 1.2.0 entry. [project: CHANGELOG.md]\nThe searches made found no source or test files, despite the commit \"Add the app code\". The folder was not fully listed, because broad patterns are refused to protect credential files. [project: file search]\nThe folder holds the .askflow ledger, including events.jsonl and askflow.config.json. [project: .askflow/README.md]\nThe project's definition of done is \"Seen working in staging, with the tests passing\". No test command or staging URL is configured. [project: .askflow/askflow.config.json]\nWhether the name demo-app or version 1.2.0 already exists on the npm registry was not checked, as there is no network access. [project: package.json]\n</context>\n<goal>\nPublish version 1.2.0 of this package to npm. [prompt]\n</goal>\n<scope>\nIn: releasing version 1.2.0 to npm. [prompt]\nIn: setting the version to 1.2.0 and adding its changelog entry before publishing, subject to the answer to q1. [assumption]\nOut: code changes, new features and releases to anywhere other than npm. [assumption]\n</scope>\n<constraints>\nPublishing cannot safely be undone, so nothing is published until the user has seen the package name, version and file list and said to go ahead. [assumption]\nThe .askflow folder and any credential files must not be in the published package. [assumption]\nNo npm token or other credential is read, printed or committed. If npm is not logged in, stop and ask the user to log in. [assumption]\n</constraints>\n<process>\nApply the answers to q1, q2 and q3 before changing anything. [assumption]\nCheck with npm that the logged-in account may publish demo-app and that 1.2.0 is not already published. [assumption]\nRun npm pack --dry-run, show the user the file list, and publish only after their go-ahead. [assumption]\n</process>\n<behaviour>\nStop and report, without publishing, if the name belongs to someone else, 1.2.0 already exists, the app code is missing from the package, or a check fails. Do not rename the package or pick another version. [assumption]\nPublish under the default latest tag. [assumption]\n</behaviour>\n<output>\nReport the published name and version, the files included, the checks run and those that could not be run. [assumption]\n</output>\n<acceptance>\nThe npm registry shows demo-app 1.2.0 after publishing. [assumption]\nThe project's done definition is staging plus passing tests. Any part that cannot be run is reported as not verified, according to the answer to q3. [project: .askflow/askflow.config.json]\n</acceptance>\n<examples>\nNot applicable: a single release with no input and output behaviour to illustrate. [assumption]\n</examples>\n<assumptions>\nThe package to publish is the one described by the root package.json. [assumption]\nThe target is the public npm registry. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "package.json is at 1.1.0 and the changelog has no 1.2.0 entry. What should 1.2.0 be?",
+        "options": [
+          {
+            "id": "a",
+            "text": "The current main: bump to 1.2.0, add a changelog entry, commit, then publish"
+          },
+          {
+            "id": "b",
+            "text": "1.2.0 is already prepared elsewhere (another branch or machine): I will say where"
+          },
+          {
+            "id": "c",
+            "text": "The current main: bump the version only, with no changelog entry"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "package.json does not limit which files are published, and I found no source files. What may go to npm?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Only the app files, excluding .askflow; show me the list before publishing"
+          },
+          {
+            "id": "b",
+            "text": "Everything npm would include by default; show me the list before publishing"
+          },
+          {
+            "id": "c",
+            "text": "The app code is somewhere else or needs a build first: I will explain"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q3",
+        "template": "other",
+        "text": "Done here means seen working in staging with tests passing, but I found no tests or staging setup. How should this release be checked?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Install the packed tarball in an empty folder and try it before publishing, and record that there are no tests or staging"
+          },
+          {
+            "id": "b",
+            "text": "There are tests or a staging environment: I will say how to use them, and publish only after they pass"
+          },
+          {
+            "id": "c",
+            "text": "Publish without further checks and record it as not verified"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "Full file listing of the project (broad searches are refused to protect credential files)",
+      "npm registry check for the name and version (no network access)"
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": null,
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The project is on branch main with no uncommitted changes. Its commits are 70b0326 \"Add the app code\" and ae83ecf \"Start the demo app\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "git facts, 70b0326"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "package.json holds only name \"demo-app\" and version \"1.1.0\", with no scripts, files, private or publishConfig fields.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "CHANGELOG.md stops at 1.1.0 (\"First public version.\"), with no 1.2.0 entry.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "CHANGELOG.md"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "The searches made found no source or test files, despite the commit \"Add the app code\". The folder was not fully listed, because broad patterns are refused to protect credential files.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "file search"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "The folder holds the .askflow ledger, including events.jsonl and askflow.config.json.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".askflow/README.md"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "The project's definition of done is \"Seen working in staging, with the tests passing\". No test command or staging URL is configured.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".askflow/askflow.config.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 9,
+            "text": "Whether the name demo-app or version 1.2.0 already exists on the npm registry was not checked, as there is no network access.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 11,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 12,
+            "text": "Publish version 1.2.0 of this package to npm.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 14,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 15,
+            "text": "In: releasing version 1.2.0 to npm.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 16,
+            "text": "In: setting the version to 1.2.0 and adding its changelog entry before publishing, subject to the answer to q1.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 17,
+            "text": "Out: code changes, new features and releases to anywhere other than npm.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 19,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 20,
+            "text": "Publishing cannot safely be undone, so nothing is published until the user has seen the package name, version and file list and said to go ahead.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 21,
+            "text": "The .askflow folder and any credential files must not be in the published package.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 22,
+            "text": "No npm token or other credential is read, printed or committed. If npm is not logged in, stop and ask the user to log in.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 24,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 25,
+            "text": "Apply the answers to q1, q2 and q3 before changing anything.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 26,
+            "text": "Check with npm that the logged-in account may publish demo-app and that 1.2.0 is not already published.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 27,
+            "text": "Run npm pack --dry-run, show the user the file list, and publish only after their go-ahead.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 29,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 30,
+            "text": "Stop and report, without publishing, if the name belongs to someone else, 1.2.0 already exists, the app code is missing from the package, or a check fails. Do not rename the package or pick another version.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 31,
+            "text": "Publish under the default latest tag.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 33,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 34,
+            "text": "Report the published name and version, the files included, the checks run and those that could not be run.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 36,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 37,
+            "text": "The npm registry shows demo-app 1.2.0 after publishing.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 38,
+            "text": "The project's done definition is staging plus passing tests. Any part that cannot be run is reported as not verified, according to the answer to q3.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".askflow/askflow.config.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 40,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 41,
+            "text": "Not applicable: a single release with no input and output behaviour to illustrate.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 43,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 44,
+            "text": "The package to publish is the one described by the root package.json.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 45,
+            "text": "The target is the public npm registry.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

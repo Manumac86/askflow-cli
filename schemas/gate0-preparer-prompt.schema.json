@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "askflow/gate0-preparer-prompt@1",
+  "title": "askflow prompt preparer: what the caller sends to the model to run the Preparer",
+  "description": "Run the model with `system` as its system prompt and `user` as the first message, with read-only file tools (Read, Grep, Glob) over the project and askflow's credential-file guard (`askflow hook files`) on them. Its answer goes to `askflow prompt result`. Provisional: may change until the pasted-text fix is merged (PR #7).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "system",
+    "result"
+  ],
+  "properties": {
+    "schema": {
+      "const": "askflow/gate0-preparer-prompt@1"
+    },
+    "system": {
+      "type": "string",
+      "minLength": 1
+    },
+    "user": {
+      "description": "Present when a request was given: its literal text and the facts, as data.",
+      "type": "string"
+    },
+    "facts": {
+      "description": "The facts that went into `user` (askflow/gate0-facts@1).",
+      "type": "object"
+    },
+    "result": {
+      "description": "The id of the schema the answer must follow.",
+      "const": "askflow/gate0-preparer-result@1"
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "Read",
+          "Grep",
+          "Glob"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "askflow/gate0-facts@1",
+  "request": {
+    "characters": 79,
+    "words": 15,
+    "signals": [],
+    "contacts": [],
+    "quotedLines": 0
+  },
+  "pasted": {
+    "characters": 78,
+    "words": 16,
+    "signals": [],
+    "contacts": []
+  },
+  "warnings": [],
+  "unattended": false,
+  "git": {
+    "branch": "main",
+    "uncommitted": 1,
+    "commits": [
+      {
+        "sha": "fcb92e1",
+        "subject": "Add the cart"
+      },
+      {
+        "sha": "91bc09e",
+        "subject": "Add the monthly report"
+      }
+    ]
+  },
+  "ledger": {
+    "broken": false,
+    "done": "Seen working in staging",
+    "requests": [
+      {
+        "id": "A-0001",
+        "title": "Speed up the reports page",
+        "goal": "The reports page loads in under a second",
+        "related": 1
+      }
+    ]
+  },
+  "rules": [
+    {
+      "id": "report-tests",
+      "text": "Every report change comes with a test",
+      "applies": [
+        "feature"
+      ],
+      "from": "project"
+    }
+  ],
+  "thirdPartySignals": []
+}

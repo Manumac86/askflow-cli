@@ -1,0 +1,24 @@
+{
+  "schema": "askflow/gate0-preparer-result@1",
+  "type": "feature",
+  "contract": "<contract type=\"feature\">\n<context>\nThe monthly report builds one line per item, with a name and an amount. [project: src/report.js]\nLaura's mail also asks for the total in EUR, by Friday. [external: mail from Laura]\n</context>\n<goal>\nThe monthly report shows the VAT for each line. [prompt: \"Show the VAT per line in the monthly report\"]\n</goal>\n<scope>\nIn: VAT on each line of the monthly report. [prompt: \"Show the VAT per line\"]\nOut: everything else, including the total in EUR. [prompt: \"Nothing else\"]\n</scope>\n<constraints>\nEvery report change comes with a test. [rule: report-tests]\n</constraints>\n<process>\nFind where the report lines are built, add the VAT, and test it. [template: feature]\n</process>\n<behaviour>\nA product-minded engineer. Stop and ask before widening the scope. [template: feature]\n</behaviour>\n<output>\nThe diff and a one-line summary. [assumption]\n</output>\n<acceptance>\n- Each line of the monthly report shows its VAT. [prompt]\n- The tests pass. [template: feature]\n</acceptance>\n<examples>\nNot applicable: the result is unambiguous.\n</examples>\n<assumptions>\nThe diff and a one-line summary are enough as output.\n</assumptions>\n</contract>\n",
+  "questions": [
+    {
+      "id": "q1",
+      "template": "other",
+      "text": "Laura also asks for the total in EUR. Should it be a separate request?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Yes, open it separately"
+        },
+        {
+          "id": "b",
+          "text": "No, leave it"
+        }
+      ],
+      "recommended": "a"
+    }
+  ],
+  "notCompleted": []
+}

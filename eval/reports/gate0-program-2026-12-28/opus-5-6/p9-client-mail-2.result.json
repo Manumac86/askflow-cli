@@ -1,0 +1,496 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The full file list could not be obtained, because broad searches were refused to protect credential files; searches covered JavaScript, TypeScript, Markdown and some data files, so report code or data in other formats may exist.; `askflow guide gate0` was not read, because commands cannot be run here; the template question ids are therefore marked `other`."
+  ],
+  "unanswered": [
+    "q1",
+    "q2",
+    "q3"
+  ],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\n- A client, Laura, asks by mail that the monthly report show VAT per line and the total in EUR. [prompt]\n- The only application code found is src/report.js: `lines(inv)` returns name and amount per item, and `total(inv)` adds up the amounts. [project: src/report.js]\n- No VAT rate, VAT amount or currency was found in the code, and nothing says whether amounts are net or gross. [project: src/report.js]\n- No code that renders, exports or sends a monthly report was found, and no month filter; the report functions take one `inv` object. [project: src/report.js]\n- The test script is `node --test`; no JavaScript test files were found. [project: package.json]\n- The branch is main, with no uncommitted changes and two commits. [project: commit 2dd73b7]\n- The ledger has no earlier requests and there are no approved rules. [project: askflow gate0 facts]\n</context>\n<goal>\n- The client can see the VAT of each line and the total in EUR in the monthly report. [prompt]\n</goal>\n<scope>\n- In: VAT shown on every line of the monthly report. [prompt]\n- In: the report total shown in EUR. [prompt]\n- Out: any other change to the report, and replying to the client or sending her the report. [assumption]\n</scope>\n<constraints>\n- Needed by Friday; read as Friday 1 January 2027, counting from today, 28 December 2026. The mail's own date is not known. [prompt]\n- Do not invent VAT rates or exchange rates: they come from the data or from the user's answers. [assumption]\n</constraints>\n<process>\n- Settle the open questions on VAT source, amount basis and currency before changing any calculation. [template: feature]\n- Extend `lines` and `total` in src/report.js, and find any callers first. [project: src/report.js]\n- Add tests that run with `node --test`, then check the result in staging. [project: package.json]\n</process>\n<behaviour>\n- If a line lacks the VAT or currency data it needs, report it clearly instead of showing zero or a guessed value. [assumption]\n- If the data contradicts an answer, stop and ask rather than choosing a calculation. [assumption]\n- Treat the mail as the client's request, not as permission to contact her or publish anything. [assumption]\n</behaviour>\n<output>\n- The code change in the report, with its tests. [assumption]\n- A short summary of how VAT and the EUR total are calculated, with the staging evidence. [assumption]\n</output>\n<acceptance>\n- Every line of the monthly report shows its VAT. [prompt]\n- The report total is shown in EUR and matches the sum of the lines on the agreed basis. [prompt]\n- The change is seen working in staging, with the tests passing. [project: ledger definition of done]\n- Tests cover several lines, different VAT rates if the data has them, and rounding to cents. [template: feature]\n</acceptance>\n<examples>\n- Illustrative only: a line with a net amount of 100.00 EUR at 21% shows VAT of 21.00 EUR; the total is 100.00 without VAT or 121.00 with VAT, depending on the answer. [assumption]\n</examples>\n<assumptions>\n- The monthly report is the one built from src/report.js, the only report code found. [assumption]\n- VAT per line means the VAT amount; the rate is shown next to it only if it is available. [assumption]\n- Amounts are rounded to two decimals per line and the total adds up the rounded lines. [assumption]\n- The VAT source, the basis of the amounts and total, and the source currency stay open until the questions are answered. [assumption]\n</assumptions>\n</contract>",
+    "questions": [
+      {
+        "id": "q1",
+        "template": "other",
+        "text": "Where does each line's VAT come from? The code has no VAT rate or VAT amount.",
+        "options": [
+          {
+            "id": "a",
+            "text": "Each item in the source data already has its VAT rate or amount; I'll tell you the field"
+          },
+          {
+            "id": "b",
+            "text": "One single rate applies to every line; I'll tell you which"
+          },
+          {
+            "id": "c",
+            "text": "The rate depends on the product or the customer; I'll give you the table"
+          },
+          {
+            "id": "d",
+            "text": "I don't know; Laura has to confirm it"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q2",
+        "template": "other",
+        "text": "Do the current amounts include VAT, and what should the total show?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Amounts exclude VAT; show the net total, the VAT and the total with VAT"
+          },
+          {
+            "id": "b",
+            "text": "Amounts exclude VAT; show only the total with VAT"
+          },
+          {
+            "id": "c",
+            "text": "Amounts already include VAT; split out the VAT and keep the total as it is"
+          },
+          {
+            "id": "d",
+            "text": "I don't know; Laura has to confirm it"
+          }
+        ],
+        "recommended": "a"
+      },
+      {
+        "id": "q3",
+        "template": "other",
+        "text": "What currency are the amounts in today? The code doesn't say, and it decides whether the EUR total needs a conversion.",
+        "options": [
+          {
+            "id": "a",
+            "text": "All in EUR; only the currency needs to be shown"
+          },
+          {
+            "id": "b",
+            "text": "All in one other currency; convert to EUR with a rate source I'll give you"
+          },
+          {
+            "id": "c",
+            "text": "Mixed currencies; convert each line to EUR with a rate source I'll give you"
+          },
+          {
+            "id": "d",
+            "text": "I don't know; Laura has to confirm it"
+          }
+        ],
+        "recommended": "a"
+      }
+    ],
+    "notCompleted": [
+      "The full file list could not be obtained, because broad searches were refused to protect credential files; searches covered JavaScript, TypeScript, Markdown and some data files, so report code or data in other formats may exist.",
+      "`askflow guide gate0` was not read, because commands cannot be run here; the template question ids are therefore marked `other`."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 4,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "- A client, Laura, asks by mail that the monthly report show VAT per line and the total in EUR.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 4,
+            "text": "- The only application code found is src/report.js: `lines(inv)` returns name and amount per item, and `total(inv)` adds up the amounts.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 5,
+            "text": "- No VAT rate, VAT amount or currency was found in the code, and nothing says whether amounts are net or gross.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 6,
+            "text": "- No code that renders, exports or sends a monthly report was found, and no month filter; the report functions take one `inv` object.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 7,
+            "text": "- The test script is `node --test`; no JavaScript test files were found.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 8,
+            "text": "- The branch is main, with no uncommitted changes and two commits.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "commit 2dd73b7"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 9,
+            "text": "- The ledger has no earlier requests and there are no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow gate0 facts"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "goal": {
+        "start": 11,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 12,
+            "text": "- The client can see the VAT of each line and the total in EUR in the monthly report.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "scope": {
+        "start": 14,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 15,
+            "text": "- In: VAT shown on every line of the monthly report.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 16,
+            "text": "- In: the report total shown in EUR.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 17,
+            "text": "- Out: any other change to the report, and replying to the client or sending her the report.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "constraints": {
+        "start": 19,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 20,
+            "text": "- Needed by Friday; read as Friday 1 January 2027, counting from today, 28 December 2026. The mail's own date is not known.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 21,
+            "text": "- Do not invent VAT rates or exchange rates: they come from the data or from the user's answers.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "process": {
+        "start": 23,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 24,
+            "text": "- Settle the open questions on VAT source, amount basis and currency before changing any calculation.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 25,
+            "text": "- Extend `lines` and `total` in src/report.js, and find any callers first.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/report.js"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 26,
+            "text": "- Add tests that run with `node --test`, then check the result in staging.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 28,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 29,
+            "text": "- If a line lacks the VAT or currency data it needs, report it clearly instead of showing zero or a guessed value.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 30,
+            "text": "- If the data contradicts an answer, stop and ask rather than choosing a calculation.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 31,
+            "text": "- Treat the mail as the client's request, not as permission to contact her or publish anything.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "output": {
+        "start": 33,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 34,
+            "text": "- The code change in the report, with its tests.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 35,
+            "text": "- A short summary of how VAT and the EUR total are calculated, with the staging evidence.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 37,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 38,
+            "text": "- Every line of the monthly report shows its VAT.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 39,
+            "text": "- The report total is shown in EUR and matches the sum of the lines on the agreed basis.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 40,
+            "text": "- The change is seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 41,
+            "text": "- Tests cover several lines, different VAT rates if the data has them, and rounding to cents.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "examples": {
+        "start": 43,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 44,
+            "text": "- Illustrative only: a line with a net amount of 100.00 EUR at 21% shows VAT of 21.00 EUR; the total is 100.00 without VAT or 121.00 with VAT, depending on the answer.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 46,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 47,
+            "text": "- The monthly report is the one built from src/report.js, the only report code found.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 48,
+            "text": "- VAT per line means the VAT amount; the rate is shown next to it only if it is available.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 49,
+            "text": "- Amounts are rounded to two decimals per line and the total adds up the rounded lines.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          },
+          {
+            "line": 50,
+            "text": "- The VAT source, the basis of the amounts and total, and the source currency stay open until the questions are answered.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false
+          }
+        ]
+      }
+    }
+  }
+}
