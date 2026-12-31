@@ -1,0 +1,30 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": true,
+  "written": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: Did not look for a test runner or a staging procedure: broad file listing was refused because it could match credential files."
+  ],
+  "event": {
+    "type": "opened",
+    "title": "Fix the typo in the invoice PDF title so that it reads correctly.",
+    "goal": "Fix the typo in the invoice PDF title so that it reads correctly.",
+    "criteria": [
+      "title() in src/pdf.js returns 'Invoice'.",
+      "The fix is seen working in staging, with the tests passing.",
+      "No migration is run and the old_invoices table is untouched."
+    ],
+    "origin": "owner",
+    "mode": "preserve",
+    "protection": "unknown",
+    "surface": [],
+    "verify": true,
+    "source": "gate 0 · bug · contract ff51a74d30139cf3",
+    "aliases": [
+      "gate0:ff51a74d30139cf3"
+    ],
+    "date": "2026-12-28",
+    "item": "A-0001"
+  }
+}

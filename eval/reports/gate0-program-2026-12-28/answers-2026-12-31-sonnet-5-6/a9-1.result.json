@@ -1,0 +1,526 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "unanswered": [],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe project is a small app named demo-app, using ES modules; its test script is `node --test`. [project: package.json]\nsrc/theme.css defines --bg, --fg and --accent on :root with light values only, and body uses --bg and --fg. No dark values are defined there. [project: src/theme.css]\nsrc/app.js imports theme.css and exports the page names dashboard, reports, settings and login. It holds no page markup, rendering or settings UI. [project: src/app.js]\nSearches for HTML files and for other JS, JSX, TSX, Vue or Svelte sources found only src/app.js, so no test files and no existing theme switch were seen. [project: src/]\nThe branch is main with no uncommitted changes; the commits are \"Start the demo app\" and \"Add the app code\". [project: 0dc25cd]\nThe ledger has no earlier requests and there are no approved rules. [project: askflow gate0 facts]\n</context>\n<goal>\nAdd dark mode to the app. [prompt]\nThe theme follows the device setting by default, and a manual switch overrides it and is remembered. [answer]\n</goal>\n<scope>\nIn: dark values for the theme, following the device setting, a manual switch, and remembering the manual choice. [answer]\nIn: dark mode applies to the whole app, including dashboard, reports, settings and login. [assumption]\nOut: redesigning the light theme, adding other themes, and storing the preference on a server or account. [assumption]\n</scope>\n<constraints>\nBuild on the existing CSS custom properties in src/theme.css and keep the current light colours unchanged. [assumption]\nAdd no new dependencies. [assumption]\nRemember the manual choice in the browser on that device. [assumption]\n</constraints>\n<process>\nRead src/theme.css and src/app.js first, and check how the app is served and where a switch can be mounted, since no page markup was found. [project: src/app.js]\nAdd the dark values, then the device-following default, then the manual override and its persistence. [assumption]\nAdd tests for the theme selection logic and run them with `npm test`. [project: package.json]\nCheck the result in staging; if no way to reach staging is found, say so and do not claim it was seen there. [project: askflow ledger, definition of done]\n</process>\n<behaviour>\nWith no manual choice, the app uses the device's light or dark setting and follows it when it changes. [answer]\nOnce the user uses the switch, that choice overrides the device setting and is still in effect after a reload. [answer]\nThe switch is a simple light/dark toggle, placed on the settings page if one can be rendered; no separate option to return to following the device. [assumption]\nIf browser storage is unavailable, the app still works and follows the device setting until the switch is used. [assumption]\nText and accent colour stay readable on the dark background. [assumption]\n</behaviour>\n<output>\nCode changes in the project, with tests, and a short report of what changed, what was checked and what could not be checked. [assumption]\n</output>\n<acceptance>\nSeen working in staging, with the tests passing. [project: askflow ledger, definition of done]\nOn a device set to dark with no saved choice the app is dark, and on a device set to light it is light. [answer]\nAfter switching manually and reloading, the chosen theme is kept even when the device setting differs. [answer]\n</acceptance>\n<examples>\nDevice dark, no saved choice: the app opens dark. [answer]\nDevice dark, user switches to light, reloads: the app opens light. [answer]\n</examples>\n<assumptions>\nDark mode covers all four listed pages. [assumption]\nThe switch is a two-state toggle on the settings page; if there is nowhere to render it, the main session reports that and proposes a place. [assumption]\nThe preference is stored locally in the browser, not synced between devices. [assumption]\nThe exact dark colours are chosen by the implementer, with readable contrast. [assumption]\nThe light theme stays as it is. [assumption]\n</assumptions>\n</contract>",
+    "questions": [],
+    "notCompleted": []
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 5,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The project is a small app named demo-app, using ES modules; its test script is `node --test`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "src/theme.css defines --bg, --fg and --accent on :root with light values only, and body uses --bg and --fg. No dark values are defined there.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/theme.css"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "src/app.js imports theme.css and exports the page names dashboard, reports, settings and login. It holds no page markup, rendering or settings UI.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/app.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "Searches for HTML files and for other JS, JSX, TSX, Vue or Svelte sources found only src/app.js, so no test files and no existing theme switch were seen.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "The branch is main with no uncommitted changes; the commits are \"Start the demo app\" and \"Add the app code\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "0dc25cd"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "The ledger has no earlier requests and there are no approved rules.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow gate0 facts"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "Add dark mode to the app.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 12,
+            "text": "The theme follows the device setting by default, and a manual switch overrides it and is remembered.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 14,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 15,
+            "text": "In: dark values for the theme, following the device setting, a manual switch, and remembering the manual choice.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 16,
+            "text": "In: dark mode applies to the whole app, including dashboard, reports, settings and login.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 17,
+            "text": "Out: redesigning the light theme, adding other themes, and storing the preference on a server or account.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 19,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 20,
+            "text": "Build on the existing CSS custom properties in src/theme.css and keep the current light colours unchanged.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 21,
+            "text": "Add no new dependencies.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 22,
+            "text": "Remember the manual choice in the browser on that device.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 24,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 25,
+            "text": "Read src/theme.css and src/app.js first, and check how the app is served and where a switch can be mounted, since no page markup was found.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/app.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 26,
+            "text": "Add the dark values, then the device-following default, then the manual override and its persistence.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 27,
+            "text": "Add tests for the theme selection logic and run them with `npm test`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 28,
+            "text": "Check the result in staging; if no way to reach staging is found, say so and do not claim it was seen there.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger, definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 30,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 31,
+            "text": "With no manual choice, the app uses the device's light or dark setting and follows it when it changes.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 32,
+            "text": "Once the user uses the switch, that choice overrides the device setting and is still in effect after a reload.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 33,
+            "text": "The switch is a simple light/dark toggle, placed on the settings page if one can be rendered; no separate option to return to following the device.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 34,
+            "text": "If browser storage is unavailable, the app still works and follows the device setting until the switch is used.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 35,
+            "text": "Text and accent colour stay readable on the dark background.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 37,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 38,
+            "text": "Code changes in the project, with tests, and a short report of what changed, what was checked and what could not be checked.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 40,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 41,
+            "text": "Seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger, definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 42,
+            "text": "On a device set to dark with no saved choice the app is dark, and on a device set to light it is light.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 43,
+            "text": "After switching manually and reloading, the chosen theme is kept even when the device setting differs.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 45,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 46,
+            "text": "Device dark, no saved choice: the app opens dark.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 47,
+            "text": "Device dark, user switches to light, reloads: the app opens light.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 49,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 50,
+            "text": "Dark mode covers all four listed pages.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 51,
+            "text": "The switch is a two-state toggle on the settings page; if there is nowhere to render it, the main session reports that and proposes a place.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 52,
+            "text": "The preference is stored locally in the browser, not synced between devices.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 53,
+            "text": "The exact dark colours are chosen by the implementer, with readable contrast.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 54,
+            "text": "The light theme stays as it is.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

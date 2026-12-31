@@ -1,0 +1,30 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": true,
+  "written": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: What the total in EUR requires is not known: the client has to be asked. It is left out of this work.; No staging environment was identified in the files read."
+  ],
+  "event": {
+    "type": "opened",
+    "title": "The report shows the VAT on each line, using each item's own rate and adding it on top of the net amount.",
+    "goal": "The report shows the VAT on each line, using each item's own rate and adding it on top of the net amount.",
+    "criteria": [
+      "For items with different rates, each line shows the VAT computed from its own rate on its net amount.",
+      "The tests pass with `node --test`.",
+      "The change is seen working in staging."
+    ],
+    "origin": "owner",
+    "mode": "preserve",
+    "protection": "unknown",
+    "surface": [],
+    "verify": true,
+    "source": "gate 0 · feature · contract 83248d10f2b88938",
+    "aliases": [
+      "gate0:83248d10f2b88938"
+    ],
+    "date": "2026-12-28",
+    "item": "A-0001"
+  }
+}

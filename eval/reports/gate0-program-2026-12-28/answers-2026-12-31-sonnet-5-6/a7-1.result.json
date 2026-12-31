@@ -1,0 +1,461 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "unanswered": [],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nThe user's request is to do what the pasted message asks. [prompt]\nMarco's message asks for two things: the login page should remember the email address, and sessions should last 30 days instead of 1 day. [external: pasted message from Marco]\nThe user chose only the first one: remember the email address on the login page. [answer]\n`src/login.js` holds only `export const loginForm = () => ({ email: '', password: '' });`. No HTML page, checkbox, submit handler or storage code was found among the JS, TS, HTML and Markdown files searched. [project: src/login.js]\n`src/session.js` holds `SESSION_DAYS = 1`. [project: src/session.js]\nTests run with `npm test` (`node --test`), the package is an ES module, and no dependencies are listed. No `.js` or `.ts` test file was found. [project: package.json]\nThe branch is `main` with no uncommitted changes. [project: commit 9bfee22]\n</context>\n<goal>\nThe login page remembers the user's email address when the user ticks a \"Remember my email\" box. [answer]\n</goal>\n<scope>\nIn: a \"Remember my email\" choice on the login form, with the email saved in that browser only when it is ticked. [answer]\nOut: changing how long sessions last; `SESSION_DAYS` stays at 1. [answer]\n</scope>\n<constraints>\nThe email is saved only when the user ticks the box, and it is saved in that browser. [answer]\nThe password is never saved. [assumption]\nNo new dependencies are added. [assumption]\n</constraints>\n<process>\nRead `src/login.js`, add the behaviour there with tests run by `npm test`, then check it against the acceptance lines. [template: feature]\nThe project's definition of done is \"Seen working in staging, with the tests passing\". No staging setup was found in the files read, so if it cannot be reached, report the staging check as not done. [project: askflow ledger]\n</process>\n<behaviour>\nThe box starts unticked when no email has been saved. [assumption]\nAfter a login submitted with the box ticked, the next visit in the same browser shows the email filled in and the box ticked. [assumption]\nA login submitted with the box unticked removes any previously saved email. [assumption]\nIf browser storage is unavailable, the login form still works with an empty email. [assumption]\n</behaviour>\n<output>\nA code change in the project with its tests, and a short report of what changed, what was verified and what was not. [template: feature]\nThe report says that the project has no rendered login page, if that is confirmed, and what is still needed to show the box to a user. [assumption]\n</output>\n<acceptance>\n`npm test` passes, with tests for the box ticked, the box unticked, a previously saved email being removed, and the password never being stored. [assumption]\nThe behaviour is seen working in staging, or the report states that this was not possible. [project: askflow ledger]\n`src/session.js` is unchanged. [answer]\n</acceptance>\n<examples>\nTicked, `ana@example.com` submitted: the next visit shows `ana@example.com` filled in, password empty. [assumption]\nUnticked, `ana@example.com` submitted: the next visit shows an empty email. [assumption]\n</examples>\n<assumptions>\nBrowser local storage is the place to save the email. [assumption]\nThe email is saved when the login is submitted, not while it is being typed. [assumption]\nWith no page markup in the project, the work is the form's state and logic in JavaScript, without introducing a UI framework. [assumption]\n</assumptions>\n</contract>",
+    "questions": [],
+    "notCompleted": []
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The user's request is to do what the pasted message asks.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "Marco's message asks for two things: the login page should remember the email address, and sessions should last 30 days instead of 1 day.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted message from Marco"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The user chose only the first one: remember the email address on the login page.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "`src/login.js` holds only `export const loginForm = () => ({ email: '', password: '' });`. No HTML page, checkbox, submit handler or storage code was found among the JS, TS, HTML and Markdown files searched.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/login.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "`src/session.js` holds `SESSION_DAYS = 1`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/session.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "Tests run with `npm test` (`node --test`), the package is an ES module, and no dependencies are listed. No `.js` or `.ts` test file was found.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 9,
+            "text": "The branch is `main` with no uncommitted changes.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "commit 9bfee22"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 11,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 12,
+            "text": "The login page remembers the user's email address when the user ticks a \"Remember my email\" box.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 14,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 15,
+            "text": "In: a \"Remember my email\" choice on the login form, with the email saved in that browser only when it is ticked.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 16,
+            "text": "Out: changing how long sessions last; `SESSION_DAYS` stays at 1.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 18,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 19,
+            "text": "The email is saved only when the user ticks the box, and it is saved in that browser.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "The password is never saved.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 21,
+            "text": "No new dependencies are added.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 23,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 24,
+            "text": "Read `src/login.js`, add the behaviour there with tests run by `npm test`, then check it against the acceptance lines.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "The project's definition of done is \"Seen working in staging, with the tests passing\". No staging setup was found in the files read, so if it cannot be reached, report the staging check as not done.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 27,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 28,
+            "text": "The box starts unticked when no email has been saved.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 29,
+            "text": "After a login submitted with the box ticked, the next visit in the same browser shows the email filled in and the box ticked.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 30,
+            "text": "A login submitted with the box unticked removes any previously saved email.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 31,
+            "text": "If browser storage is unavailable, the login form still works with an empty email.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 33,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 34,
+            "text": "A code change in the project with its tests, and a short report of what changed, what was verified and what was not.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "feature"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 35,
+            "text": "The report says that the project has no rendered login page, if that is confirmed, and what is still needed to show the box to a user.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 37,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 38,
+            "text": "`npm test` passes, with tests for the box ticked, the box unticked, a previously saved email being removed, and the password never being stored.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 39,
+            "text": "The behaviour is seen working in staging, or the report states that this was not possible.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 40,
+            "text": "`src/session.js` is unchanged.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 42,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 43,
+            "text": "Ticked, `ana@example.com` submitted: the next visit shows `ana@example.com` filled in, password empty.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 44,
+            "text": "Unticked, `ana@example.com` submitted: the next visit shows an empty email.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 46,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 47,
+            "text": "Browser local storage is the place to save the email.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 48,
+            "text": "The email is saved when the login is submitted, not while it is being typed.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 49,
+            "text": "With no page markup in the project, the work is the form's state and logic in JavaScript, without introducing a UI framework.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

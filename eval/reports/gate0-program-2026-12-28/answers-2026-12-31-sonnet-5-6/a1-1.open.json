@@ -1,0 +1,30 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": true,
+  "written": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: No caller of upload, runtime (browser or Node) or staging setup was found. Search was limited to source and package files."
+  ],
+  "event": {
+    "type": "opened",
+    "title": "Prepare the fix for the issue the user shared.",
+    "goal": "Prepare the fix for the issue the user shared. Images over 5 MB are resized to 1920 px wide, keeping the aspect ratio and never enlarging, instead of being refused with a crash.",
+    "criteria": [
+      "Done means seen working in staging, with the tests passing.",
+      "Tests cover each case listed in behaviour, including a PNG over 5 MB.",
+      "If staging cannot be reached or found, say so and do not report the fix as done."
+    ],
+    "origin": "owner",
+    "mode": "preserve",
+    "protection": "unknown",
+    "surface": [],
+    "verify": true,
+    "source": "gate 0 · bug · contract ac8381fcc1357095",
+    "aliases": [
+      "gate0:ac8381fcc1357095"
+    ],
+    "date": "2026-12-28",
+    "item": "A-0001"
+  }
+}

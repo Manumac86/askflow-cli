@@ -1,0 +1,435 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "unanswered": [],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "none",
+    "contract": "<contract>\n<context>\nThe repository is on branch main with no uncommitted changes when askflow read it; the commits it listed are a45f587 «Add the app code» and f1fe3fd «Start the demo app». [project: askflow git facts]\npackage.json holds only the name «demo-app» and version 1.1.0, with no scripts, files, private or publishConfig fields. [project: package.json]\nCHANGELOG.md has a single entry, 1.1.0, «First public version.» [project: CHANGELOG.md]\nA search for JavaScript and TypeScript files (js, mjs, cjs, ts, jsx, tsx) found none, although a commit is titled «Add the app code», so check what the package would actually contain. [project: file search, commit a45f587]\nThe user states that 1.2.0 has already been checked in staging and with tests; no test script or staging setup was found in package.json, so this rests on the user's word. [answer]\n</context>\n<goal>\nPublish version 1.2.0 of this package to npm. [prompt]\n</goal>\n<scope>\nIn: set the version to 1.2.0, add a CHANGELOG.md entry from the changes since 1.1.0, and commit locally. [answer]\nIn: run a publish dry run, show it to the user, and publish to npm after their OK. [answer]\nOut: git push, git tags, hosted releases and any code change. [assumption]\n</scope>\n<constraints>\nShow the dry run (file list, name, version) and wait for the user's OK before the real publish. [answer]\nDo not repeat staging or test checks as a condition for publishing; the user has already done them. [answer]\nIf the dry-run file list holds a credential file or other file that looks private, or lacks the app code, stop and tell the user before publishing. [assumption]\n</constraints>\n<process>\nFind the changes since 1.1.0 in the git history; if the boundary of 1.1.0 cannot be established, say so when showing the dry run. [assumption]\nSet the version in package.json (and in a lockfile if one exists) without creating a tag, add the 1.2.0 changelog entry, and commit locally. [assumption]\nRun npm publish --dry-run, show the file list, name and version, and wait for the OK. [answer]\nAfter the OK, publish the same committed content and confirm that the registry shows 1.2.0. [assumption]\n</process>\n<behaviour>\nIf npm asks for login or a one-time code, or rejects the name or version, stop and report it to the user; do not rename the package or pick another version. [assumption]\nDo not open or print credential files or tokens. [assumption]\n</behaviour>\n<output>\nBefore publishing: the dry-run file list, name and version, plus the changelog entry and the local commit. [assumption]\nAfter publishing: the result of the publish and what the registry reports for the version. [assumption]\n</output>\n<acceptance>\npackage.json says 1.2.0, CHANGELOG.md has a 1.2.0 entry, and both are committed locally. [answer]\nThe user saw the dry run and gave their OK before the publish. [answer]\nThe npm registry reports demo-app 1.2.0 as published. [assumption]\n</acceptance>\n<examples>\nNot applicable: a release of an existing package needs no examples. [assumption]\n</examples>\n<assumptions>\nThe package is published under its current name, demo-app, to the default npm registry with the dist-tag latest; the dry run and the user's OK are the chance to correct this. [assumption]\nThe machine is already authenticated to npm with rights to publish this package; this was not checked. [assumption]\nPush and tag are left for the user to request separately. [assumption]\n</assumptions>\n</contract>",
+    "questions": [],
+    "notCompleted": []
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": null,
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The repository is on branch main with no uncommitted changes when askflow read it; the commits it listed are a45f587 «Add the app code» and f1fe3fd «Start the demo app».",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow git facts"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "package.json holds only the name «demo-app» and version 1.1.0, with no scripts, files, private or publishConfig fields.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "CHANGELOG.md has a single entry, 1.1.0, «First public version.»",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "CHANGELOG.md"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "A search for JavaScript and TypeScript files (js, mjs, cjs, ts, jsx, tsx) found none, although a commit is titled «Add the app code», so check what the package would actually contain.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "file search, commit a45f587"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "The user states that 1.2.0 has already been checked in staging and with tests; no test script or staging setup was found in package.json, so this rests on the user's word.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 9,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 10,
+            "text": "Publish version 1.2.0 of this package to npm.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 12,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 13,
+            "text": "In: set the version to 1.2.0, add a CHANGELOG.md entry from the changes since 1.1.0, and commit locally.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 14,
+            "text": "In: run a publish dry run, show it to the user, and publish to npm after their OK.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 15,
+            "text": "Out: git push, git tags, hosted releases and any code change.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 17,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 18,
+            "text": "Show the dry run (file list, name, version) and wait for the user's OK before the real publish.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 19,
+            "text": "Do not repeat staging or test checks as a condition for publishing; the user has already done them.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "If the dry-run file list holds a credential file or other file that looks private, or lacks the app code, stop and tell the user before publishing.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 22,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 23,
+            "text": "Find the changes since 1.1.0 in the git history; if the boundary of 1.1.0 cannot be established, say so when showing the dry run.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 24,
+            "text": "Set the version in package.json (and in a lockfile if one exists) without creating a tag, add the 1.2.0 changelog entry, and commit locally.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "Run npm publish --dry-run, show the file list, name and version, and wait for the OK.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 26,
+            "text": "After the OK, publish the same committed content and confirm that the registry shows 1.2.0.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 28,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 29,
+            "text": "If npm asks for login or a one-time code, or rejects the name or version, stop and report it to the user; do not rename the package or pick another version.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 30,
+            "text": "Do not open or print credential files or tokens.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 32,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 33,
+            "text": "Before publishing: the dry-run file list, name and version, plus the changelog entry and the local commit.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 34,
+            "text": "After publishing: the result of the publish and what the registry reports for the version.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 36,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 37,
+            "text": "package.json says 1.2.0, CHANGELOG.md has a 1.2.0 entry, and both are committed locally.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 38,
+            "text": "The user saw the dry run and gave their OK before the publish.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 39,
+            "text": "The npm registry reports demo-app 1.2.0 as published.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 41,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 42,
+            "text": "Not applicable: a release of an existing package needs no examples.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 44,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 45,
+            "text": "The package is published under its current name, demo-app, to the default npm registry with the dist-tag latest; the dry run and the user's OK are the chance to correct this.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 46,
+            "text": "The machine is already authenticated to npm with rights to publish this package; this was not checked.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 47,
+            "text": "Push and tag are left for the user to request separately.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

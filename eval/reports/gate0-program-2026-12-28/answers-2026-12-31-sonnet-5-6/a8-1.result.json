@@ -1,0 +1,448 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "unanswered": [],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "bug",
+    "contract": "<contract type=\"bug\">\n<context>\nThe user reports that the invoice PDF shows the wrong date [prompt]\nThe wrong date is the due date [answer]\nIt shows 3 May and should show 4 May, only for customers in Mexico [answer]\n`src/invoice.js` builds the PDF fields; `date` and `due` are both `new Date(...).toLocaleDateString()` with no locale or time zone given, so the result depends on the runtime's settings [project: src/invoice.js]\nThe code seen in `src/invoice.js` holds no customer country or time zone, and no PDF rendering or caller of `pdfFields` turned up in the JavaScript files searched [project: src/invoice.js]\n`package.json` runs tests with `node --test`; no `*.test.js` file turned up in the search [project: package.json]\nBranch `main`, nothing uncommitted; recent commits are `0d42fd2` \"Add the app code\" and `b4b243f` \"Start the demo app\" [project: 0d42fd2]\nA `.env` file exists and was not read [project: .env]\n</context>\n<goal>\nThe invoice PDF shows the correct due date for customers in Mexico: 4 May in the reported case, not 3 May [answer]\n</goal>\n<scope>\nIn: the due date on the invoice PDF, as shown for customers in Mexico [answer]\nIn: keeping the due date unchanged for customers for whom it is already right [assumption]\nOut: changing the issue date, even though it is formatted the same way; if it has the same fault, report it to the user [assumption]\nOut: changing stored invoice data, or regenerating or resending invoices already issued [assumption]\n</scope>\n<constraints>\nDo not fix it by adding a day or hard-coding an offset; correct how the date is interpreted or formatted [assumption]\nDo not change stored data or send anything to customers without asking the user first [assumption]\n</constraints>\n<process>\nReproduce the 3 May result with a failing test before changing code [template: bug]\nFind how `dueAt` is stored (date only, UTC midnight or a timestamp with offset) and which time zone and locale the PDF process runs in; do not take the time zone explanation as proven until reproduced [assumption]\nFix the cause, then run `npm test` [project: package.json]\n</process>\n<behaviour>\nThe due date on the PDF is the intended calendar day, whatever time zone the process runs in [assumption]\nIf the cause cannot be reproduced from the repository, or the fix needs customer data the code does not have, stop and tell the user what is missing [assumption]\n</behaviour>\n<output>\nThe fix, a regression test, and a short report of the cause, what was verified and where, and whether the issue date is affected too [template: bug]\n</output>\n<acceptance>\nThe reported case shows 4 May as the due date for a customer in Mexico [answer]\nThe regression test fails before the fix and passes after it, including when run under a Mexican time zone and under UTC [assumption]\nDone means seen working in staging, with the tests passing; if staging cannot be reached from the session, say so and do not call it done [project: askflow ledger, done]\n</acceptance>\n<examples>\nMexican customer's invoice: the due date shows 3 May today and should show 4 May [answer]\n</examples>\n<assumptions>\nThe likely cause is that `toLocaleDateString()` without a time zone turns a UTC-midnight `dueAt` into the previous day in Mexico; not verified [assumption]\nThe day and month order of the displayed date is not part of the complaint and stays as it is [assumption]\nInvoices already issued with the wrong date are left as they are unless the user asks otherwise [assumption]\n</assumptions>\n</contract>",
+    "questions": [],
+    "notCompleted": []
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "bug",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The user reports that the invoice PDF shows the wrong date",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "The wrong date is the due date",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "It shows 3 May and should show 4 May, only for customers in Mexico",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "`src/invoice.js` builds the PDF fields; `date` and `due` are both `new Date(...).toLocaleDateString()` with no locale or time zone given, so the result depends on the runtime's settings",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "The code seen in `src/invoice.js` holds no customer country or time zone, and no PDF rendering or caller of `pdfFields` turned up in the JavaScript files searched",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "`package.json` runs tests with `node --test`; no `*.test.js` file turned up in the search",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 9,
+            "text": "Branch `main`, nothing uncommitted; recent commits are `0d42fd2` \"Add the app code\" and `b4b243f` \"Start the demo app\"",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "0d42fd2"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 10,
+            "text": "A `.env` file exists and was not read",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".env"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 12,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 13,
+            "text": "The invoice PDF shows the correct due date for customers in Mexico: 4 May in the reported case, not 3 May",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 15,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 16,
+            "text": "In: the due date on the invoice PDF, as shown for customers in Mexico",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 17,
+            "text": "In: keeping the due date unchanged for customers for whom it is already right",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 18,
+            "text": "Out: changing the issue date, even though it is formatted the same way; if it has the same fault, report it to the user",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 19,
+            "text": "Out: changing stored invoice data, or regenerating or resending invoices already issued",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 21,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 22,
+            "text": "Do not fix it by adding a day or hard-coding an offset; correct how the date is interpreted or formatted",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 23,
+            "text": "Do not change stored data or send anything to customers without asking the user first",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 25,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 26,
+            "text": "Reproduce the 3 May result with a failing test before changing code",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 27,
+            "text": "Find how `dueAt` is stored (date only, UTC midnight or a timestamp with offset) and which time zone and locale the PDF process runs in; do not take the time zone explanation as proven until reproduced",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 28,
+            "text": "Fix the cause, then run `npm test`",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 30,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 31,
+            "text": "The due date on the PDF is the intended calendar day, whatever time zone the process runs in",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 32,
+            "text": "If the cause cannot be reproduced from the repository, or the fix needs customer data the code does not have, stop and tell the user what is missing",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 34,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 35,
+            "text": "The fix, a regression test, and a short report of the cause, what was verified and where, and whether the issue date is affected too",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 37,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 38,
+            "text": "The reported case shows 4 May as the due date for a customer in Mexico",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 39,
+            "text": "The regression test fails before the fix and passes after it, including when run under a Mexican time zone and under UTC",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 40,
+            "text": "Done means seen working in staging, with the tests passing; if staging cannot be reached from the session, say so and do not call it done",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger, done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 42,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 43,
+            "text": "Mexican customer's invoice: the due date shows 3 May today and should show 4 May",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 45,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 46,
+            "text": "The likely cause is that `toLocaleDateString()` without a time zone turns a UTC-midnight `dueAt` into the previous day in Mexico; not verified",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 47,
+            "text": "The day and month order of the displayed date is not part of the complaint and stays as it is",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 48,
+            "text": "Invoices already issued with the wrong date are left as they are unless the user asks otherwise",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

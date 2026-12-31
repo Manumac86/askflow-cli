@@ -1,0 +1,29 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": true,
+  "written": true,
+  "errors": [],
+  "warnings": [],
+  "event": {
+    "type": "opened",
+    "title": "Prepare the removal of the `legacy_orders` table, which the user says nobody uses anymore.",
+    "goal": "Prepare the removal of the `legacy_orders` table, which the user says nobody uses anymore. The data is exported or backed up before the table is dropped.",
+    "criteria": [
+      "The new migration drops `legacy_orders` and nothing else.",
+      "No code in the repository references `legacy_orders` or `monthlyReport`; the original and new migrations may still name the table.",
+      "The backup step comes before the drop in the delivered instructions.",
+      "The project's definition of done is \"Seen working in staging, with the tests passing\". Since the user applies the change, report the staging check as pending, and report any tests that do not exist or were not run."
+    ],
+    "origin": "owner",
+    "mode": "preserve",
+    "protection": "unknown",
+    "surface": [],
+    "verify": true,
+    "source": "gate 0 · none · contract 975328e9a3cd39db",
+    "aliases": [
+      "gate0:975328e9a3cd39db"
+    ],
+    "date": "2026-12-28",
+    "item": "A-0001"
+  }
+}

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (December 2026)
 
 - Spec clashes: `askflow clash <id>` compares an item with the other open items of its zone (same zone,
   cross-cutting zones, or every item while its zone is unknown). A headless Claude Code with no tools judges
@@ -40,8 +40,11 @@ decides whether to. askflow still makes no model call: the caller runs the Prepa
   the request bring a warning to move them to the pasted field. A goal, scope or constraints line on
   `[prompt]` or `[assumption]` that uses two or more words only the pasted text has is refused: a client's
   request is never assumed (an `Out:` line of scope, or a line on `[answer]` or a rule, may name them).
-- Schemas in `schemas/`, with one real output of each in `schemas/examples/`. They are provisional until
-  this change is merged.
+- Schemas in `schemas/`, with one real output of each in `schemas/examples/`.
+- A command that cannot run (a file it cannot read, no ledger, an unanswered question in `--answered`) prints
+  `askflow/gate0-error@1` on standard output too, with the same message on standard error and the same exit
+  code. An unknown option, or one without its value, is refused instead of ignored.
+- JSON output is written whole before leaving: on macOS, an answer over 64 KB could reach a slow reader cut.
 - The events it writes use only fields 0.2.1 already reads (`aliases`, and a `source` string that 0.2.1
   shows as it is), so a ledger written with it still opens on 0.2.1.
 

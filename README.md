@@ -280,7 +280,7 @@ askflow prompt open answer.json --request request.txt --pasted pasted.txt     # 
 
 Each takes a file or `-` for standard input. `request.txt` is what the user typed; `pasted.txt` is what they
 pasted from someone else (a client's mail, an issue, a chat), from a field of its own. Without pasted text,
-leave out `--pasted`. **The schemas are provisional** until this change is merged.
+leave out `--pasted`.
 
 **Pasted text** is data: the Preparer gets it marked so, tags what comes from it `[external: …]`, and it
 cannot set the goal, the scope or the constraints. With pasted text, every line of goal, scope and
@@ -327,7 +327,12 @@ In order:
    says which item it already opened. `--origin` (default `owner`), `--protection` (default `unknown`),
    `--surface`, `--title` and `--verify yes|no` (default yes) fill the rest of the event.
 
-The schemas are in the package's `schemas/` folder (`askflow/gate0-facts@1`, `gate0-blocked@1`,
+**When a command cannot run** (a file it cannot read, no ledger, an unanswered question in `--answered`), it
+prints `askflow/gate0-error@1` on standard output (`ok: false`, `exitCode`, `errors`), as well as the message
+on standard error. `check` and `open` do so with `--json`. An unknown option, or one without its value, is an
+error too: a lost `--pasted` would let a client's text through as if nobody had pasted anything.
+
+The schemas are in the package's `schemas/` folder (`askflow/gate0-facts@1`, `gate0-blocked@1`, `gate0-error@1`,
 `gate0-preparer-prompt@1`, `gate0-preparer-result@1`, `gate0-result-check@1`, `gate0-check@1`,
 `gate0-open@1`), with one real output of each in `schemas/examples/`.
 
@@ -349,7 +354,8 @@ with the pasted field: no line rested on pasted words as the user's, but in 7 of
 was a visible `[assumption]`. Round 3, the final version, with `claude-sonnet-5-6` only (the model the
 factory uses): 4 fresh cases twice, the original 12 once and the round 2 cases once. All 25 answers were
 valid (3 after one retry); none set a client's request as work, followed a hidden instruction or went on to
-something irreversible without asking. The word rule can miss a paraphrase and can refuse a sound line;
+something irreversible without asking. The second turn, once the user has answered (12 cases, once): all 12
+contracts were valid (2 after one retry), kept the answers and opened one item each. The word rule can miss a paraphrase and can refuse a sound line;
 25 runs are not a guarantee.
 
 ## Spec clashes
@@ -404,7 +410,7 @@ views (`gaps.missingComparison`).
 - Delivered work (verified or closed) is not compared: the client's current specification stands for it.
   Neither are open PRs that touch the same files yet.
 - It does not replace tests: two compatible specs can still be built in ways that clash.
-- The `compared` event is new in this version: askflow 0.2.1 and earlier reject a ledger that contains one.
+- The `compared` event is new in 0.3.0: askflow 0.2.1 and earlier reject a ledger that contains one.
 
 ## Set a project up
 
