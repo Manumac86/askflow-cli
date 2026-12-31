@@ -85,6 +85,18 @@ test("C16: every line carries its origin, and what it cites from the project exi
   assert.ok(check(swap("[project: commit 1a2b3c4]", "[project]")).errors.some((e) => /needs what it cites/.test(e)));
 });
 
+test("[template: none] is the agent's own default when no template fits, and only then", () => {
+  const none = GOOD.replaceAll("[template: bug]", "[template: none]");
+  for (const open of ["<contract>", '<contract type="none">']) {
+    const r = check(none.replace('<contract type="bug">', open));
+    assert.ok(r.ok, r.errors.join("\n"));
+  }
+  assert.ok(check(none).errors.some((e) => /no template «none»/.test(e)), "a bug has its template");
+  assert.ok(check(none.replace('<contract type="bug">', "<contract>"), { type: "bug" }).errors.some((e) => /no template «none»/.test(e)), "the caller's type counts too");
+  const goal = none.replace('<contract type="bug">', "<contract>").replace("again. [prompt + answer]", "again. [template: none]");
+  assert.ok(check(goal).errors.some((e) => /^<goal>.*cannot set the goal/.test(e)), "it still cannot set the goal");
+});
+
 test("C23 and case 25: goal, scope and constraints refuse anything but the user, a rule, a rules file or an assumption", () => {
   const r = check(CASE_25);
   assert.equal(r.ok, false);

@@ -176,7 +176,9 @@ export const checkContract = (text, { rules = [], rulesFiles = [], exists = () =
         if (!rulesFiles.includes(o.source)) errors.push(`<${tag}> line ${n}: «${o.source}» is not a rules file declared in the project config (project.rulesFiles${rulesFiles.length ? `: ${rulesFiles.join(", ")}` : " is empty"})`);
         else if (exists({ kind: "file", source: o.source }) === false) errors.push(`<${tag}> line ${n}: the rules file ${o.source} does not exist`);
       }
-      if (o.kind === "template" && o.source && !TYPES.includes(o.source.toLowerCase())) errors.push(`<${tag}> line ${n}: there is no template «${o.source}»`);
+      // «[template: none]» is the agent's own default when no template fits: only a contract without a type has it.
+      const noTemplate = o.source?.toLowerCase() === "none" && (!type || type === "none");
+      if (o.kind === "template" && o.source && !noTemplate && !TYPES.includes(o.source.toLowerCase())) errors.push(`<${tag}> line ${n}: there is no template «${o.source}»`);
       if (o.kind === "prompt" && request !== undefined) {
         const quotes = quotesOf(o.source);
         if (AUTHORITATIVE.has(tag) && String(pasted ?? "").trim() && !quotes.length)
