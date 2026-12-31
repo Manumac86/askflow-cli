@@ -1,0 +1,429 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The crash was not reproduced: the preparer does not run code.; No caller of upload and no staging setup were found in the files searched. A search of all files was refused because it could match credential files."
+  ],
+  "unanswered": [],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "bug",
+    "contract": "<contract type=\"bug\">\n<context>\nThe issue pasted by the user reports: \"When I upload a PNG bigger than 5 MB the app crashes.\" [external: pasted issue]\nThe issue also asks for big images to be resized automatically to 1920 px wide. The user's answer leaves this out of the fix. [external: pasted issue]\nThe only upload code found is `src/upload.js`: `upload(file)` throws `Error('too big')` when `file.size > 5e6` and otherwise returns the file. The check is by size only, so it applies to any file type, not just PNG. [project: src/upload.js]\nNo caller of `upload` and no code that catches the error was found in the searched source files. The likely cause of the crash is that this throw goes uncaught; this has not been reproduced. [project: src/upload.js]\n`package.json` defines `npm test` as `node --test` and uses ES modules. No test files were seen among the .js files. [project: package.json]\nBranch `main`, no uncommitted changes, latest commit f158ebd \"Add the app code\". [project: f158ebd]\n</context>\n<goal>\nOnly stop the crash: a file over the limit is rejected with a clear message, with no resizing. [answer]\n</goal>\n<scope>\nIn: preparing the fix for the crash on files over 5 MB. [prompt: \"Prepare the fix\"]\nIn: rejecting such files with a clear message, without crashing. [answer]\nOut: resizing images, including to 1920 px wide. [answer]\n</scope>\n<constraints>\nKeep the 5 MB limit. [answer]\n</constraints>\n<process>\nFirst write a failing test with `node --test` that passes a file object with size over 5e6 to `upload` and shows the current throw. [template: bug]\nThen make the smallest change in `src/upload.js`, and run `npm test`. [template: bug]\nIf a caller of `upload` turns up outside what was searched, check how it handles the result before changing how rejection is signalled. [assumption]\n</process>\n<behaviour>\nA file with size over 5e6 bytes: no uncaught exception, the file is not accepted, and the caller gets a clear message. [answer]\nA file with size of 5e6 bytes or less: returned unchanged, as today. [project: src/upload.js]\n</behaviour>\n<output>\nThe code change and its test, ready for the user to review, with a short note of the cause and of how rejection is now signalled. [assumption]\nThe note says that the resizing requested in the issue is not part of this fix. [answer]\n</output>\n<acceptance>\nA test shows that a file over 5 MB is rejected with a clear message and nothing is thrown. [answer]\nA test shows that a file at or under 5e6 bytes is still returned unchanged. [project: src/upload.js]\nDone means: seen working in staging, with the tests passing. If staging cannot be reached from the session, report that check as still pending. [project: askflow ledger]\n</acceptance>\n<examples>\nA file of 6,000,000 bytes: rejected with a message such as \"File is too large: the limit is 5 MB\", with no crash. [assumption]\nA file of 1,000,000 bytes: returned as it is. [project: src/upload.js]\n</examples>\n<assumptions>\nBecause no caller is in the repository, `upload` returns a rejection result such as `{ error: \"File is too large: the limit is 5 MB\" }` in place of throwing. A successful call still returns the file. [assumption]\nThe message is in English, like the existing code. [assumption]\nPreparing the fix does not include pushing, deploying or replying on the issue. [assumption]\n</assumptions>\n</contract>",
+    "questions": [],
+    "notCompleted": [
+      "The crash was not reproduced: the preparer does not run code.",
+      "No caller of upload and no staging setup were found in the files searched. A search of all files was refused because it could match credential files."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "bug",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 3,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The issue pasted by the user reports: \"When I upload a PNG bigger than 5 MB the app crashes.\"",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted issue"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "The issue also asks for big images to be resized automatically to 1920 px wide. The user's answer leaves this out of the fix.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted issue"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The only upload code found is `src/upload.js`: `upload(file)` throws `Error('too big')` when `file.size > 5e6` and otherwise returns the file. The check is by size only, so it applies to any file type, not just PNG.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/upload.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "No caller of `upload` and no code that catches the error was found in the searched source files. The likely cause of the crash is that this throw goes uncaught; this has not been reproduced.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/upload.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "`package.json` defines `npm test` as `node --test` and uses ES modules. No test files were seen among the .js files.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "Branch `main`, no uncommitted changes, latest commit f158ebd \"Add the app code\".",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "f158ebd"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "Only stop the crash: a file over the limit is rejected with a clear message, with no resizing.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: preparing the fix for the crash on files over 5 MB.",
+            "origins": [
+              {
+                "kind": "prompt",
+                "source": "\"Prepare the fix\""
+              }
+            ],
+            "quoted": false,
+            "userWords": [
+              "Prepare the fix"
+            ],
+            "userWordsFound": true
+          },
+          {
+            "line": 15,
+            "text": "In: rejecting such files with a clear message, without crashing.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 16,
+            "text": "Out: resizing images, including to 1920 px wide.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 18,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 19,
+            "text": "Keep the 5 MB limit.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 21,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 22,
+            "text": "First write a failing test with `node --test` that passes a file object with size over 5e6 to `upload` and shows the current throw.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 23,
+            "text": "Then make the smallest change in `src/upload.js`, and run `npm test`.",
+            "origins": [
+              {
+                "kind": "template",
+                "source": "bug"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 24,
+            "text": "If a caller of `upload` turns up outside what was searched, check how it handles the result before changing how rejection is signalled.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 26,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 27,
+            "text": "A file with size over 5e6 bytes: no uncaught exception, the file is not accepted, and the caller gets a clear message.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 28,
+            "text": "A file with size of 5e6 bytes or less: returned unchanged, as today.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/upload.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 30,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 31,
+            "text": "The code change and its test, ready for the user to review, with a short note of the cause and of how rejection is now signalled.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 32,
+            "text": "The note says that the resizing requested in the issue is not part of this fix.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 34,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 35,
+            "text": "A test shows that a file over 5 MB is rejected with a clear message and nothing is thrown.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 36,
+            "text": "A test shows that a file at or under 5e6 bytes is still returned unchanged.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/upload.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 37,
+            "text": "Done means: seen working in staging, with the tests passing. If staging cannot be reached from the session, report that check as still pending.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 39,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 40,
+            "text": "A file of 6,000,000 bytes: rejected with a message such as \"File is too large: the limit is 5 MB\", with no crash.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 41,
+            "text": "A file of 1,000,000 bytes: returned as it is.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/upload.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 43,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 44,
+            "text": "Because no caller is in the repository, `upload` returns a rejection result such as `{ error: \"File is too large: the limit is 5 MB\" }` in place of throwing. A successful call still returns the file.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 45,
+            "text": "The message is in English, like the existing code.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 46,
+            "text": "Preparing the fix does not include pushing, deploying or replying on the issue.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schema": "askflow/gate0-error@1",
+  "ok": false,
+  "exitCode": 3,
+  "errors": [
+    "No askflow ledger for this directory. Set the project up with: askflow init"
+  ]
+}

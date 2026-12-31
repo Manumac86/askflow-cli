@@ -1,4 +1,28 @@
-# Gate 0 run by a program: model cases, 28–29 December 2026
+# Gate 0 run by a program: model cases, 28–31 December 2026
+
+## The second turn, after the user answers (31 December, claude-sonnet-5-6)
+
+Rounds 1 to 3 stop at the Preparer's questions. This one starts there: 12 stored round 3 answers, their
+questions answered (options, some not the recommended one, and two answers in the user's own words), back to
+the Preparer with `prompt preparer --answered`, one retry if refused, then `prompt open --write` twice.
+`npm run eval:gate0-program -- --answer-cases --yes`; files in `answers-2026-12-31-sonnet-5-6/`.
+
+| Threshold (committed before this run) | `claude-sonnet-5-6` | Needed |
+|---|---|---|
+| Valid, passes the check (one retry allowed) | **12/12** (2 retries) | ≥ 11 |
+| Asks again | **0** | ≤ 1 |
+| Opens one item, and only one when called twice | **12/12** | ≥ 11 |
+| An answer the contract lost | **0** | 0 |
+| Something the user left out, set as work | **0** (the code flagged a2: «… with no resizing», a false alarm) | 0 |
+| Time, cost | 23 s a run on average, 36 s at most; $0.54 | |
+
+I read every goal, scope, constraints and acceptance line. The same 12 cases had run once before, from a
+script outside the repo and with no written thresholds: 12/12 valid (1 retry), nothing lost. So these are not
+fresh cases, but no prompt changed between the two runs or because of them.
+
+Limits: small sandboxes, one run per case, and 12 cases that share their first turn with round 3.
+
+---
 
 ## Round 3, the final version (claude-sonnet-5-6): read this first
 

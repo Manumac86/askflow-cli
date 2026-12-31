@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // askflow: an append-only ledger of what was asked, and the five gates every ask goes through.
-import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync, readdirSync, openSync, closeSync, unlinkSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync, readdirSync, openSync, closeSync, unlinkSync, statSync, writeSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -15,7 +15,7 @@ import { scan } from "../src/guard.mjs";
 import { runAssist, runFilesGuard, setAssist, assistFolders, isAssisted, projectLedger, approvedRules, logPrompt, parseAnswers, openRequests } from "../src/assist.mjs";
 import { checkContract, skeleton, TYPES as CONTRACT_TYPES } from "../src/contract.mjs";
 import { signals } from "../src/intake.mjs";
-import { gatherFacts, quotedWarning, blockedBy, blockedOutput, preparerSystem, preparerUser, readResult, checkResult, unanswered, checkOutput, openedEvent, alreadyOpened, overlaps, RESULT, OPEN } from "../src/program.mjs";
+import { gatherFacts, quotedWarning, blockedBy, blockedOutput, errorOutput, preparerSystem, preparerUser, readResult, checkResult, unanswered, checkOutput, openedEvent, alreadyOpened, overlaps, RESULT, OPEN } from "../src/program.mjs";
 import { candidates, buildRequest, checkAnswers, comparisonEvent, fingerprint, gateProblems, zonesOf, zoneDraft, reportLines } from "../src/clash.mjs";
 import { runComparer } from "../src/comparer.mjs";
 
@@ -86,7 +86,7 @@ Gate 0: understand the request before working (experimental help, off by default
                                 and open, which need the same two flags as preparer had)
   askflow prompt skeleton [type] print an empty contract to start from
 
-Gate 0 from a program (JSON out; schemas in the package's schemas/ folder; no model call is made)
+Gate 0 from a program (JSON out, errors too; schemas in the package's schemas/ folder; no model call is made)
   askflow prompt facts <file|->  the request text in → git, ledger, rules and warning signs as JSON; the
                                 security check runs on the request first and refuses it if it holds a secret
   askflow prompt preparer [<file|->]
@@ -128,7 +128,19 @@ const parseArgs = (argv) => {
 
 const pad = (n) => String(n).padStart(2, "0");
 const today = () => { if (process.env.ASKFLOW_TODAY) return process.env.ASKFLOW_TODAY; const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-const fail = (message, code = 1) => { console.error(message); process.exit(code); };
+// Written whole before leaving: on a pipe, console.log followed by process.exit can lose what does not fit in it.
+const printJson = (o) => {
+  let left = Buffer.from(JSON.stringify(o, null, 2) + "\n");
+  while (left.length) {
+    try { left = left.subarray(writeSync(1, left)); } catch (x) {
+      if (x.code !== "EAGAIN") throw x;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5); // the reader is slower: wait for room
+    }
+  }
+};
+// Set when a program runs gate 0 and expects JSON: then every failure is JSON on stdout too.
+let programOutput = false;
+const fail = (message, code = 1) => { if (programOutput) printJson(errorOutput(message, code)); console.error(message); process.exit(code); };
 
 const open = (flags) => {
   let dir;
@@ -376,7 +388,6 @@ const evaluateContract = (text, ledger, type, inputs = {}) => {
   return { r, warnings, home, root };
 };
 const NOT_READY = (errors) => `The contract is not ready (${errors.length}):\n${errors.map((e) => `- ${e}`).join("\n")}`;
-const printJson = (o) => console.log(JSON.stringify(o, null, 2));
 
 const runPromptCheck = (file, flags) => {
   const text = readInput(file, "Usage: askflow prompt check <file|-> (the contract, or - to read it from standard input)");
@@ -408,6 +419,19 @@ const refuseSecrets = (text) => {
   printJson(blockedOutput(found));
   console.error(`Refused: the text contains ${[...new Set(found.map((f) => f.label))].join(", ")}. Take the value out and try again.`);
   process.exit(1);
+};
+
+// The commands a program runs. An option it got wrong is refused, never ignored: a lost --pasted would let a
+// client's text through as if nobody had pasted anything.
+const PROGRAM_FLAGS = new Set(["ledger", "json", "type", "log", "answers", "request", "pasted", "answered", "write", "title", "origin", "protection", "surface", "verify", "mode"]);
+const programMode = (sub, flags) => {
+  if (!["facts", "preparer", "result"].includes(sub) && !(["check", "open"].includes(sub) && flags.json)) return;
+  programOutput = true;
+  process.once("uncaughtException", (x) => fail(`Unexpected error: ${x.message}`));
+  for (const [k, v] of Object.entries(flags)) {
+    if (!PROGRAM_FLAGS.has(k)) fail(`Unknown option --${k.split("=")[0]}${k.includes("=") ? " (write the value after a space, not after «=»)" : ""}.`);
+    if (v === undefined) fail(`--${k} needs a value.`);
+  }
 };
 
 const runPromptFacts = (file, flags) => {
@@ -591,6 +615,7 @@ else if (command === "uninstall") {
     if (!hooksInstalled()) console.log("The hook that gives it is not installed: askflow install --hooks");
   } else fail("Usage: askflow assist on|off|status [dir]");
 } else if (command === "prompt") {
+  programMode(arg, flags);
   if (arg === "skeleton") { if (rest[2] && !CONTRACT_TYPES.includes(rest[2])) fail(`Unknown type «${rest[2]}» (one of: ${CONTRACT_TYPES.join(", ")}).`); console.log(skeleton(rest[2])); }
   else if (arg === "check") runPromptCheck(rest[2], flags);
   else if (arg === "facts") runPromptFacts(rest[2], flags);

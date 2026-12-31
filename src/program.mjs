@@ -22,6 +22,7 @@ export const BLOCKED = "askflow/gate0-blocked@1";
 export const RESULT = "askflow/gate0-preparer-result@1";
 export const CHECK = "askflow/gate0-check@1";
 export const OPEN = "askflow/gate0-open@1";
+export const ERROR = "askflow/gate0-error@1";
 export const MAX_QUESTIONS = 3;
 
 const words = (t) => String(t ?? "").trim().split(/\s+/).filter(Boolean);
@@ -33,6 +34,8 @@ const clip = (s, n) => { const t = String(s ?? "").replace(/\s+/g, " ").trim(); 
 // The security check, reduced to what may be shown: the type and the place, never the value.
 export const blockedBy = (text, opts) => scan(String(text ?? ""), opts).filter((f) => f.action === "block").map((f) => ({ type: f.type, label: f.label, line: f.line, column: f.column }));
 export const blockedOutput = (found) => ({ schema: BLOCKED, ok: false, blocked: found });
+// A command that could not run at all (a file that cannot be read, no ledger, a wrong option).
+export const errorOutput = (message, exitCode) => ({ schema: ERROR, ok: false, exitCode, errors: [String(message)] });
 // A third party's string (a commit subject, a request title) that holds a secret is not passed on.
 const safe = (s, n) => { const b = blockedBy(s); return b.length ? `[withheld: contains ${[...new Set(b.map((x) => x.label))].join(", ")}]` : clip(s, n); };
 

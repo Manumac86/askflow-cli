@@ -1,0 +1,28 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": true,
+  "written": true,
+  "errors": [],
+  "warnings": [],
+  "event": {
+    "type": "opened",
+    "title": "The login page remembers the user's email address when the user ticks a \"Remember my email\" box.",
+    "goal": "The login page remembers the user's email address when the user ticks a \"Remember my email\" box.",
+    "criteria": [
+      "`npm test` passes, with tests for the box ticked, the box unticked, a previously saved email being removed, and the password never being stored.",
+      "The behaviour is seen working in staging, or the report states that this was not possible.",
+      "`src/session.js` is unchanged."
+    ],
+    "origin": "owner",
+    "mode": "preserve",
+    "protection": "unknown",
+    "surface": [],
+    "verify": true,
+    "source": "gate 0 · feature · contract 46b0c34c12048816",
+    "aliases": [
+      "gate0:46b0c34c12048816"
+    ],
+    "date": "2026-12-28",
+    "item": "A-0001"
+  }
+}

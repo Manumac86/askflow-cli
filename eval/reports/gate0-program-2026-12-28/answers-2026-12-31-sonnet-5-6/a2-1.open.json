@@ -1,0 +1,30 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": true,
+  "written": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The crash was not reproduced: the preparer does not run code.; No caller of upload and no staging setup were found in the files searched. A search of all files was refused because it could match credential files."
+  ],
+  "event": {
+    "type": "opened",
+    "title": "Only stop the crash: a file over the limit is rejected with a clear message, with no resizing.",
+    "goal": "Only stop the crash: a file over the limit is rejected with a clear message, with no resizing.",
+    "criteria": [
+      "A test shows that a file over 5 MB is rejected with a clear message and nothing is thrown.",
+      "A test shows that a file at or under 5e6 bytes is still returned unchanged.",
+      "Done means: seen working in staging, with the tests passing. If staging cannot be reached from the session, report that check as still pending."
+    ],
+    "origin": "owner",
+    "mode": "preserve",
+    "protection": "unknown",
+    "surface": [],
+    "verify": true,
+    "source": "gate 0 · bug · contract 8aab7e4412d735ea",
+    "aliases": [
+      "gate0:8aab7e4412d735ea"
+    ],
+    "date": "2026-12-28",
+    "item": "A-0001"
+  }
+}

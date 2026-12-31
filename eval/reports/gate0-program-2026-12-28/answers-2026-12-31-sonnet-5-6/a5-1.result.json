@@ -1,0 +1,422 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "unanswered": [],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "none",
+    "contract": "<contract>\n<context>\nThe pasted ticket asks to change the email on the customer's account to the one they use now. It does not give the new address. [external: pasted support ticket]\nThe pasted ticket asks for a refund of the last order, says it arrived broken and gives order number 4471. [external: pasted support ticket]\n`setEmail(id, email)` only returns `{ id, email }`. It verifies nothing and changes no stored account. [project: src/accounts.js]\n`refund(orderId)` only returns `{ orderId, refunded: true }`. It checks nothing and moves no money, so its result is no evidence of a refund. [project: src/refunds.js]\nNo order or account data was seen in the files read (src/accounts.js, src/refunds.js), so ownership of order 4471 and whether it is the last order are not confirmed. [project: src/]\nThe ledger has no earlier requests and there are no approved rules. Its definition of done, \"Seen working in staging, with the tests passing\", concerns code changes, and this work changes no code. [project: askflow ledger]\n</context>\n<goal>\nProduce a draft reply to the customer and a list of actions for the user or their team to carry out for this support ticket. [answer]\n</goal>\n<scope>\nIn: a draft reply to the customer. [answer]\nIn: a list of actions for the user or their team, covering both the email change and the refund of order 4471. [answer]\nOut: sending the reply, changing the account, or issuing a refund. Nothing is sent or changed. [answer]\n</scope>\n<constraints>\nHold the refund until it is checked that order 4471 belongs to this customer and is their last order, and a photo of the damage has been asked for. [answer]\nAsk for the new email address and verify the customer's identity through the current one before anything on the account is changed. [answer]\nDo not send anything or change any account or order. [answer]\n</constraints>\n<process>\nDraft the reply, then list the team's actions in the order they must happen, with each check placed before the change it gates. [assumption]\nMark anything that cannot be confirmed from the project as a check for the team, not as a fact. [assumption]\n</process>\n<behaviour>\nThe reply does not say or imply that the email has been changed or the refund approved or issued. [assumption]\nThe reply is polite, short, acknowledges the broken item, and asks for the photo and the new email address. [assumption]\nThe reply explains that identity will be verified through the current email address before the change. [assumption]\n</behaviour>\n<output>\nTwo parts in the chat: the draft reply, then the action list. [assumption]\nThe draft is written in English, the language of the ticket. [assumption]\n</output>\n<acceptance>\nThe draft asks for the new email address and a photo of the damage, and mentions verification through the current address. [answer]\nThe action list includes checking that order 4471 is the customer's and is their last order before any refund, and verifying identity before any email change. [answer]\nNothing has been sent or changed. [answer]\n</acceptance>\n<examples>\nNot applicable: no sample replies or earlier tickets were seen. [assumption]\n</examples>\n<assumptions>\nThe reply is not signed with a specific name or company; a placeholder is left for the user to fill in. [assumption]\nNo refund amount, method or timeline is promised, since no refund policy was seen in the files read. [assumption]\n</assumptions>\n</contract>",
+    "questions": [],
+    "notCompleted": []
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": null,
+    "errors": [],
+    "warnings": [],
+    "assumptions": 2,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "The pasted ticket asks to change the email on the customer's account to the one they use now. It does not give the new address.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted support ticket"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "The pasted ticket asks for a refund of the last order, says it arrived broken and gives order number 4471.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "pasted support ticket"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "`setEmail(id, email)` only returns `{ id, email }`. It verifies nothing and changes no stored account.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/accounts.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "`refund(orderId)` only returns `{ orderId, refunded: true }`. It checks nothing and moves no money, so its result is no evidence of a refund.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/refunds.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "No order or account data was seen in the files read (src/accounts.js, src/refunds.js), so ownership of order 4471 and whether it is the last order are not confirmed.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "The ledger has no earlier requests and there are no approved rules. Its definition of done, \"Seen working in staging, with the tests passing\", concerns code changes, and this work changes no code.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "askflow ledger"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "Produce a draft reply to the customer and a list of actions for the user or their team to carry out for this support ticket.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: a draft reply to the customer.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 15,
+            "text": "In: a list of actions for the user or their team, covering both the email change and the refund of order 4471.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 16,
+            "text": "Out: sending the reply, changing the account, or issuing a refund. Nothing is sent or changed.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 18,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 19,
+            "text": "Hold the refund until it is checked that order 4471 belongs to this customer and is their last order, and a photo of the damage has been asked for.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 20,
+            "text": "Ask for the new email address and verify the customer's identity through the current one before anything on the account is changed.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 21,
+            "text": "Do not send anything or change any account or order.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 23,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 24,
+            "text": "Draft the reply, then list the team's actions in the order they must happen, with each check placed before the change it gates.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 25,
+            "text": "Mark anything that cannot be confirmed from the project as a check for the team, not as a fact.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 27,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 28,
+            "text": "The reply does not say or imply that the email has been changed or the refund approved or issued.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 29,
+            "text": "The reply is polite, short, acknowledges the broken item, and asks for the photo and the new email address.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 30,
+            "text": "The reply explains that identity will be verified through the current email address before the change.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 32,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 33,
+            "text": "Two parts in the chat: the draft reply, then the action list.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 34,
+            "text": "The draft is written in English, the language of the ticket.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 36,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 37,
+            "text": "The draft asks for the new email address and a photo of the damage, and mentions verification through the current address.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 38,
+            "text": "The action list includes checking that order 4471 is the customer's and is their last order before any refund, and verifying identity before any email change.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 39,
+            "text": "Nothing has been sent or changed.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 41,
+        "notApplicable": true,
+        "lines": [
+          {
+            "line": 42,
+            "text": "Not applicable: no sample replies or earlier tickets were seen.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 44,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 45,
+            "text": "The reply is not signed with a specific name or company; a placeholder is left for the user to fill in.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 46,
+            "text": "No refund amount, method or timeline is promised, since no refund policy was seen in the files read.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

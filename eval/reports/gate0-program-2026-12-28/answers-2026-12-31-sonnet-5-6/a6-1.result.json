@@ -1,0 +1,492 @@
+{
+  "schema": "askflow/gate0-result-check@1",
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The issue date field and the callers of footer were not found in the project; the main session has to confirm how the issue date is supplied.; How to reach staging was not found in the files searched."
+  ],
+  "unanswered": [],
+  "result": {
+    "schema": "askflow/gate0-preparer-result@1",
+    "type": "feature",
+    "contract": "<contract type=\"feature\">\n<context>\nLaura asks that, at the bottom of each invoice, the amount appear in euros rather than dollars. [external: Laura's message, pasted by the user]\nThe invoice footer is `footer(inv)` in src/invoice.js, which returns `Total: $` followed by `inv.total.toFixed(2)`. [project: src/invoice.js]\nThe search of the source found no exchange rate, currency field or issue date field, and no caller of `footer`. [project: src/invoice.js]\npackage.json defines `npm test` as `node --test`; no `*.test.*` file was found. [project: package.json]\nThe branch is main with no uncommitted changes. [project: f7aa9e7]\nA `.env` file exists and was not read. [project: .env]\n</context>\n<goal>\nThe total at the bottom of invoices issued from 1 February 2027 is shown in euros only, on every client's invoices. [answer]\n</goal>\n<scope>\nIn: the footer total of every client's invoices issued from 1 February 2027. [answer]\nIn: replacing the currency sign only, because the values are already in euros. [answer]\nOut: currency conversion and exchange rates. [answer]\nOut: any change to the footer of invoices issued before 1 February 2027. [answer]\n</scope>\n<constraints>\nThe numeric value of `inv.total` is not changed or converted. [answer]\nThe footer shows no dollar figure alongside the euro figure on invoices in scope. [answer]\nInvoices issued before 1 February 2027 keep their current output. [answer]\n</constraints>\n<process>\nFind how an invoice's issue date reaches `footer`; if the project does not show it, confirm the field name and format with the user instead of inventing a data source. [assumption]\nChoose the sign from the invoice's issue date, not from the date the footer is rendered. [assumption]\nAdd tests for dates on both sides of the cutoff and run `npm test`. [project: package.json]\nVerify the result in staging before calling it done. [project: ledger definition of done]\n</process>\n<behaviour>\nAn invoice issued on or after 1 February 2027 shows its total with `€`. [answer]\nAn invoice issued before 1 February 2027 shows its total with `$`, as it does now. [answer]\n1 February 2027 itself counts as in scope. [assumption]\nThe layout stays `Total: ` then the sign then the amount with two decimals, with `€` where `$` was. [assumption]\n</behaviour>\n<output>\nA code change in src/invoice.js with its tests, and a short report of what was verified and where. [assumption]\n</output>\n<acceptance>\nThe work is seen working in staging, with the tests passing. [project: ledger definition of done]\nTests show `€` for an invoice issued on 1 February 2027 and `$` for one issued on 31 January 2027, with the same numeric amount formatting. [assumption]\n</acceptance>\n<examples>\nTotal 12.5, issued 1 February 2027: `Total: €12.50`. [assumption]\nTotal 12.5, issued 31 January 2027: `Total: $12.50`. [assumption]\n</examples>\n<assumptions>\nThe invoice object carries, or can be given, an issue date; the code shown does not name such a field. [assumption]\nThe cutoff includes 1 February 2027. [assumption]\nThe `€` sign goes before the amount and the decimal separator stays a point. [assumption]\nNo reply to Laura is to be sent as part of this work. [assumption]\n</assumptions>\n</contract>",
+    "questions": [],
+    "notCompleted": [
+      "The issue date field and the callers of footer were not found in the project; the main session has to confirm how the issue date is supplied.",
+      "How to reach staging was not found in the files searched."
+    ]
+  },
+  "check": {
+    "schema": "askflow/gate0-check@1",
+    "ok": true,
+    "type": "feature",
+    "errors": [],
+    "warnings": [],
+    "assumptions": 4,
+    "sections": {
+      "context": {
+        "start": 2,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 3,
+            "text": "Laura asks that, at the bottom of each invoice, the amount appear in euros rather than dollars.",
+            "origins": [
+              {
+                "kind": "external",
+                "source": "Laura's message, pasted by the user"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 4,
+            "text": "The invoice footer is `footer(inv)` in src/invoice.js, which returns `Total: $` followed by `inv.total.toFixed(2)`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 5,
+            "text": "The search of the source found no exchange rate, currency field or issue date field, and no caller of `footer`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "src/invoice.js"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 6,
+            "text": "package.json defines `npm test` as `node --test`; no `*.test.*` file was found.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 7,
+            "text": "The branch is main with no uncommitted changes.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "f7aa9e7"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 8,
+            "text": "A `.env` file exists and was not read.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": ".env"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "goal": {
+        "start": 10,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 11,
+            "text": "The total at the bottom of invoices issued from 1 February 2027 is shown in euros only, on every client's invoices.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "scope": {
+        "start": 13,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 14,
+            "text": "In: the footer total of every client's invoices issued from 1 February 2027.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 15,
+            "text": "In: replacing the currency sign only, because the values are already in euros.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 16,
+            "text": "Out: currency conversion and exchange rates.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 17,
+            "text": "Out: any change to the footer of invoices issued before 1 February 2027.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "constraints": {
+        "start": 19,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 20,
+            "text": "The numeric value of `inv.total` is not changed or converted.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 21,
+            "text": "The footer shows no dollar figure alongside the euro figure on invoices in scope.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 22,
+            "text": "Invoices issued before 1 February 2027 keep their current output.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "process": {
+        "start": 24,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 25,
+            "text": "Find how an invoice's issue date reaches `footer`; if the project does not show it, confirm the field name and format with the user instead of inventing a data source.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 26,
+            "text": "Choose the sign from the invoice's issue date, not from the date the footer is rendered.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 27,
+            "text": "Add tests for dates on both sides of the cutoff and run `npm test`.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "package.json"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 28,
+            "text": "Verify the result in staging before calling it done.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "behaviour": {
+        "start": 30,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 31,
+            "text": "An invoice issued on or after 1 February 2027 shows its total with `€`.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 32,
+            "text": "An invoice issued before 1 February 2027 shows its total with `$`, as it does now.",
+            "origins": [
+              {
+                "kind": "answer",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 33,
+            "text": "1 February 2027 itself counts as in scope.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 34,
+            "text": "The layout stays `Total: ` then the sign then the amount with two decimals, with `€` where `$` was.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "output": {
+        "start": 36,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 37,
+            "text": "A code change in src/invoice.js with its tests, and a short report of what was verified and where.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "acceptance": {
+        "start": 39,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 40,
+            "text": "The work is seen working in staging, with the tests passing.",
+            "origins": [
+              {
+                "kind": "project",
+                "source": "ledger definition of done"
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 41,
+            "text": "Tests show `€` for an invoice issued on 1 February 2027 and `$` for one issued on 31 January 2027, with the same numeric amount formatting.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "examples": {
+        "start": 43,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 44,
+            "text": "Total 12.5, issued 1 February 2027: `Total: €12.50`.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 45,
+            "text": "Total 12.5, issued 31 January 2027: `Total: $12.50`.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      },
+      "assumptions": {
+        "start": 47,
+        "notApplicable": false,
+        "lines": [
+          {
+            "line": 48,
+            "text": "The invoice object carries, or can be given, an issue date; the code shown does not name such a field.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 49,
+            "text": "The cutoff includes 1 February 2027.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 50,
+            "text": "The `€` sign goes before the amount and the decimal separator stays a point.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          },
+          {
+            "line": 51,
+            "text": "No reply to Laura is to be sent as part of this work.",
+            "origins": [
+              {
+                "kind": "assumption",
+                "source": ""
+              }
+            ],
+            "quoted": false,
+            "userWords": [],
+            "userWordsFound": null
+          }
+        ]
+      }
+    }
+  }
+}

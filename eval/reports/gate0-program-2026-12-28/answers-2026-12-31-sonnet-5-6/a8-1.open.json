@@ -1,0 +1,28 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": true,
+  "written": true,
+  "errors": [],
+  "warnings": [],
+  "event": {
+    "type": "opened",
+    "title": "The invoice PDF shows the correct due date for customers in Mexico: 4 May in the reported case, not 3 May",
+    "goal": "The invoice PDF shows the correct due date for customers in Mexico: 4 May in the reported case, not 3 May",
+    "criteria": [
+      "The reported case shows 4 May as the due date for a customer in Mexico",
+      "The regression test fails before the fix and passes after it, including when run under a Mexican time zone and under UTC",
+      "Done means seen working in staging, with the tests passing; if staging cannot be reached from the session, say so and do not call it done"
+    ],
+    "origin": "owner",
+    "mode": "preserve",
+    "protection": "unknown",
+    "surface": [],
+    "verify": true,
+    "source": "gate 0 · bug · contract 42e089a7b073da4a",
+    "aliases": [
+      "gate0:42e089a7b073da4a"
+    ],
+    "date": "2026-12-28",
+    "item": "A-0001"
+  }
+}

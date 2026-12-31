@@ -1,0 +1,29 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": true,
+  "written": true,
+  "errors": [],
+  "warnings": [
+    "the Preparer did not complete: The issue date field and the callers of footer were not found in the project; the main session has to confirm how the issue date is supplied.; How to reach staging was not found in the files searched."
+  ],
+  "event": {
+    "type": "opened",
+    "title": "The total at the bottom of invoices issued from 1 February 2027 is shown in euros only, on every client's invoices.",
+    "goal": "The total at the bottom of invoices issued from 1 February 2027 is shown in euros only, on every client's invoices.",
+    "criteria": [
+      "The work is seen working in staging, with the tests passing.",
+      "Tests show `€` for an invoice issued on 1 February 2027 and `$` for one issued on 31 January 2027, with the same numeric amount formatting."
+    ],
+    "origin": "owner",
+    "mode": "preserve",
+    "protection": "unknown",
+    "surface": [],
+    "verify": true,
+    "source": "gate 0 · feature · contract a2951ba107afd11f",
+    "aliases": [
+      "gate0:a2951ba107afd11f"
+    ],
+    "date": "2026-12-28",
+    "item": "A-0001"
+  }
+}

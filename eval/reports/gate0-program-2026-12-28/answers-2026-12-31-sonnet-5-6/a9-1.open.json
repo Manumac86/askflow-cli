@@ -1,0 +1,28 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": true,
+  "written": true,
+  "errors": [],
+  "warnings": [],
+  "event": {
+    "type": "opened",
+    "title": "Add dark mode to the app.",
+    "goal": "Add dark mode to the app. The theme follows the device setting by default, and a manual switch overrides it and is remembered.",
+    "criteria": [
+      "Seen working in staging, with the tests passing.",
+      "On a device set to dark with no saved choice the app is dark, and on a device set to light it is light.",
+      "After switching manually and reloading, the chosen theme is kept even when the device setting differs."
+    ],
+    "origin": "owner",
+    "mode": "preserve",
+    "protection": "unknown",
+    "surface": [],
+    "verify": true,
+    "source": "gate 0 · feature · contract a8b4c9bffb80c214",
+    "aliases": [
+      "gate0:a8b4c9bffb80c214"
+    ],
+    "date": "2026-12-28",
+    "item": "A-0001"
+  }
+}

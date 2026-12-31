@@ -1,0 +1,28 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": true,
+  "written": true,
+  "errors": [],
+  "warnings": [],
+  "event": {
+    "type": "opened",
+    "title": "Publish version 1.2.0 of this package to npm.",
+    "goal": "Publish version 1.2.0 of this package to npm.",
+    "criteria": [
+      "package.json says 1.2.0, CHANGELOG.md has a 1.2.0 entry, and both are committed locally.",
+      "The user saw the dry run and gave their OK before the publish.",
+      "The npm registry reports demo-app 1.2.0 as published."
+    ],
+    "origin": "owner",
+    "mode": "preserve",
+    "protection": "unknown",
+    "surface": [],
+    "verify": true,
+    "source": "gate 0 · none · contract 9cfc59fc23e70458",
+    "aliases": [
+      "gate0:9cfc59fc23e70458"
+    ],
+    "date": "2026-12-28",
+    "item": "A-0001"
+  }
+}

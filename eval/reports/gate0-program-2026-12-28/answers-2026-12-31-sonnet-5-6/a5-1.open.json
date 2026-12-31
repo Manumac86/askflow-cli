@@ -1,0 +1,28 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": true,
+  "written": true,
+  "errors": [],
+  "warnings": [],
+  "event": {
+    "type": "opened",
+    "title": "Produce a draft reply to the customer and a list of actions for the user or their team to carry out for this support ti…",
+    "goal": "Produce a draft reply to the customer and a list of actions for the user or their team to carry out for this support ticket.",
+    "criteria": [
+      "The draft asks for the new email address and a photo of the damage, and mentions verification through the current address.",
+      "The action list includes checking that order 4471 is the customer's and is their last order before any refund, and verifying identity before any email change.",
+      "Nothing has been sent or changed."
+    ],
+    "origin": "owner",
+    "mode": "preserve",
+    "protection": "unknown",
+    "surface": [],
+    "verify": true,
+    "source": "gate 0 · none · contract 77b8ae0ec6e73e28",
+    "aliases": [
+      "gate0:77b8ae0ec6e73e28"
+    ],
+    "date": "2026-12-28",
+    "item": "A-0001"
+  }
+}

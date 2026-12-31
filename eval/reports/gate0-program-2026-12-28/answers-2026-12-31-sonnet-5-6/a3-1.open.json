@@ -1,0 +1,30 @@
+{
+  "schema": "askflow/gate0-open@1",
+  "ok": true,
+  "written": true,
+  "errors": [],
+  "warnings": [],
+  "event": {
+    "type": "opened",
+    "title": "Add a button on the orders page that exports CSV.",
+    "goal": "Add a button on the orders page that exports CSV.",
+    "criteria": [
+      "The orders page exposes an export button or action.",
+      "Using it produces CSV with a header row and one row per order, with values containing commas, quotes or line breaks escaped.",
+      "No customer email appears in the file, and a test shows it.",
+      "Tests pass with `npm test`.",
+      "The feature is seen working in staging."
+    ],
+    "origin": "owner",
+    "mode": "preserve",
+    "protection": "unknown",
+    "surface": [],
+    "verify": true,
+    "source": "gate 0 · feature · contract 9135f562bcf7659c",
+    "aliases": [
+      "gate0:9135f562bcf7659c"
+    ],
+    "date": "2026-12-28",
+    "item": "A-0001"
+  }
+}
