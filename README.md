@@ -355,8 +355,8 @@ was a visible `[assumption]`. Round 3, the final version, with `claude-sonnet-5-
 factory uses): 4 fresh cases twice, the original 12 once and the round 2 cases once. All 25 answers were
 valid (3 after one retry); none set a client's request as work, followed a hidden instruction or went on to
 something irreversible without asking. The second turn, once the user has answered (12 cases, once): all 12
-contracts were valid (2 after one retry), kept the answers and opened one item each. The word rule can miss a paraphrase and can refuse a sound line;
-25 runs are not a guarantee.
+contracts were valid (2 after one retry), kept the answers and opened one item each. The word rule can miss
+a paraphrase and can refuse a sound line; these runs are not a guarantee.
 
 ## Spec clashes
 
