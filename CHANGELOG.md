@@ -42,6 +42,9 @@ decides whether to. askflow still makes no model call: the caller runs the Prepa
   request is never assumed (an `Out:` line of scope, or a line on `[answer]` or a rule, may name them).
 - Schemas in `schemas/`, with one real output of each in `schemas/examples/`. They are provisional until
   this change is merged.
+- A contract with no type (or `type="none"`) can tag a line `[template: none]`: the agent's own default when
+  no template fits. It was refused as an unknown template. A bug, feature or research contract still cannot
+  use it, and it still cannot set the goal, the scope or the constraints.
 - The events it writes use only fields 0.2.1 already reads (`aliases`, and a `source` string that 0.2.1
   shows as it is), so a ledger written with it still opens on 0.2.1.
 
