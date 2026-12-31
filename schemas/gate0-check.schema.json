@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "askflow/gate0-check@1",
   "title": "askflow prompt check --json",
+  "description": "Exit code 0 when ok is true, 1 when it is false. A line the security check would block has its text replaced by «[withheld: …]».",
   "type": "object",
   "additionalProperties": false,
   "required": [
