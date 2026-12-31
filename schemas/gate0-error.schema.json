@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "askflow/gate0-error@1",
+  "title": "A gate 0 command that could not run: a file that cannot be read, no ledger, a wrong option",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "ok",
+    "exitCode",
+    "errors"
+  ],
+  "properties": {
+    "schema": {
+      "const": "askflow/gate0-error@1"
+    },
+    "ok": {
+      "const": false
+    },
+    "exitCode": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "errors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

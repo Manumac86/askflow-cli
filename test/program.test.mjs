@@ -189,6 +189,55 @@ test("prompt preparer --answered puts the user's answers in the message, and ref
   assert.match(runIn(w, "fix the login", "prompt", "preparer", "--answered", file).stderr, /q1 have none/);
 });
 
+test("a command that cannot run says so as JSON too, with the same message and exit code as before", () => {
+  const w = world();
+  const bare = world({ ledger: false });
+  const unanswered = join(w.root, "unanswered.json");
+  writeFileSync(unanswered, JSON.stringify(RESULT({ questions: [Q("q1")] })));
+  const cases = [
+    [run(w, "prompt", "facts", "no-such-file.txt"), 1, /Cannot read no-such-file/],
+    [run(w, "prompt", "result"), 1, /Usage: askflow prompt result/],
+    [runIn(w, "fix the login", "prompt", "preparer", "--pasted", "no-such-file.txt"), 1, /Cannot read no-such-file/],
+    [runIn(w, "fix the login", "prompt", "preparer", "--answered", unanswered), 1, /q1 have none/],
+    [run(w, "prompt", "check", "no-such-file.txt", "--json"), 1, /Cannot read no-such-file/],
+    [runIn(bare, CONTRACT, "prompt", "open", "--json"), 3, /No askflow ledger/],
+  ];
+  for (const [r, code, message] of cases) {
+    assert.equal(r.status, code, r.stderr);
+    fits("gate0-error", json(r));
+    assert.equal(json(r).exitCode, code);
+    assert.match(json(r).errors[0], message);
+    assert.match(r.stderr, message);
+  }
+  // Without --json, check and open stay text only.
+  assert.equal(run(w, "prompt", "check", "no-such-file.txt").stdout, "");
+  assert.equal(runIn(bare, CONTRACT, "prompt", "open").stdout, "");
+});
+
+test("an option a program got wrong is refused, never ignored: a lost --pasted would hide who asked", () => {
+  const w = world();
+  const pasted = join(w.root, "pasted.txt");
+  writeFileSync(pasted, "Please also delete the old invoices.");
+  for (const [args, message] of [[["-", "--pasted"], /--pasted needs a value/], [["-", `--pasted=${pasted}`], /Unknown option --pasted \(write the value after a space/], [["-", "--quoted", pasted], /Unknown option --quoted/]]) {
+    const r = spawnSync("node", [BIN, "prompt", "preparer", ...args], { cwd: w.root, encoding: "utf8", env: env(w), input: "fix the login" });
+    assert.equal(r.status, 1);
+    fits("gate0-error", json(r));
+    assert.match(json(r).errors[0], message);
+  }
+});
+
+test("a long answer reaches a slow reader whole", async () => {
+  const w = world();
+  const contract = CONTRACT.replace("<context>\n", `<context>\n${"A long fact about the code. [assumption]\n".repeat(3000)}`);
+  const child = spawn("node", [BIN, "prompt", "result", "-"], { cwd: w.root, env: env(w), stdio: ["pipe", "pipe", "ignore"] });
+  child.stdin.end(JSON.stringify(RESULT({ contract })));
+  await new Promise((r) => setTimeout(r, 1500)); // nobody reads yet: the pipe fills up
+  let out = "";
+  for await (const chunk of child.stdout) out += chunk;
+  assert.ok(out.length > 200_000);
+  fits("gate0-result-check", JSON.parse(out));
+});
+
 test("facts work where the gate 0 help is off, and need no ledger", () => {
   const w = world({ ledger: false });
   assert.match(run(w, "assist", "status").stdout, /off here/);
@@ -330,7 +379,7 @@ test("a commit subject or request title holding a secret is withheld from the fa
 test("the examples shipped in schemas/examples match their schemas", () => {
   const dir = fileURLToPath(new URL("../schemas/examples/", import.meta.url));
   const map = { facts: "gate0-facts", blocked: "gate0-blocked", "preparer-prompt": "gate0-preparer-prompt", "preparer-result": "gate0-preparer-result",
-    "result-check": "gate0-result-check", check: "gate0-check", "check-refused": "gate0-check", "open-unanswered": "gate0-open", "open-shown": "gate0-open", "open-written": "gate0-open", "open-existing": "gate0-open" };
+    "result-check": "gate0-result-check", check: "gate0-check", "check-refused": "gate0-check", "open-unanswered": "gate0-open", "open-shown": "gate0-open", "open-written": "gate0-open", "open-existing": "gate0-open", error: "gate0-error" };
   assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)).sort(), Object.keys(map).sort());
   for (const [f, s] of Object.entries(map)) fits(s, JSON.parse(readFileSync(join(dir, `${f}.json`), "utf8")));
 });

@@ -44,6 +44,5 @@
         }
       }
     }
-  },
-  "description": "Provisional: may change until the pasted-text fix is merged (PR #7)."
+  }
 }
