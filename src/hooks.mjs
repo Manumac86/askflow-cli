@@ -14,9 +14,11 @@ import { normalize, checkConfig } from "./config.mjs";
 import { resolveLedger, CONFIG } from "./resolve.mjs";
 import { withOurs, withoutMatching, addGroup, removeInstalled } from "./remove-hooks.mjs";
 import { ASSIST_TIMEOUT } from "./assist.mjs";
+import { WORK_TIMEOUT, workFolders } from "./work.mjs";
 
 export const GUARD_TIMEOUT = 5;               // seconds the agent waits for the check; a timeout blocks
 export const ON_FAILURE_SINCE = "2.1.295";    // first Claude Code that honours "onFailure": "block"
+export const WORK_TOOLS = "Edit|Write|MultiEdit|NotebookEdit|Bash";
 const COPY_DAYS = 7, LOG_DAYS = 90, DAY = 86_400_000;
 const SOURCE = fileURLToPath(new URL("..", import.meta.url));
 const real = (p) => { try { return realpathSync(p); } catch { return p; } };
@@ -216,7 +218,7 @@ export const installHooks = ({ claudeHome, home, today, dryRun = false, version 
   try { before = beforeText.trim() ? JSON.parse(beforeText) : {}; } catch { throw new Error(`${p.settings} is not valid JSON: nothing was changed. Fix it, then run askflow install --hooks again.`); }
   if (before === null || typeof before !== "object" || Array.isArray(before)) throw new Error(`${p.settings} does not hold a JSON object: nothing was changed.`);
   if (before.hooks !== undefined && (before.hooks === null || typeof before.hooks !== "object" || Array.isArray(before.hooks))) throw new Error(`«hooks» in ${p.settings} is not an object: nothing was changed. Fix it by hand first.`);
-  for (const event of ["UserPromptSubmit", "SessionStart"])
+  for (const event of ["UserPromptSubmit", "SessionStart", "PreToolUse", "PostToolUse"])
     if (before.hooks?.[event] !== undefined && !Array.isArray(before.hooks[event])) throw new Error(`«hooks.${event}» in ${p.settings} is not a list: nothing was changed. Fix it by hand first.`);
   const marker = `sh ${shq(p.script)}`;
   const handler = { type: "command", command: `${marker} claude`, timeout: GUARD_TIMEOUT, onFailure: "block" };
@@ -226,15 +228,22 @@ export const installHooks = ({ claudeHome, home, today, dryRun = false, version 
   const assist = { type: "command", command: `${assistMarker} --agent claude`, timeout: ASSIST_TIMEOUT };
   const assistAgain = { type: "command", command: `${assistMarker} --agent claude --event session-start`, timeout: ASSIST_TIMEOUT };
   // An earlier install (from another askflow home or another Node) wrote the same form of command: replaced too.
-  const earlier = (h) => typeof h?.command === "string" && (/^sh '[^']*\/hooks\/guard\.sh' [a-z]+$/.test(h.command) || /^'[^']*' '[^']*\/bin\/askflow\.mjs' hook assist( |$)/.test(h.command));
+  const earlier = (h) => typeof h?.command === "string" && (/^sh '[^']*\/hooks\/guard\.sh' [a-z]+$/.test(h.command) || /^'[^']*' '[^']*\/bin\/askflow\.mjs' hook (?:assist|work)( |$)/.test(h.command));
   let after = withoutMatching(before, earlier);
   after = withOurs(after, "UserPromptSubmit", handler, marker);
   after = addGroup(after, "UserPromptSubmit", { hooks: [assist] });
   after = addGroup(after, "SessionStart", { matcher: "compact|clear", hooks: [assistAgain] });
+  // The work control runs on every change and every board call, so it is added only while some folder has it on.
+  const workMarker = `${shq(node)} ${shq(bin)} hook work`;
+  if (workFolders(home).length) {
+    const work = { type: "command", command: `${workMarker} --agent claude`, timeout: WORK_TIMEOUT };
+    after = addGroup(after, "PreToolUse", { matcher: WORK_TOOLS, hooks: [work] });
+    after = addGroup(after, "PostToolUse", { matcher: "mcp__.*", hooks: [work] });
+  }
   const files = {
     [p.script]: guardScript({ node, bin, home, settingsFiles: [p.settings] }),
     [p.remover]: readFileSync(join(SOURCE, "src", "remove-hooks.mjs"), "utf8"),
-    [p.manifest]: JSON.stringify({ settingsFiles: [p.settings], markers: [marker, assistMarker], files: [p.script, p.remover, p.manifest] }, null, 2) + "\n",
+    [p.manifest]: JSON.stringify({ settingsFiles: [p.settings], markers: [marker, assistMarker, workMarker], files: [p.script, p.remover, p.manifest] }, null, 2) + "\n",
   };
   const settingsChanged = JSON.stringify(after) !== JSON.stringify(before);
   const filesChanged = Object.entries(files).filter(([f, t]) => !existsSync(f) || readFileSync(f, "utf8") !== t).map(([f]) => f);

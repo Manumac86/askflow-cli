@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Work control** (`askflow work on`, off by default, Claude Code only): a hook refuses changes to code until the
+  item is open and its task is in progress on the board, and in `board.sprint` if it is set. With a Markdown board
+  askflow moves the task itself; with a board tool it reads the board's own answers. New commands `askflow work` and
+  `askflow start <id>`; new options `board.workingStates` and `work.exempt`. `askflow install --hooks` adds its hook
+  only while some folder has it on, so nothing changes for anyone who does not turn it on. Nothing new is written
+  to the ledger.
+
 ## 0.3.0 (December 2026)
 
 - Spec clashes: `askflow clash <id>` compares an item with the other open items of its zone (same zone,
