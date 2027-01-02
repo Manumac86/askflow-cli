@@ -641,6 +641,7 @@ else if (command === "uninstall") {
     console.log(arg === "on" ? `Work control is on for ${dir}, the folders inside it and its worktrees.` : isWorkOn(dir, home) ? `${dir} is off the list, but a folder above it still has the work control on.` : `Work control is off for ${dir}.`);
     if (arg === "on" && !projectLedger(dir, home)) console.log("This folder has no askflow ledger, so there is nothing to check yet: askflow init");
     if (arg === "on" && !hooked()) console.log("The hook that applies it is not installed yet: askflow install --hooks");
+    if (arg === "off" && !workFolders(home).length && !hooked()) console.log("No folder has it on now. The hook is still in Claude Code's settings, doing nothing: askflow install --hooks takes it out.");
   } else if (arg === "merges") {
     if (!["ask", "allow"].includes(rest[2])) fail("Usage: askflow work merges ask|allow [dir]");
     try { setMerges(home, dir, rest[2] === "allow"); } catch (x) { fail(x.message); }

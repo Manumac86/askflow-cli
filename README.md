@@ -440,8 +440,13 @@ Before a change to code, it asks for:
 3. **The task in the sprint** of `board.sprint`, if it is set and the board is a tool: a sprint's name, or words
    such as «active sprint» for the one the board says is running.
 
+With a board tool, the answers must be JSON. askflow reads the task's state, sprint and code the way Linear, Jira,
+ClickUp, Notion and Asana give them in their APIs; those shapes are tested with examples, not against each
+product's MCP server. If yours answers in another way, askflow will keep saying it has not seen the task: leave the
+control off in that project and open an issue.
+
 It never stops reading, documentation (`work.exempt`: `*.md`, `*.mdx`, `*.txt` and `docs/**` by default), the
-spec folder, the ledger, files git ignores, files outside the project, or folders with no ledger. A project with
+spec folder, the ledger, files git ignores, files outside the project, or folders with no ledger. A repository cloned inside the folder counts as part of it. A project with
 no board only needs the open item.
 
 ### Merging and «done»
@@ -449,9 +454,10 @@ no board only needs the open item.
 The same hook keeps two more rules, in the folders where the control is on:
 
 - **A merge needs the person's order.** Before `gh pr merge`, the same thing through `gh api`, `glab`, `curl` or an
-  MCP tool, and before a `git push` straight to `project.integrationBranch`, `main` or `master`, Claude Code shows
+  MCP tool, and before a `git push` (or a commit made through an MCP tool) straight to `project.integrationBranch`, `main` or `master`, Claude Code shows
   its permission prompt and the person answers; the agent cannot. In `claude -p`, with nobody to answer, the merge
-  does not run. A merge that names another repository follows that repository's project, if it has the control on.
+  does not run. A merge that names another repository follows that repository's project, if it has the control on;
+  the project's own is `project.repo` or, if it is empty, the remote `origin`.
   If you have already given a standing order to merge, `askflow work merges allow` stops the question in that folder
   and `askflow work merges ask` brings it back. Only from your terminal: the agent is refused.
 - **A task is done only when its item is verified.** Moving a task to a state of `board.doneStates` is refused while
@@ -459,14 +465,21 @@ The same hook keeps two more rules, in the folders where the control is on:
   linked later to another task no longer counts, and a task with no item is not checked. On a Markdown board it
   covers `askflow board` and edits by hand, and the shell may not change the file. With a board tool it reads what
   the agent asks for; if the state goes as an identifier that cannot be read, askflow finds out from the board's
-  answer and tells the agent to put the task back.
+  answer, when it says the state, and tells the agent to put the task back.
 
 ### Limits of the work control
 
-- In the shell it reads redirections, `tee`, `sed -i`, `perl -i`, `cp`, `mv` and `rm`. Code written by a script is
-  not seen when it is written; it is stopped at `git commit`, unless it is a merge. A commit made by a script is not seen.
+- In the shell it reads redirections, `tee`, `sed -i`, `perl -i`, `cp`, `mv`, `rm`, `git rm`, `git mv` and
+  `find -exec`, and follows the `cd`, `git switch` and `askflow start` that come before in the same command. A file named
+  by a variable (`> "$F"`), code written by a script, and what `git checkout`, `git stash` or `git apply` bring back are
+  not seen when they are written; they are stopped at `git commit`, unless it is a merge. A commit made by a script, or of
+  files that the same command creates with one, is not seen.
 - A merge made from a script, a `git` alias, the browser or the web page is not seen. Neither is a local `git merge`,
   only its push. The order is the answer to the prompt: askflow does not write it in the ledger.
+- The agent is refused `askflow work off` and is asked about before it changes askflow's settings file, but a script
+  could still do it. This control is against forgetting, not against an agent that sets out to avoid it.
+- After `askflow work off` in the last folder, and after `askflow uninstall --hooks`, askflow keeps its own notes
+  in `~/.config/askflow`. Run `askflow install --hooks` once more after turning the last one off to take the hook out.
 - It checks that the ledger says «verified», not that the evidence is good.
 - It knows which item was started, not whether the change belongs to that item.
 - A move made on the board by someone else is not seen until the agent reads the task again.
