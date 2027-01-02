@@ -1,6 +1,8 @@
 // The work control as an agent hook: in the folders where it is on, the agent cannot change code until the
 // item it works on is open in the ledger and its task is in progress on the board.
 //
+// It also asks the person before a merge, and keeps a task from being done before its item is verified.
+//
 // Before a change (PreToolUse) it decides; after a call to a board tool (PostToolUse) it notes what the board
 // answered. It acts only in folders turned on with `askflow work on`, and the worktrees of their repositories.
 // There, a fault in the check refuses the change, with the reason; anywhere else it never gets in the way.
@@ -13,7 +15,7 @@ import { projectLedger } from "./assist.mjs";
 import { createLedger } from "./engine.mjs";
 import { moveTask, parseBoardFile } from "./board.mjs";
 import { CONFIG, resolveLedger } from "./resolve.mjs";
-import { EVIDENCE_HOURS, isBoardServer, isExempt, isState, itemsInBranch, readBoardAnswer, readCommand, workProblem } from "./workgate.mjs";
+import { EVIDENCE_HOURS, asksDone, isBoardServer, isMergeTool, isReadTool, pushesTo, unfinished, isExempt, isState, itemsInBranch, readBoardAnswer, readCommand, workProblem } from "./workgate.mjs";
 
 export const WORK_TIMEOUT = 10;              // seconds the agent waits for the control
 const KEEP_MS = EVIDENCE_HOURS * 3_600_000, MAX_TASKS = 2000;
@@ -40,14 +42,27 @@ export const setWork = (home, dir, on) => {
   replace(file, JSON.stringify(s, null, 2) + "\n");
   return folders;
 };
+// Folders where the person lets the agent merge without asking each time. Kept with the person's settings,
+// never in the project's configuration, which the agent can edit.
+const mergeFolders = (home) => { const f = readJson(settingsFile(home), {})?.work?.merges; return Array.isArray(f) ? f.filter((x) => typeof x === "string") : []; };
+export const setMerges = (home, dir, free) => {
+  const file = settingsFile(home);
+  let s = {};
+  if (existsSync(file)) { try { s = JSON.parse(readFileSync(file, "utf8")); } catch { throw new Error(`${file} is not valid JSON: fix it first; nothing was changed.`); } }
+  const target = real(dir);
+  s.work = { ...(s.work ?? {}), merges: [...mergeFolders(home).filter((f) => real(f) !== target), ...(free ? [target] : [])] };
+  replace(file, JSON.stringify(s, null, 2) + "\n");
+};
 const mainCheckout = (dir) => { const d = git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]); return d ? real(dirname(d)) : null; };
 // On in the folder, the folders inside it, and any worktree of a repository that is in it.
-export const isWorkOn = (dir, home) => {
-  const folders = workFolders(home).map(real);
+const covers = (list, dir) => {
+  const folders = list.map(real);
   if (!folders.length || !dir) return false;
   const on = (d) => !!d && folders.some((f) => within(d, f));
   return on(real(dir)) || on(mainCheckout(dir));
 };
+export const isWorkOn = (dir, home) => covers(workFolders(home), dir);
+export const mergesAllowed = (dir, home) => covers(mergeFolders(home), dir);
 
 // ── What is being worked on, per working copy and branch ────────────────────────────────────────────────
 // `root` is the top of the working copy (each worktree is its own), or the folder itself without git.
@@ -107,7 +122,8 @@ export const startWork = ({ ledger, dir, home, ids, now = Date.now() }) => {
 };
 
 const folderOf = (p) => { let d = p; while (!existsSync(d) || !statSync(d).isDirectory()) { if (dirname(d) === d) return d; d = dirname(d); } return d; };
-const deny = (reason) => JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } }) + "\n";
+const decide = (permissionDecision, reason) => JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision, permissionDecisionReason: reason } }) + "\n";
+const deny = (reason) => decide("deny", reason);
 const expand = (p) => (p === "~" || p.startsWith("~/") ? join(homedir(), p.slice(1)) : p);
 
 // The files among `paths` that are this project's code: inside the working copy, not ignored by git, and not
@@ -149,20 +165,94 @@ const refusal = (paths, home, now) => {
   return null;
 };
 
+// ── Merging: the person's order ─────────────────────────────────────────────────────────────────────────
+// The order is the person's own answer to Claude Code's permission prompt, which the agent cannot give.
+// Where nobody can answer (claude -p), Claude Code refuses the call.
+const ledgerConfig = (dir, home) => { const l = projectLedger(dir, home); return l && !l.broken ? l.config : l ? { project: { integrationBranch: "main", repo: "" } } : null; };
+const sameRepo = (a, b) => { const k = (x) => String(x).toLowerCase().replace(/\.git$/, "").split("/").slice(-2).join("/"); return k(a) === k(b); };
+const mergeQuestion = (dir, { merge, push }, home) => {
+  let at = isWorkOn(dir, home) ? dir : null;
+  if (merge?.repo) { // it names a repository: that one's project decides, wherever the command runs
+    const own = at ? ledgerConfig(at, home)?.project.repo : "";
+    if (!at || (own && !sameRepo(own, merge.repo))) at = workFolders(home).find((f) => { const r = existsSync(f) && ledgerConfig(f, home)?.project.repo; return r && sameRepo(r, merge.repo); }) ?? null;
+  }
+  const config = at ? ledgerConfig(at, home) : null;
+  if (!config || mergesAllowed(at, home)) return null;
+  const who = config.project.mergeAuthority ? ` (${config.project.mergeAuthority})` : "";
+  if (merge) return `askflow: merge ${merge.pr ? `pull request ${merge.pr}` : "a pull request"}${merge.repo ? ` of ${merge.repo}` : ""}? It needs the order of whoever decides merges in this project${who}.`;
+  const to = pushesTo(push, copyOf(dir).branch, [...new Set([config.project.integrationBranch, "main", "master"])]);
+  return to.length ? `askflow: push straight to ${to.join(", ")}? It puts the work in without a pull request, so it needs the order of whoever decides merges in this project${who}.` : null;
+};
+
+// ── Done on the board: only after verification ──────────────────────────────────────────────────────────
+const NOT_DONE = (task, ids) => `${task} cannot be done on the board yet: ${ids.slice(0, 8).join(", ")}${ids.length > 8 ? ` and ${ids.length - 8} more` : ""} ${ids.length > 1 ? "are" : "is"} not verified in the ledger. Check the criteria and log «verified» with its evidence first (gate 5). If the work moved to another task, link the item to that one.`;
+const itemsOf = ({ config, events }) => createLedger(config).compute(events);
+// The tasks that become done between two versions of the Markdown board, and should not → a reason, or null.
+export const boardRefusal = (ledger, before, after) => {
+  const was = parseBoardFile(before), done = ledger.config.board.doneStates, items = itemsOf(ledger);
+  for (const [code, t] of parseBoardFile(after)) {
+    if (!isState(t.state, done) || (was.has(code) && isState(was.get(code).state, done))) continue;
+    const left = unfinished([code], items);
+    if (left.length) return NOT_DONE(code, left);
+  }
+  return null;
+};
+// A change to the Markdown board made by hand: an edit is read as the board it would leave; the shell is refused.
+const boardEdit = (path, args, tool, home) => {
+  const dir = folderOf(path);
+  if (!/\.(?:md|markdown)$/i.test(path) || !isWorkOn(dir, home)) return null;
+  const ledger = projectLedger(dir, home);
+  if (!ledger || ledger.broken || !ledger.config.board.enabled || ledger.config.board.mode !== "file") return null;
+  const root = copyOf(dir).root, full = join(real(dir), basename(path));
+  if (![boardPath(ledger), ...(root ? [resolve(root, ledger.config.board.file)] : [])].some((b) => join(real(folderOf(b)), basename(b)) === full)) return null;
+  if (tool === "Bash") return `change the board with askflow board add and askflow board move, not from the shell.`;
+  const text = existsSync(full) ? readFileSync(full, "utf8") : "";
+  const edits = tool === "Write" ? [] : Array.isArray(args.edits) ? args.edits : [args];
+  const next = tool === "Write" ? String(args.content ?? "") : edits.reduce((t, e) => (e.old_string ? (e.replace_all ? t.split(e.old_string).join(e.new_string ?? "") : t.replace(e.old_string, () => e.new_string ?? "")) : t), text);
+  return boardRefusal(ledger, text, next);
+};
+const boardCall = (input, home) => {
+  const ledger = projectLedger(input.cwd, home);
+  const m = /^mcp__(.+?)__(.+)$/.exec(input.tool_name ?? "");
+  if (!m || !ledger || ledger.broken || !isBoard(input, m, ledger.config.board)) return null;
+  return { ledger, tool: m[2] };
+};
+const isBoard = (input, m, b) => b.enabled && b.mode === "mcp" && [input.mcp_server?.name, m[1]].some((s) => s && isBoardServer(s, b));
+const beforeMcp = (input, home) => {
+  if (!isWorkOn(input.cwd, home)) return "";
+  const tool = input.tool_name.split("__").at(-1);
+  if (isMergeTool(tool)) {
+    const a = input.tool_input ?? {}, pr = String(a.pullNumber ?? a.pull_number ?? a.number ?? a.iid ?? "");
+    const q = mergeQuestion(input.cwd, { merge: { pr, repo: a.owner && a.repo ? `${a.owner}/${a.repo}` : "" } }, home);
+    return q ? decide("ask", q) : "";
+  }
+  const board = boardCall(input, home);
+  if (!board) return "";
+  const ids = asksDone(input.tool_input, board.ledger.config.board.doneStates);
+  const left = ids.length ? unfinished(ids, itemsOf(board.ledger)) : [];
+  return left.length ? deny(`askflow work control: ${NOT_DONE("The task", left)}`) : "";
+};
+
 const CHANGES = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit", "Bash"]);
 const before = (input, home, now) => {
   const cwd = input.cwd, args = input.tool_input ?? {};
   const at = (p, base = cwd) => resolve(base, expand(p));
   const say = (r) => (r ? deny(`askflow work control: ${r}\nDo this first, then repeat the change. Do not make it another way.`) : "");
+  if (String(input.tool_name).startsWith("mcp__")) return beforeMcp(input, home);
   if (!CHANGES.has(input.tool_name)) return "";
-  if (input.tool_name !== "Bash") { const p = args.file_path ?? args.notebook_path; return p ? say(refusal([at(p)], home, now)) : ""; }
+  if (input.tool_name !== "Bash") { const p = args.file_path ?? args.notebook_path; return p ? say(boardEdit(at(p), args, input.tool_name, home) ?? refusal([at(p)], home, now)) : ""; }
+  let question = null;
   const { commands, adds } = readCommand(args.command);
   for (const c of commands) {
     const base = c.cwd ? c.cwd.reduce((d, x) => resolve(d, expand(x)), cwd) : null;
-    if (c.off && isWorkOn(cwd, home)) return deny("askflow work control: only the person turns it off, from their own terminal (askflow work off). Ask them.");
+    if (c.off && isWorkOn(cwd, home)) return deny("askflow work control: only the person turns it off or lets merges through, from their own terminal (askflow work off, askflow work merges allow). Ask them.");
     const paths = c.writes.filter((w) => base || isAbsolute(w)).map((w) => at(w, base ?? cwd));
-    const r = refusal(paths, home, now);
+    const r = paths.map((p) => boardEdit(p, {}, "Bash", home)).find(Boolean) ?? refusal(paths, home, now);
     if (r) return say(r);
+    if (c.merge || c.push) {
+      const from = !base || c.push?.dir === null ? cwd : c.push ? at(c.push.dir, base) : base;
+      question ??= mergeQuestion(existsSync(from) ? from : cwd, c, home);
+    }
     if (!c.commit) continue;
     const dir = c.commit.dir === null || !base ? cwd : at(c.commit.dir, base);
     const top = existsSync(dir) ? copyOf(dir).root : null;
@@ -172,7 +262,7 @@ const before = (input, home, now) => {
     const no = files.length ? commitRefusal(files, top, home, now) : null;
     if (no) return say(no);
   }
-  return "";
+  return question ? decide("ask", question) : "";
 };
 // A commit is one change, however many folders it touches.
 const commitRefusal = (files, top, home, now) => {
@@ -183,14 +273,16 @@ const commitRefusal = (files, top, home, now) => {
 };
 
 const after = (input, home, now) => {
-  const m = /^mcp__(.+?)__(.+)$/.exec(input.tool_name ?? "");
-  if (!m || !isWorkOn(input.cwd, home)) return;
-  const ledger = projectLedger(input.cwd, home);
-  if (!ledger || ledger.broken) return;
-  const b = ledger.config.board;
-  if (!b.enabled || b.mode !== "mcp" || ![input.mcp_server?.name, m[1]].some((s) => s && isBoardServer(s, b))) return;
-  const answer = readBoardAnswer(m[2], input.tool_response);
+  const board = isWorkOn(input.cwd, home) ? boardCall(input, home) : null;
+  if (!board) return "";
+  const { ledger, tool } = board;
+  const answer = readBoardAnswer(tool, input.tool_response);
   if (answer.tasks.length || answer.sprints.length) note(home, ledger.dir, answer, now);
+  // A call can name the state in a way that cannot be read before it runs (an identifier): the answer tells.
+  if (isReadTool(tool)) return "";
+  const done = answer.tasks.filter((t) => isState(t.state, ledger.config.board.doneStates)).flatMap((t) => t.ids);
+  const left = done.length ? unfinished(done, itemsOf(ledger)) : [];
+  return left.length ? JSON.stringify({ decision: "block", reason: `askflow work control: the board has just put a task in done, but ${NOT_DONE("the task", left)} Put it back in the state it had.` }) + "\n" : "";
 };
 
 // One hook call in, the agent's answer out ("" = nothing to say).
@@ -198,7 +290,7 @@ export const runWork = ({ raw, home, now = Date.now() }) => {
   if (!workFolders(home).length) return "";
   const input = JSON.parse(raw);
   if (typeof input?.cwd !== "string") return "";
-  if (input.hook_event_name === "PostToolUse") { try { after(input, home, now); } catch { /* not noted: the next change says what is missing */ } return ""; }
+  if (input.hook_event_name === "PostToolUse") { try { return after(input, home, now); } catch { return ""; /* not noted: the next change says what is missing */ } }
   try { return before(input, home, now); } catch (x) {
     if (!isWorkOn(input.cwd, home)) return "";
     return deny(`askflow work control: the check failed, so the change was refused (${x.message}). Tell the person; they can turn it off from their terminal: askflow work off`);

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (January 2027)
 
 - **Work control** (`askflow work on`, off by default, Claude Code only): a hook refuses changes to code until the
   item is open and its task is in progress on the board, and in `board.sprint` if it is set. With a Markdown board
@@ -8,6 +8,9 @@
   `askflow start <id>`; new options `board.workingStates` and `work.exempt`. `askflow install --hooks` adds its hook
   only while some folder has it on, so nothing changes for anyone who does not turn it on. Nothing new is written
   to the ledger.
+- Where the work control is on, **a merge asks the person** (pull requests, and a push straight to the main branch),
+  and **a task cannot be done on the board until its item is verified**. `askflow work merges allow` lets merges
+  through in a folder, for a standing order; only the person can run it.
 
 ## 0.3.0 (December 2026)
 

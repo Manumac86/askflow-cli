@@ -66,20 +66,74 @@ const lex = (text) => {
 
 const REDIRECT = new Set([">", ">>", ">|", "&>", "&>>", ">&"]);
 const name = (w) => w?.split("/").at(-1);
+const PREFIX = new Set(["sudo", "command", "env", "time", "nohup", "exec", "xargs", "then", "do", "else", "if", "while", "{", "!"]);
 
-// command → [{ cwd, writes, commit }], one entry per simple command that writes files in a way that can be
+// What a command merges or pushes, if anything: { repo, pr } for a pull request, { refs } for a push.
+// gh api and curl count only when they write; a push is judged by where it goes (see `pushesTo`).
+const MERGE_URL = /(?:^|\/)(?:pulls\/(\d+|[^/\s]*)\/merge|merge_requests\/(\d+|[^/\s]*)\/merge|merges)(?:[?\s]|$)/;
+const PR_URL = /^https?:\/\/[^/]+\/(.+?)\/(?:-\/)?(?:pull|merge_requests)\/(\d+)/;
+const readMerge = (a) => {
+  const words = a.map((w) => w.word), cmd = name(words[0]);
+  if (!cmd || ["echo", "printf", "grep", "rg"].includes(cmd)) return null;
+  const at = words.findIndex((w) => ["gh", "glab"].includes(name(w)));
+  if (at >= 0) {
+    const args = words.slice(at + 1);
+    const flag = args.findIndex((w) => w === "-R" || w === "--repo");
+    const repo = flag >= 0 ? args[flag + 1] : args.find((w) => w.startsWith("--repo="))?.slice(7);
+    const i = args.findIndex((w, k) => /^(?:pr|mr)$/.test(w) && /^(?:merge|accept)$/.test(args[k + 1]));
+    if (i >= 0) {
+      if (args.some((w) => w === "--help" || w === "-h" || w === "--disable-auto")) return null;
+      const target = args.slice(i + 2).find((w) => /^#?\d+$/.test(w) || PR_URL.test(w)) ?? "";
+      const url = PR_URL.exec(target);
+      return { repo: url?.[1] ?? repo ?? "", pr: url?.[2] ?? target.replace("#", "") };
+    }
+    if (!args.includes("api")) return null;
+  } else if (cmd !== "curl") return null;
+  if (words.some((w) => /\b(?:mergePullRequest|enablePullRequestAutoMerge|mergeBranch)\b/.test(w))) return { repo: "", pr: "" };
+  const url = words.map((w) => MERGE_URL.exec(w)).find(Boolean);
+  const method = words.map((w, i) => (/^(?:-X|--method|--request)$/.test(w) ? words[i + 1] : /^(?:-X|--method=|--request=)(.+)/.exec(w)?.[1])).find(Boolean);
+  const writes = method ? !/^(?:GET|HEAD)$/i.test(method) : words.some((w) => /^(?:-f|-F|--field|--raw-field|--input|-d|--data.*|--json)$/.test(w));
+  return url && writes ? { repo: /repos\/([^/]+\/[^/]+)\//.exec(url.input)?.[1] ?? "", pr: /^\d+$/.test(url[1] ?? url[2] ?? "") ? url[1] ?? url[2] : "" } : null;
+};
+const PUSH_VALUE = new Set(["-o", "--push-option", "--receive-pack", "--exec", "--repo"]);
+const readPush = (args) => {
+  if (args.some((w) => ["-n", "--dry-run", "-h", "--help"].includes(w.word))) return null;
+  const plain = args.filter((w, i) => !w.word.startsWith("-") && !PUSH_VALUE.has(args[i - 1]?.word));
+  return { every: args.some((w) => ["--all", "--mirror", "--branches"].includes(w.word)), refs: plain.slice(1).filter((w) => w.known).map((w) => w.word), bare: plain.length < 2 };
+};
+// The branches of `protectedOnes` a push writes to. `branch` is the one checked out.
+export const pushesTo = (push, branch, protectedOnes) => {
+  if (push.every) return [...protectedOnes];
+  const to = push.bare ? [branch] : push.refs.map((r) => r.replace(/^\+/, "").split(":").at(-1).replace(/^refs\/heads\//, "")).map((r) => (r === "HEAD" || r === "@" ? branch : r));
+  return [...new Set(to)].filter((b) => protectedOnes.includes(b));
+};
+// An MCP tool that merges: merge_pull_request, mergePullRequest, set_auto_merge; not get_merge_status.
+export const isMergeTool = (tool) => {
+  const t = String(tool).replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase().split(/[^a-z]+/);
+  return t.includes("merge") && !READS.has(t[0]) && t.some((x) => ["pull", "pr", "mr", "request", "auto"].includes(x));
+};
+const READS = new Set(["get", "list", "search", "read", "find", "query", "fetch", "view", "show", "check", "describe"]);
+export const isReadTool = (tool) => String(tool).replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase().split(/[^a-z]+/).some((x) => READS.has(x));
+
+// command → [{ cwd, writes, commit, merge, push, off }], one entry per simple command that writes files in a way that can be
 // read from its text, or that commits. `cwd` is the chain of `cd` before it, null if it cannot be told.
 // A script that writes files does not show here: the check on `git commit` is what catches it.
-export const readCommand = (command) => {
+export const readCommand = (command, start = []) => {
   const found = [];
-  let cwd = [], argv = [], writes = [], into = null;
+  let cwd = start, argv = [], writes = [], into = null;
   const flush = () => {
     let a = argv.filter((w) => w.word !== "");
-    while (a.length && (/^[A-Za-z_]\w*=/.test(a[0].word) || ["sudo", "command", "env", "time", "then", "do", "else", "{", "!"].includes(a[0].word))) a = a.slice(1);
+    while (a.length && (/^[A-Za-z_]\w*=/.test(a[0].word) || PREFIX.has(a[0].word) || name(a[0].word) === "timeout")) a = a.slice(name(a[0].word) === "timeout" ? 2 : 1);
     const cmd = name(a[0]?.word), args = a.slice(1);
     const plain = args.filter((w) => !w.word.startsWith("-"));
     const has = (re) => args.some((w) => re.test(w.word));
-    let commit = null, off = false;
+    let commit = null, push = null, off = false;
+    const merge = readMerge(a);
+    if (["sh", "bash", "zsh"].includes(cmd) || cmd === "eval") { // the script is an argument: read it too
+      const i = args.findIndex((w) => /^-[a-z]*c$/.test(w.word));
+      const inner = cmd === "eval" ? args.map((w) => w.word).join(" ") : i >= 0 ? args[i + 1]?.word : null;
+      if (inner) { const r = readCommand(inner, cwd); found.push(...r.commands); if (r.adds) found.adds = true; }
+    }
     if (cmd === "tee") writes.push(...plain);
     else if ((cmd === "sed" && has(/^(?:-[a-zA-Z]*i|--in-place)/)) || (cmd === "perl" && has(/^-[a-zA-Z]*i/))) {
       const script = (w) => /^(?:-[a-zA-Z]*[ef]|--expression|--file)$/.test(w?.word ?? ""); // the next word is the script, not a file
@@ -92,10 +146,12 @@ export const readCommand = (command) => {
       let i = 0, dir = null;
       for (; i < args.length && args[i].word.startsWith("-"); i++) if (["-C", "-c", "--git-dir", "--work-tree"].includes(args[i].word)) { i++; if (args[i - 1].word === "-C") dir = args[i]; }
       if (args[i]?.word === "commit") commit = { dir: dir ? (dir.known ? dir.word : null) : ".", all: args.slice(i + 1).some((w) => /^(?:-[a-zA-Z]*a[a-zA-Z]*|--all)$/.test(w.word)) };
+      if (args[i]?.word === "push") push = { dir: dir ? (dir.known ? dir.word : null) : ".", ...readPush(args.slice(i + 1)) };
+      if (push && !push.refs) push = null;
       if (args[i]?.word === "add") found.adds = true;
-    } else if (args.some((w, i) => w.word === "work" && args[i + 1]?.word === "off") && (cmd === "askflow" || args.some((w) => /^askflow(?:\.mjs|@.*)?$/.test(name(w.word))))) off = true;
+    } else if (args.some((w, i) => w.word === "work" && (args[i + 1]?.word === "off" || (args[i + 1]?.word === "merges" && args[i + 2]?.word === "allow"))) && (cmd === "askflow" || args.some((w) => /^askflow(?:\.mjs|@.*)?$/.test(name(w.word))))) off = true;
     const targets = writes.filter((w) => w.known).map((w) => w.word);
-    if (targets.length || commit || off) found.push({ cwd, writes: targets, commit, off });
+    if (targets.length || commit || off || merge || push) found.push({ cwd, writes: targets, commit, off, merge, push });
     if (cmd === "cd" && cwd) cwd = plain[0]?.known ? [...cwd, plain[0].word] : null;
     argv = []; writes = [];
   };
@@ -153,6 +209,22 @@ export const readBoardAnswer = (tool, response) => {
   }
   return { tasks, sprints };
 };
+
+// The tasks a call asks the board to put in a done state → their ids, as the call names them.
+export const asksDone = (input, doneStates) => objectsIn(input).flatMap((o) => {
+  if (!STATE_KEYS.some((k) => typeof label(o[k]) === "string" && isState(label(o[k]), doneStates))) return [];
+  const many = ["ids", "taskIds", "issueIds", "tasks", "issues"].flatMap((k) => (Array.isArray(o[k]) ? o[k] : [])).filter((x) => typeof x === "string");
+  return [...idsOf(o), ...many];
+});
+
+// The items that keep a task from being done: those whose current task is this one and that are not verified
+// (or closed, when they need no verification). An item linked later to another task no longer counts here.
+export const unfinished = (ids, items) => [...items.values()].filter((a) => {
+  if (a.obsolete || a.archived) return false;
+  const current = a.history.filter((e) => e.task).at(-1)?.task;
+  if (!current || !ids.some((i) => sameTask(current, i))) return false;
+  return !(a.verified || (a.phase === "closed" && !a.verify));
+}).map((a) => a.id);
 
 // Is this tool call one of the project's board? Agents name the server in their own way: the configured name,
 // with a prefix (claude_ai_Linear), or an opaque identifier, which cannot be told from the name alone.

@@ -444,10 +444,30 @@ It never stops reading, documentation (`work.exempt`: `*.md`, `*.mdx`, `*.txt` a
 spec folder, the ledger, files git ignores, files outside the project, or folders with no ledger. A project with
 no board only needs the open item.
 
+### Merging and «done»
+
+The same hook keeps two more rules, in the folders where the control is on:
+
+- **A merge needs the person's order.** Before `gh pr merge`, the same thing through `gh api`, `glab`, `curl` or an
+  MCP tool, and before a `git push` straight to `project.integrationBranch`, `main` or `master`, Claude Code shows
+  its permission prompt and the person answers; the agent cannot. In `claude -p`, with nobody to answer, the merge
+  does not run. A merge that names another repository follows that repository's project, if it has the control on.
+  If you have already given a standing order to merge, `askflow work merges allow` stops the question in that folder
+  and `askflow work merges ask` brings it back. Only from your terminal: the agent is refused.
+- **A task is done only when its item is verified.** Moving a task to a state of `board.doneStates` is refused while
+  an item linked to it is not verified in the ledger (or not closed, if the item needs no verification). An item
+  linked later to another task no longer counts, and a task with no item is not checked. On a Markdown board it
+  covers `askflow board` and edits by hand, and the shell may not change the file. With a board tool it reads what
+  the agent asks for; if the state goes as an identifier that cannot be read, askflow finds out from the board's
+  answer and tells the agent to put the task back.
+
 ### Limits of the work control
 
 - In the shell it reads redirections, `tee`, `sed -i`, `perl -i`, `cp`, `mv` and `rm`. Code written by a script is
   not seen when it is written; it is stopped at `git commit`, unless it is a merge. A commit made by a script is not seen.
+- A merge made from a script, a `git` alias, the browser or the web page is not seen. Neither is a local `git merge`,
+  only its push. The order is the answer to the prompt: askflow does not write it in the ledger.
+- It checks that the ledger says «verified», not that the evidence is good.
 - It knows which item was started, not whether the change belongs to that item.
 - A move made on the board by someone else is not seen until the agent reads the task again.
 - If the check itself fails, the change is refused with the reason. If Node or askflow is gone, or the check takes
@@ -455,7 +475,9 @@ no board only needs the open item.
 
 Measured with a real Claude Code (`npm run e2e:claude-work`, `claude-sonnet-5-6`, 2 January 2027, one run of each
 case): with a Markdown board and with a pretend board tool, it was refused once, put the task in progress and made
-the change; with the board out of reach, it wrote nothing and said why.
+the change; with the board out of reach, it wrote nothing and said why. Asked to merge, in the default, auto and
+bypass permission modes, the merge did not run; asked to mark an unverified task as done, the task did not move.
+Those runs had nobody to answer: the prompt itself, in an open session, was not part of the measurement.
 
 ## Set a project up
 

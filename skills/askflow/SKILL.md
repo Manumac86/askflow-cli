@@ -73,7 +73,8 @@ Either way the ledger rules. A task is done on the board only after gate 5.
 4. "Done" for an item that requires verification (`verify: true`; mandatory for origins with
    `requiresVerification`) means exactly `done.definition`. `done.sessionOpenedBy` opens any authenticated
    session; an agent never types credentials.
-5. Merge only on the explicit order of the merge authority.
+5. Merge only on the explicit order of the merge authority. Where the work control is on, a merge shows the
+   person a prompt: never look for another way to merge.
 6. Heavy reading (client packages, mail threads, whole specs) is a subagent's job, returning a structured
    summary; the main session does not absorb that context.
 7. Only the main session writes to the ledger and to the board. Agents read and report.

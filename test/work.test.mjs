@@ -127,7 +127,7 @@ test("Markdown board: no task is refused; with one, askflow puts it in progress 
   w.ok("board", "add", "Export", "--item", "A-0001");
   allowed(w.edit("src/a.js"));
   assert.match(readFileSync(join(w.root, "BOARD.md"), "utf8"), /## In progress\n\n- \[ \] T-1 · Export \(A-0001\)/);
-  w.ok("board", "move", "T-1", "Done");
+  w.ok("work", "off"); w.ok("board", "move", "T-1", "Done"); w.ok("work", "on");
   refused(w.edit("src/a.js"), /is done on the board.*new item/);
 });
 
@@ -293,4 +293,98 @@ test("patterns: a bare name at any depth, a path from the root", () => {
   assert.ok(isExempt("a/b/README.MD", ["*.md"]));
   assert.ok(isExempt("docs/x/y.html", ["docs/**"]));
   assert.ok(!isExempt("src/docs/y.js", ["docs/**"]));
+});
+
+// ── Merging: the person's order ─────────────────────────────────────────────────────────────────────────
+const asked = (r, re) => { assert.equal(r?.permissionDecision, "ask", JSON.stringify(r)); assert.match(r.permissionDecisionReason, re); };
+
+test("a merge asks the person, however it is written", () => {
+  const w = world({ board: "none" });
+  w.config((c) => { c.project.mergeAuthority = "Ana"; });
+  for (const c of ["gh pr merge 11 --squash", "gh -R o/r pr merge 11", "cd src && gh pr merge 11", "timeout 60 gh pr merge 11 --auto", "bash -c 'gh pr merge 11'", "gh api -X PUT repos/o/r/pulls/11/merge"])
+    asked(w.bash(c), /merge pull request 11.*Ana/);
+  for (const c of ['gh pr merge "$N"', "gh api graphql -f query='mutation { mergePullRequest(input: {}) { x } }'", "glab mr merge", "echo ok; (gh pr merge)"]) asked(w.bash(c), /merge a pull request/);
+  for (const c of ["gh pr view 11", "gh pr create --title merge", "gh api repos/o/r/pulls/11/merge", "gh pr merge --help", "grep -rn 'gh pr merge' docs", "git commit --allow-empty -m 'gh pr merge 11'", "git merge other"]) allowed(w.bash(c));
+  asked(w.pre("mcp__github__merge_pull_request", { owner: "o", repo: "r", pullNumber: 11 }), /pull request 11 of o\/r/);
+  asked(w.pre("mcp__app__set_auto_merge", {}), /merge/);
+  for (const t of ["get_merge_status", "list_pull_requests", "merge_labels", "create_pull_request"]) allowed(w.pre(`mcp__github__${t}`, {}));
+});
+
+test("a push straight to the integration branch asks; to a working branch it does not", () => {
+  const w = world({ board: "none" });
+  w.config((c) => { c.project.integrationBranch = "dev"; });
+  asked(w.bash("git push"), /push straight to main/);
+  for (const c of ["git push origin HEAD:dev", "git push origin +x:refs/heads/dev", "git push -u origin dev", `git -C ${w.root} push origin HEAD`, "git push --all"]) asked(w.bash(c), /push straight to/);
+  w.git("switch", "-q", "-c", "feat/x");
+  for (const c of ["git push", "git push -u origin feat/x", "git push origin HEAD", "git push --dry-run origin main", "git push origin main:backup"]) allowed(w.bash(c));
+});
+
+test("another repository's merge is that repository's business, and ours is asked from anywhere", () => {
+  const w = world({ board: "none" });
+  w.config((c) => { c.project.repo = "acme/portal"; });
+  allowed(w.bash("gh pr merge 3 -R acme/other"));
+  w.cwd = w.t;
+  asked(w.bash("gh pr merge 3 -R acme/portal"), /pull request 3 of acme\/portal/);
+  asked(w.bash("gh pr merge https://github.com/acme/portal/pull/3"), /pull request 3/);
+  allowed(w.bash("gh pr merge 3"));
+});
+
+test("only the person can let merges through", () => {
+  const w = world({ board: "none" });
+  refused(w.bash("askflow work merges allow"), /only the person/);
+  w.ok("work", "merges", "allow");
+  allowed(w.bash("gh pr merge 11"));
+  assert.match(w.ok("work", "status"), /go through without asking/);
+  w.ok("work", "merges", "ask");
+  asked(w.bash("gh pr merge 11"), /merge pull request 11/);
+  w.ok("work", "off");
+  allowed(w.bash("gh pr merge 11"));
+});
+
+test("a command that both writes code without an item and merges is refused, not asked", () => {
+  refused(world().bash("gh pr merge 11; echo x > src/a.js"), /no item is started/);
+});
+
+// ── Done on the board: only after verification ──────────────────────────────────────────────────────────
+test("board tool: a task is done only when its items are verified", () => {
+  const w = mcpWorld();
+  const done = (o = { id: "EMM-46", state: "Done" }) => w.pre("mcp__linear__update_issue", o);
+  refused(done(), /A-0001 is not verified in the ledger.*gate 5/);
+  refused(done({ issueIds: ["EMM-46"], status: { name: "done" } }), /A-0001/);
+  allowed(done({ id: "EMM-46", state: "In Progress" }));
+  allowed(done({ id: "EMM-99", state: "Done" }));
+  allowed(w.pre("mcp__other__update_issue", { id: "EMM-46", state: "Done" }));
+  // The state given as an identifier cannot be read before the call: the board's answer is checked.
+  const after = JSON.parse(w.answer("mcp__linear__update_issue", { id: "EMM-46", status: "Done" }));
+  assert.equal(after.decision, "block"); assert.match(after.reason, /A-0001 is not verified.*Put it back/s);
+  assert.equal(w.answer("mcp__linear__get_issue", { id: "EMM-46", status: "Done" }), "");
+  w.log({ item: "A-0001", type: "closed" });
+  allowed(done()); // verify: false, so closed is enough
+});
+
+test("an item that requires verification is not done by closing it; one moved to another task stops counting", () => {
+  const w = mcpWorld();
+  const done = () => w.pre("mcp__linear__update_issue", { id: "EMM-46", state: "Done" });
+  w.log({ item: "A-0001", type: "closed" });
+  w.log({ ...OPENED, verify: true }); w.log({ item: "A-0002", type: "linked", task: "EMM-46" });
+  w.log({ item: "A-0002", type: "closed" });
+  refused(done(), /A-0002 is not verified/);
+  w.log({ item: "A-0002", type: "linked", task: "EMM-50" });
+  allowed(done());
+});
+
+test("Markdown board: the command, an edit by hand and the shell follow the same rule", () => {
+  const w = world();
+  w.log(OPENED); w.ok("board", "add", "Export", "--item", "A-0001");
+  const file = join(w.root, "BOARD.md"), text = readFileSync(file, "utf8"), line = "- [ ] T-1 · Export (A-0001)";
+  assert.match(w.cli("board", "move", "T-1", "Done").stderr, /A-0001 is not verified/);
+  assert.match(w.cli("board", "add", "Again", "--item", "A-0001", "--state", "Done").stderr, /A-0001 is not verified/);
+  assert.equal(readFileSync(file, "utf8"), text);
+  const moved = text.replace(line + "\n", "").replace("## Done\n", `## Done\n\n${line}\n`);
+  refused(w.pre("Write", { file_path: file, content: moved }), /T-1 cannot be done/);
+  refused(w.pre("Edit", { file_path: file, old_string: "## To do", new_string: "## Done" }), /T-1 cannot be done/);
+  allowed(w.pre("Edit", { file_path: file, old_string: line, new_string: `${line}\n  a note` }));
+  refused(w.bash("sed -i '' 's/To do/Done/' BOARD.md"), /askflow board move/);
+  w.log({ item: "A-0001", type: "verified", evidence: "seen" });
+  w.ok("board", "move", "T-1", "Done");
 });

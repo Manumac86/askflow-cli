@@ -18,7 +18,7 @@ import { WORK_TIMEOUT, workFolders } from "./work.mjs";
 
 export const GUARD_TIMEOUT = 5;               // seconds the agent waits for the check; a timeout blocks
 export const ON_FAILURE_SINCE = "2.1.295";    // first Claude Code that honours "onFailure": "block"
-export const WORK_TOOLS = "Edit|Write|MultiEdit|NotebookEdit|Bash";
+export const WORK_TOOLS = "^(?:Edit|Write|MultiEdit|NotebookEdit|Bash|mcp__.*)$";
 const COPY_DAYS = 7, LOG_DAYS = 90, DAY = 86_400_000;
 const SOURCE = fileURLToPath(new URL("..", import.meta.url));
 const real = (p) => { try { return realpathSync(p); } catch { return p; } };
