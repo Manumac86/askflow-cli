@@ -25,11 +25,13 @@ export const isExempt = (rel, patterns) => patterns.some((p) => {
 const closing = (text, i, open, close) => { let n = 0; for (; i < text.length; i++) { if (text[i] === open) n++; else if (text[i] === close && !--n) return i + 1; } return i; };
 const lexFrom = (text, i, nested) => {
   const out = [], docs = [];
-  let word = null, depth = 0, test = false;
+  let word = null, depth = 0, test = false, cases = 0;
   const add = (c) => { word ??= { word: "", known: true, subs: [] }; word.word += c; };
+  const first = () => !out.length || !!out.at(-1).op || PREFIX.has(out.at(-1).word); // where a command starts
   const end = () => {
     if (!word) return;
-    if (word.word === "[[") test = true; else if (word.word === "]]") test = false;
+    if (!word.quoted && first()) { if (word.word === "[[") test = true; else if (word.word === "case") cases++; else if (word.word === "esac") cases--; }
+    if (word.word === "]]") test = false;
     out.push(word);
     if (docs.at(-1)?.wait) { docs.at(-1).end = word.word; docs.at(-1).wait = false; }
     word = null;
@@ -56,9 +58,9 @@ const lexFrom = (text, i, nested) => {
     const c = text[i];
     if (c === "\\") { if (text[i + 1] !== "\n") add(text[i + 1] ?? ""); i += 2; continue; }
     if (c === "$" && text[i + 1] === "'") { let e = i + 2; while (e < text.length && text[e] !== "'") e += text[e] === "\\" ? 2 : 1; add(text.slice(i + 2, e)); i = e + 1; continue; }
-    if (c === "'") { const e = text.indexOf("'", i + 1); add(text.slice(i + 1, e < 0 ? undefined : e)); i = e < 0 ? text.length : e + 1; continue; }
+    if (c === "'") { const e = text.indexOf("'", i + 1); add(text.slice(i + 1, e < 0 ? undefined : e)); word.quoted = true; i = e < 0 ? text.length : e + 1; continue; }
     if (c === '"') {
-      add(""); i++;
+      add(""); word.quoted = true; i++;
       while (i < text.length && text[i] !== '"') {
         if (text[i] === "\\" && /["\\$`]/.test(text[i + 1] ?? "")) { add(text[i + 1]); i += 2; }
         else if (!expansion()) add(text[i++]);
@@ -78,12 +80,12 @@ const lexFrom = (text, i, nested) => {
     if (/\s/.test(c)) { end(); i++; continue; }
     if (c === "#" && !word) { const e = text.indexOf("\n", i); i = e < 0 ? text.length : e; continue; }
     if (test && /[<>()&|]/.test(c)) { end(); i++; continue; } // inside [[ ]] these compare, they do not redirect
-    if (!word && text.startsWith("((", i) && (!out.length || out.at(-1).op || PREFIX.has(out.at(-1).word))) { i = closing(text, i, "(", ")"); continue; } // arithmetic
+    if (!word && text.startsWith("((", i) && (first() || out.at(-1).word === "for")) { i = closing(text, i, "(", ")"); continue; } // arithmetic
     const op = /^(?:&>>|&>|<<<|<<-|<<|>>|>\||>&|<&|&&|\|\||\|&|[;|&()<>])/.exec(text.slice(i, i + 3))?.[0];
     if (op) {
       if (word && /^[<>]/.test(op) && /^\d+$/.test(word.word)) word = null; // 2> : a descriptor, not a word
       end();
-      if (nested && op === ")" && !depth) return { out, i: i + 1 };
+      if (nested && op === ")" && !depth && cases < 1) return { out, i: i + 1 };
       if (op === "(") depth++; else if (op === ")") depth = Math.max(0, depth - 1);
       out.push({ op }); i += op.length;
       if (op === "<<" || op === "<<-") docs.push({ tabs: op === "<<-", wait: true });
@@ -102,7 +104,9 @@ const spell = (w) => (w.glob ? braces(w.word) : [w.word]);
 
 const REDIRECT = new Set([">", ">>", ">|", "&>", "&>>", ">&"]);
 const name = (w) => w?.split("/").at(-1);
-const PREFIX = new Set(["sudo", "command", "env", "time", "nohup", "exec", "xargs", "nice", "until", "elif", "then", "do", "else", "if", "while", "{", "!"]);
+const PREFIX = new Set(["sudo", "command", "env", "time", "nohup", "exec", "xargs", "nice", "until", "elif", "in", "then", "do", "else", "if", "while", "{", "!"]);
+
+const PREFIX_VALUE = { sudo: /^-[ughpC]$/, env: /^-u$/, nice: /^-n$/, xargs: /^-[nPILsEd]$/ }; // options that take the next word
 
 // What a command merges or pushes, if anything: { repo, pr } for a pull request, { refs } for a push.
 // gh api and curl count only when they write; a push is judged by where it goes (see `pushesTo`).
@@ -162,7 +166,8 @@ export const isMergeTool = (tool) => {
   return named ? rest.some((x) => x === "merge" || x === "accept") : rest.includes("merge") && rest.some((x) => ["pull", "pr", "mr", "auto", "branch"].includes(x));
 };
 // One that writes files, here or as commits on a remote branch: write_file, push_files, create_or_update_file.
-export const isFileTool = (tool) => !isReadTool(tool) && wordsOf(tool).some((x) => ["file", "files", "commit"].includes(x));
+const SENDS = new Set(["upload", "send", "open", "attach", "share", "reveal"]); // these only read the file
+export const isFileTool = (tool) => !isReadTool(tool) && !wordsOf(tool).some((x) => SENDS.has(x)) && wordsOf(tool).some((x) => ["file", "files", "commit"].includes(x));
 
 // ── What a command does ─────────────────────────────────────────────────────────────────────────────────
 // Options of git commit that take the next word, and the ones that end a cluster (-am "message").
@@ -195,7 +200,7 @@ const readSwitch = (sub, args) => {
   return { name: args.some((w) => w.word === "-t" || w.word === "--track") ? plain[0].word.replace(/^[^/]+\//, "") : plain[0].word, create: false };
 };
 
-// command → { commands: [{ cwd, writes, copy, add, commit, go, merge, push, start, off }] }, in order, one for
+// command → { commands: [{ cwd, writes, copy, add, unstage, commit, go, merge, push, start, off }] }, in order, one for
 // each simple command that does something the control looks at. `cwd` is the chain of `cd` before it, null if
 // it cannot be told. A script that writes files does not show here: the check on `git commit` catches it.
 export const readCommand = (command) => {
@@ -212,7 +217,7 @@ const readTokens = (tokens, start, found) => {
     while (a.length && (/^[A-Za-z_]\w*=/.test(a[0].word) || PREFIX.has(a[0].word) || name(a[0].word) === "timeout")) {
       const first = name(a[0].word);
       a = a.slice(first === "timeout" ? 2 : 1);
-      if (["sudo", "env", "xargs", "nice"].includes(first)) while (a[0]?.word.startsWith("-")) a = a.slice(1);
+      if (PREFIX_VALUE[first]) while (a[0]?.word.startsWith("-")) a = a.slice(PREFIX_VALUE[first].test(a[0].word) ? 2 : 1);
     }
     const cmd = name(a[0]?.word), args = a.slice(1);
     const plain = args.filter((w) => !w.word.startsWith("-"));
@@ -237,7 +242,8 @@ const readTokens = (tokens, start, found) => {
     else if (cmd === "find") { // find src -name '*.js' -exec sed -i … {} + : the files are src/*.js
       const roots = args.slice(0, args.findIndex((w) => /^[-(!]/.test(w.word)) >>> 0).filter((w) => w.known).map((w) => w.word);
       const n = args.findIndex((w) => w.word === "-name" || w.word === "-iname");
-      const files = (roots.length ? roots : ["."]).map((r) => ({ word: `${r.replace(/\/$/, "")}/${n >= 0 ? args[n + 1]?.word : "*"}`, known: true }));
+      const p = args.findIndex((w, i) => /^-i?(?:path|wholename)$/.test(w.word) && !["!", "-not"].includes(args[i - 1]?.word));
+      const files = n < 0 && p >= 0 && args[p + 1] ? [{ word: args[p + 1].word, known: true }] : (roots.length ? roots : ["."]).map((r) => ({ word: `${r.replace(/\/$/, "")}/${n >= 0 ? args[n + 1]?.word : "*"}`, known: true }));
       if (has(/^-delete$/)) targets.push(...files);
       args.forEach((w, i) => {
         if (!/^-(?:exec|ok)(?:dir)?$/.test(w.word)) return;
@@ -254,12 +260,14 @@ const readTokens = (tokens, start, found) => {
       else if (sub === "push") { const p = readPush(rest); if (p) does.push = { dir, ...p }; }
       else if (sub === "switch" || sub === "checkout") { const go = readSwitch(sub, rest); if (go) does.go = { dir, ...go }; }
       else if (sub === "add" || sub === "stage") does.add = { dir, paths: paths(files), untracked: !rest.some((w) => w.word === "-u" || w.word === "--update") };
+      else if (sub === "reset" && !rest.some((w) => w.word === "--soft")) does.unstage = { dir, paths: paths(files.filter((w) => !/^(?:HEAD|@)/.test(w.word))) };
+      else if ((sub === "restore" && rest.some((w) => w.word === "--staged" || w.word === "-S")) || (sub === "stash" && !/^(?:pop|apply|list|show|drop|clear|branch|create|store)$/.test(files[0]?.word ?? ""))) does.unstage = { dir, paths: paths(files.filter((w) => w.word !== "push")) };
       else if ((sub === "rm" || sub === "mv") && dir !== null) targets.push(...files.map((w) => (dir === "." || /^[/~]/.test(w.word) ? w : { ...w, word: `${dir}/${w.word}` })));
     } else if (cmd === "askflow" || args.some((w) => /^askflow(?:-cli)?(?:\.mjs|@.*)?$/.test(name(w.word)))) {
       const k = cmd === "askflow" ? 0 : args.findIndex((w) => /^askflow(?:-cli)?(?:\.mjs|@.*)?$/.test(name(w.word))) + 1;
       const said = args.slice(k).map((w) => w.word);
       if (said.some((w, i) => w === "work" && (said[i + 1] === "off" || (said[i + 1] === "merges" && said[i + 2] === "allow")))) does.off = true;
-      if (said[0] === "start") does.start = said.slice(1).filter((w) => !w.startsWith("-"));
+      if (said[0] === "start" && args.every((w) => w.known)) does.start = said.slice(1).filter((w) => !w.startsWith("-"));
     }
     const list = targets.filter((w) => w.known).flatMap(spell);
     if (list.length || Object.values(does).some(Boolean)) found.push({ cwd, writes: list, ...does });
@@ -321,6 +329,9 @@ const objectsIn = (v, out = []) => {
   if (v && typeof v === "object") { out.push(v); for (const x of Object.values(v)) if (x && typeof x === "object") objectsIn(x, out); if (v.type === "text") objectsIn(v.text, out); }
   return out;
 };
+// In an answer, an object with its own identifier is not the task it refers to: a comment with a task_id.
+const REFERS = /^(?:task|issue|page)(?:_?id|_gid|_?key)$|^issueIdOrKey$/i;
+const ownIds = (o) => { const own = idsOf(Object.fromEntries(Object.entries(o).filter(([k]) => !REFERS.test(k)))); return own.length ? own : idsOf(o); };
 const idsOf = (o) => [...ID_KEYS.map((k) => o[k]), ...Object.values(o.properties ?? {}).filter((v) => v?.unique_id).map((v) => [v.unique_id.prefix, v.unique_id.number].filter(Boolean).join("-"))]
   .filter((x) => typeof x === "string" || typeof x === "number").map(String);
 
@@ -335,7 +346,7 @@ export const readBoardAnswer = (tool, response) => {
   const tasks = [], sprints = [];
   const aboutSprints = /sprint|cycle|iteration/i.test(tool);
   for (const o of objectsIn(response)) {
-    const ids = idsOf(o), state = stateOf(o);
+    const ids = ownIds(o), state = stateOf(o);
     if (!ids.length) continue;
     if (isSprint(o) || (aboutSprints && ["startDate", "startsAt", "start", "isActive", "number"].some((k) => k in o))) {
       const active = o.isActive === true || o.active === true || ["active", "current", "started"].includes(norm(state));

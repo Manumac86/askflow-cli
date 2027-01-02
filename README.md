@@ -472,7 +472,8 @@ The same hook keeps two more rules, in the folders where the control is on:
 - In the shell it reads redirections, `tee`, `sed -i`, `perl -i`, `cp`, `mv`, `rm`, `git rm`, `git mv` and
   `find -exec`, and follows the `cd`, `git switch` and `askflow start` that come before in the same command. A file named
   by a variable (`> "$F"`), code written by a script, and what `git checkout`, `git stash` or `git apply` bring back are
-  not seen when they are written; they are stopped at `git commit`, unless it is a merge. A commit made by a script, or of
+  not seen when they are written; they are stopped at `git commit`, unless it is a merge (a cherry-pick or a
+  revert does need the item, and so does editing a file to solve any conflict). A commit made by a script, or of
   files that the same command creates with one, is not seen.
 - A merge made from a script, a `git` alias, the browser or the web page is not seen. Neither is a local `git merge`,
   only its push. The order is the answer to the prompt: askflow does not write it in the ledger.

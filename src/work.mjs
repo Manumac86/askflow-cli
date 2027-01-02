@@ -11,7 +11,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
-import { projectLedger } from "./assist.mjs";
+import { projectLedger as readLedger } from "./assist.mjs";
 import { createLedger } from "./engine.mjs";
 import { moveTask, parseBoardFile } from "./board.mjs";
 import { CONFIG, resolveLedger } from "./resolve.mjs";
@@ -49,6 +49,11 @@ const alone = (file, fn) => {
   try { return fn(); } finally { if (held) rmSync(lock, { recursive: true, force: true }); }
 };
 const git = (cwd, args) => { const r = spawnSync("git", args, { cwd, encoding: "utf8", timeout: 4000, maxBuffer: 1 << 26 }); return r.status === 0 ? r.stdout.replace(/\n$/, "") : null; };
+
+// One hook call reads each ledger once, however many files the command writes.
+const ledgers = new Map(), computed = new WeakMap();
+const projectLedger = (dir, home) => { const k = `${home}\0${dir}`; if (!ledgers.has(k)) { const l = readLedger(dir, home); const same = l?.dir && [...ledgers.values()].find((x) => x?.dir === l.dir && !x.broken); ledgers.set(k, same && !l.broken ? same : l); } return ledgers.get(k); };
+const itemsOf = (ledger) => { if (!computed.has(ledger)) computed.set(ledger, createLedger(ledger.config).compute(ledger.events)); return computed.get(ledger); };
 
 // ── Where it is on ──────────────────────────────────────────────────────────────────────────────────────
 const settingsFile = (home) => join(home, "settings.json");
@@ -120,8 +125,7 @@ const boardPath = ({ dir, config }) => resolve(config.project.root || (basename(
 // The items started here and what is missing for each. A Markdown board is askflow's to keep, so a task that
 // only has to be moved is moved here: → { ids, problems, moved }.
 export const checkWork = ({ ledger, copy, home, now = Date.now(), ids, dryRun = false }) => {
-  const { config, events } = ledger;
-  const items = createLedger(config).compute(events);
+  const { config } = ledger, items = itemsOf(ledger);
   const at = { ...copy, root: projectRoot(ledger, copy) };
   ids ??= itemsOn(home, at, ledger, items);
   const going = ids.filter((id) => !itemProblem(id, items)); // of several started, the finished ones stop counting
@@ -223,7 +227,6 @@ const mergeQuestion = (dir, { merge, push }, home, branch) => {
 
 // ── Done on the board: only after verification ──────────────────────────────────────────────────────────
 const NOT_DONE = (task, ids) => `${task} cannot be done on the board yet: ${ids.slice(0, 8).join(", ")}${ids.length > 8 ? ` and ${ids.length - 8} more` : ""} ${ids.length > 1 ? "are" : "is"} not verified in the ledger. Check the criteria and log «verified» with its evidence first (gate 5). If the work moved to another task, link the item to that one.`;
-const itemsOf = ({ config, events }) => createLedger(config).compute(events);
 // The tasks that become done between two versions of the Markdown board, and should not → a reason, or null.
 export const boardRefusal = (ledger, before, after) => {
   const was = parseBoardFile(before), done = ledger.config.board.doneStates, items = itemsOf(ledger);
@@ -279,9 +282,9 @@ const say = (r) => (r ? deny(`askflow work control: ${r}\nDo this first, then re
 
 // What a command does as it goes, so a later part is judged by what the earlier ones leave.
 const journey = () => {
-  const branches = new Map(), started = new Map(), added = new Map();
+  const branches = new Map(), started = new Map(), added = new Map(), unstaged = new Map();
   const copy = (dir) => { const c = copyOf(dir); return branches.has(c.root) ? { ...c, branch: branches.get(c.root) } : c; };
-  return { started, added, copy,
+  return { started, added, unstaged, copy,
     go: (dir, { name, create }) => {
       const { root } = copyOf(dir);
       if (!root) return;
@@ -291,10 +294,11 @@ const journey = () => {
     },
   };
 };
+const names = (z) => (z ?? "").split("\0").filter(Boolean);
 // What git add would stage from here: changed files and, unless -u, new ones.
 const changedFiles = (dir, top, { paths, untracked = true }, against = []) => {
   const only = paths?.length ? ["--", ...paths.map(expand)] : [], at = only.length ? dir : top;
-  return [git(at, ["diff", ...against, "--name-only", "-z", ...only]), untracked ? git(at, ["ls-files", "--others", "--exclude-standard", "--full-name", "-z", ...only]) : ""].flatMap((n) => (n ?? "").split("\0")).filter(Boolean);
+  return [git(at, ["diff", ...against, "--name-only", "-z", ...only]), untracked ? git(at, ["ls-files", "--others", "--exclude-standard", "--full-name", "-z", ...only]) : ""].flatMap(names);
 };
 
 const CHANGES = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit", "Bash"]);
@@ -328,13 +332,20 @@ const before = (input, home, now) => {
     if (c.start?.length) { const copy = ahead.copy(inDir(".")), l = projectLedger(inDir("."), home); if (l && !l.broken) ahead.started.set(`${copy.root}\0${copy.branch}`, c.start); }
     if (c.merge) question ??= mergeQuestion(inDir("."), { merge: c.merge }, home);
     if (c.push) { const d = inDir(c.push.dir); question ??= mergeQuestion(d, { push: c.push }, home, ahead.copy(d).branch); }
-    if (!c.add && !c.commit) continue;
-    const dir = inDir((c.add ?? c.commit).dir), top = copyOf(dir).root;
+    if (!c.add && !c.commit && !c.unstage) continue;
+    const dir = inDir((c.add ?? c.unstage ?? c.commit).dir), top = copyOf(dir).root;
     if (!top || !acts(dir, home)) continue;
-    if (c.add) { ahead.added.set(top, [...(ahead.added.get(top) ?? []), ...changedFiles(dir, top, c.add)]); continue; }
+    if (c.add) { ahead.added.set(top, [...(ahead.added.get(top) ?? []), ...changedFiles(dir, top, c.add, ahead.unstaged.has(top) ? ["HEAD"] : [])]); continue; }
+    if (c.unstage) { // what it takes out of the next commit
+      const out = new Set(names(git(c.unstage.paths?.length ? dir : top, ["diff", "--cached", "--name-only", "-z", ...(c.unstage.paths?.length ? ["--", ...c.unstage.paths.map(expand)] : [])])));
+      if (c.unstage.paths === null) continue; // which files, cannot be told
+      if (!c.unstage.paths.length) ahead.added.delete(top);
+      ahead.unstaged.set(top, new Set([...(ahead.unstaged.get(top) ?? []), ...out]));
+      continue;
+    }
     if (git(dir, ["rev-parse", "-q", "--verify", "MERGE_HEAD"])) continue; // a merge brings work already done
     const { all, include, paths: only } = c.commit;
-    const staged = only?.length && !include ? [] : [...(git(top, ["diff", "--cached", "--name-only", "-z"]) ?? "").split("\0").filter(Boolean), ...(ahead.added.get(top) ?? [])];
+    const staged = only?.length && !include ? [] : [...names(git(top, ["diff", "--cached", "--name-only", "-z"])).filter((f) => !ahead.unstaged.get(top)?.has(f)), ...(ahead.added.get(top) ?? [])];
     const more = all ? changedFiles(dir, top, { untracked: false }) : only === null || only.length ? changedFiles(dir, top, { paths: only }, ["HEAD"]) : [];
     const files = [...new Set([...staged, ...more])].map((f) => join(top, f));
     const no = files.length ? commitRefusal(files, top, home, now, ahead) : null;
@@ -366,6 +377,7 @@ const after = (input, home, now) => {
 // One hook call in, the agent's answer out ("" = nothing to say).
 export const runWork = ({ raw, home, now = Date.now() }) => {
   if (!workFolders(home).length && !brokenSettings(home)) return "";
+  ledgers.clear();
   const input = JSON.parse(raw);
   if (typeof input?.cwd !== "string") return "";
   if (input.hook_event_name === "PostToolUse") { try { return after(input, home, now); } catch { return ""; /* not noted: the next change says what is missing */ } }

@@ -548,3 +548,23 @@ test("the agent cannot turn it off from another folder, and its settings ask", (
   asked(w.edit(join(w.home, "settings.json")), /askflow's own settings/);
   asked(w.bash(`echo '{}' > ${join(w.home, "settings.json")}`), /askflow's own settings/);
 });
+
+test("second review: unstaging first, loops and case, quoted brackets, options with a value", () => {
+  const w = started();
+  writeFileSync(join(w.root, "src", "a.js"), "1\n"); writeFileSync(join(w.root, "docs", "a.md"), "1\n"); writeFileSync(join(w.root, ".gitignore"), "node_modules\n");
+  w.git("add", "."); w.git("commit", "-q", "-m", "base");
+  writeFileSync(join(w.root, "src", "a.js"), "2\n"); writeFileSync(join(w.root, "docs", "a.md"), "2\n"); w.git("add", "src");
+  for (const c of ["git reset -q", "git reset HEAD src/a.js", "git restore --staged src", "git stash -- src"]) allowed(w.bash(`${c} && git add docs/a.md && git commit -m docs`));
+  for (const c of ["git reset docs", "git reset -q && git add src", "git reset --soft HEAD"]) refused(w.bash(`${c} && git commit -m x`), /src\/a\.js/);
+  for (const c of ["for ((i=10;i>n;i--)); do echo; done", 'x="$(case $1 in a) echo "p > q";; esac)"', "find . -path '*/node_modules/*' -delete"]) allowed(w.bash(c));
+  for (const c of ["printf '[[' > src/a.js", "grep '[[' x && echo y > src/a.js", "sudo -u me cp /tmp/x src/a.js", "xargs -n 1 rm src/a.js", 'x="$(case $1 in a) echo p > src/a.js;; esac)"']) refused(w.bash(c), /src\/a\.js/);
+  refused(w.bash('askflow start "$ID" && echo x > src/a.js'), /no item is started/);
+  for (const t of ["upload_file", "send_file", "open_file", "attach_file"]) allowed(w.pre(`mcp__x__${t}`, { path: join(w.root, "src", "a.js") }));
+});
+
+test("a comment that names the task says nothing about its state", () => {
+  const w = mcpWorld();
+  w.answer("mcp__linear__get_issue", { id: "EMM-46", status: "In Progress" });
+  w.answer("mcp__linear__add_comment", { id: "c1", task_id: "EMM-46", status: "open" });
+  allowed(w.edit("src/a.js"));
+});
