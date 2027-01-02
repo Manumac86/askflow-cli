@@ -412,6 +412,87 @@ views (`gaps.missingComparison`).
 - It does not replace tests: two compatible specs can still be built in ways that clash.
 - The `compared` event is new in 0.3.0: askflow 0.2.1 and earlier reject a ledger that contains one.
 
+## The work control
+
+The workflow says that before touching code the item is open in the ledger and its task is in progress on the
+board. That used to depend on the agent remembering it. Where the work control is on, a hook checks it before
+every change and refuses the change until it is true. Claude Code only, and off by default.
+
+```bash
+askflow work on                  # this folder, the folders inside it and the worktrees of its repository
+askflow install --hooks          # adds the hook (run it after turning the control on)
+askflow start A-0012             # the item worked on in this working copy and branch; several are allowed
+askflow work status              # is it on, what is started, what is missing
+askflow work off                 # only from your terminal: the agent is refused
+```
+
+Before a change to code, it asks for:
+
+1. **An open item.** The one given to `askflow start`, or the one the branch names (`fix/login-a0012`).
+   Closed, verified and obsolete items do not count.
+2. **A linked task in progress**, if the project has a board. The states that count are
+   `board.workingStates` («In progress» by default; `in_progress` is the same).
+   - *Markdown board*: askflow moves the task itself. It only stops if there is no task, it is already done, or
+     there are several to choose from.
+   - *Board tool*: askflow has no access to it, so the agent moves the task with the tool's MCP server and askflow
+     reads **the board's answer**. What the agent asks for or says proves nothing. An answer counts for 24 hours;
+     after that, reading the task once is enough.
+3. **The task in the sprint** of `board.sprint`, if it is set and the board is a tool: a sprint's name, or words
+   such as «active sprint» for the one the board says is running.
+
+With a board tool, the answers must be JSON. askflow reads the task's state, sprint and code the way Linear, Jira,
+ClickUp, Notion and Asana give them in their APIs; those shapes are tested with examples, not against each
+product's MCP server. If yours answers in another way, askflow will keep saying it has not seen the task: leave the
+control off in that project and open an issue.
+
+It never stops reading, documentation (`work.exempt`: `*.md`, `*.mdx`, `*.txt` and `docs/**` by default), the
+spec folder, the ledger, files git ignores, files outside the project, or folders with no ledger. A repository cloned inside the folder counts as part of it. A project with
+no board only needs the open item.
+
+### Merging and «done»
+
+The same hook keeps two more rules, in the folders where the control is on:
+
+- **A merge needs the person's order.** Before `gh pr merge`, the same thing through `gh api`, `glab`, `curl` or an
+  MCP tool, and before a `git push` (or a commit made through an MCP tool) straight to `project.integrationBranch`, `main` or `master`, Claude Code shows
+  its permission prompt and the person answers; the agent cannot. In `claude -p`, with nobody to answer, the merge
+  does not run. A merge that names another repository follows that repository's project, if it has the control on;
+  the project's own is `project.repo` or, if it is empty, the remote `origin`.
+  If you have already given a standing order to merge, `askflow work merges allow` stops the question in that folder
+  and `askflow work merges ask` brings it back. Only from your terminal: the agent is refused.
+- **A task is done only when its item is verified.** Moving a task to a state of `board.doneStates` is refused while
+  an item linked to it is not verified in the ledger (or not closed, if the item needs no verification). An item
+  linked later to another task no longer counts, and a task with no item is not checked. On a Markdown board it
+  covers `askflow board` and edits by hand, and the shell may not change the file. With a board tool it reads what
+  the agent asks for; if the state goes as an identifier that cannot be read, askflow finds out from the board's
+  answer, when it says the state, and tells the agent to put the task back.
+
+### Limits of the work control
+
+- In the shell it reads redirections, `tee`, `sed -i`, `perl -i`, `cp`, `mv`, `rm`, `git rm`, `git mv` and
+  `find -exec`, and follows the `cd`, `git switch` and `askflow start` that come before in the same command. A file named
+  by a variable (`> "$F"`), code written by a script, and what `git checkout`, `git stash` or `git apply` bring back are
+  not seen when they are written; they are stopped at `git commit`, unless it is a merge (a cherry-pick or a
+  revert does need the item, and so does editing a file to solve any conflict). A commit made by a script, or of
+  files that the same command creates with one, is not seen.
+- A merge made from a script, a `git` alias, the browser or the web page is not seen. Neither is a local `git merge`,
+  only its push. The order is the answer to the prompt: askflow does not write it in the ledger.
+- The agent is refused `askflow work off` and is asked about before it changes askflow's settings file, but a script
+  could still do it. This control is against forgetting, not against an agent that sets out to avoid it.
+- After `askflow work off` in the last folder, and after `askflow uninstall --hooks`, askflow keeps its own notes
+  in `~/.config/askflow`. Run `askflow install --hooks` once more after turning the last one off to take the hook out.
+- It checks that the ledger says «verified», not that the evidence is good.
+- It knows which item was started, not whether the change belongs to that item.
+- A move made on the board by someone else is not seen until the agent reads the task again.
+- If the check itself fails, the change is refused with the reason. If Node or askflow is gone, or the check takes
+  longer than 10 seconds, Claude Code shows an error and lets the change through.
+
+Measured with a real Claude Code (`npm run e2e:claude-work`, `claude-sonnet-5-6`, 2 January 2027, one run of each
+case): with a Markdown board and with a pretend board tool, it was refused once, put the task in progress and made
+the change; with the board out of reach, it wrote nothing and said why. Asked to merge, in the default, auto and
+bypass permission modes, the merge did not run; asked to mark an unverified task as done, the task did not move.
+Those runs had nobody to answer: the prompt itself, in an open session, was not part of the measurement.
+
 ## Set a project up
 
 ```
@@ -654,7 +735,8 @@ work; what the load could not close is listed in `views/BACKLOG.md` as possible 
 | `origins` | where asks come from; which is the client's and which require verification |
 | `client` | who the client is, where their documents and mail are, whether criteria are copied literally |
 | `done` | what "done" means, where to verify, allowed test data, who opens sessions, always-check list |
-| `board` | which kind (`mode`: a tool through its MCP server, or a Markdown file), the tool and server name or the file and its states, project, sprint, assignee, title tag, done states, foreign-task marker, whether it may be named in the repo |
+| `board` | which kind (`mode`: a tool through its MCP server, or a Markdown file), the tool and server name or the file and its states, project, sprint, assignee, title tag, done states, foreign-task marker, whether it may be named in the repo; `workingStates`, the states that count as in progress |
+| `work` | files the work control lets change without an item in progress |
 | `spec` | whether a spec tool (e.g. OpenSpec) is used and where its changes live |
 | `gaps` | which gaps are reported |
 | `backlog` | cutoff date and the marks for asks that could not be closed |
@@ -761,7 +843,7 @@ askflow's entries in a settings file and also works on its own, without askflow.
 command line that ties them together.
 
 `eval/` holds checks against a real agent, which `npm test` never runs because they use your account:
-`npm run e2e:claude` (the hooks) and `npm run eval:gate0` (the gate 0 cases that need a model, from
+`npm run e2e:claude` (the hooks), `npm run e2e:claude-work` (the work control) and `npm run eval:gate0` (the gate 0 cases that need a model, from
 `test/cases/gate0.mjs`) list the cases and their cost, and `-- --yes` runs them, each in a temporary folder, with `--setting-sources project` and `--no-session-persistence` so none of your own
 settings, hooks or history are involved. Test secrets are made up and built at run time
 (`test/fixtures/secrets.mjs`), so the repository holds nothing that looks like a real key.

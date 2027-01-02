@@ -13,6 +13,7 @@ import { install, AGENTS, parseAgents, detectAgents, guide, claudeHome } from ".
 import { runGuard, installHooks, uninstallHooks, GUARD_TIMEOUT } from "../src/hooks.mjs";
 import { scan } from "../src/guard.mjs";
 import { runAssist, runFilesGuard, setAssist, assistFolders, isAssisted, projectLedger, approvedRules, logPrompt, parseAnswers, openRequests } from "../src/assist.mjs";
+import { runWork, setWork, workFolders, isWorkOn, startWork, checkWork, copyOf, setMerges, mergesAllowed, boardRefusal } from "../src/work.mjs";
 import { checkContract, skeleton, TYPES as CONTRACT_TYPES } from "../src/contract.mjs";
 import { signals } from "../src/intake.mjs";
 import { gatherFacts, quotedWarning, blockedBy, blockedOutput, errorOutput, preparerSystem, preparerUser, readResult, checkResult, unanswered, checkOutput, openedEvent, alreadyOpened, overlaps, RESULT, OPEN } from "../src/program.mjs";
@@ -103,9 +104,21 @@ Gate 0 from a program (JSON out, errors too; schemas in the package's schemas/ f
       --title <text> --origin <origin> --protection <p> --surface <a,b> --verify yes|no
       --json                    print the result as JSON (askflow/gate0-open@1)
 
+Work control: no code changes without an item in progress (off by default)
+  askflow work on|off|status [dir]
+                                turn it on or off for a folder, the folders inside it and its worktrees;
+                                the hook comes with install --hooks, run after turning it on
+  askflow work merges ask|allow [dir]
+                                before a merge, or a push straight to the main branch: ask the person each
+                                time (default), or let it through there. Only from the person's terminal
+  askflow start <id> [<id>…]    the item(s) worked on in this working copy and branch; with a Markdown
+                                board it also moves the task to in progress. A branch that names the item
+                                (fix/login-a0012) needs no start
+
 Security check (run by the agent's hook, not by hand)
   askflow hook guard --agent claude   reads the hook input on stdin, answers in the agent's format
   askflow hook assist --agent claude  the gate 0 help hook (fails open)
+  askflow hook work --agent claude    the work control
   askflow hook files                  the Preparer's guard on credential files (fails closed)
   askflow guard sample <dir>          how many prompts in a folder would be blocked, by type (one prompt
                                       per .txt or .md file, or one {"prompt": …} per line of a .jsonl);
@@ -323,6 +336,7 @@ const runHooks = async (flags, remove) => {
     for (const f of plan.filesChanged) console.log(`would write ${f}`);
     console.log(`The check runs on every message in every folder; it blocks the message if it fails or takes longer than ${GUARD_TIMEOUT} seconds.`);
     console.log("The gate 0 help (experimental) comes in the same change but is off until you turn it on in a folder: askflow assist on");
+    if (workFolders(o.home).length) console.log("The work control (askflow work on) comes with it: it runs before each change and after each MCP call, and acts only in the folders where it is on.");
     for (const w of plan.warnings) console.log(`Warning: ${w}`);
   }
   if (flags["dry-run"]) return console.log("Dry run: nothing was written.");
@@ -596,8 +610,11 @@ else if (command === "uninstall") {
   // Fails closed: on any error the hook command's `|| exit 2` denies the tool call.
   try { process.stdout.write(runFilesGuard({ raw: readFileSync(0, "utf8") })); }
   catch (x) { console.error(`askflow could not check this file access, so it is refused: ${x.message}`); process.exit(2); }
+} else if (command === "hook" && arg === "work") {
+  try { process.stdout.write(runWork({ raw: readFileSync(0, "utf8"), home: configHome() })); }
+  catch (x) { console.error(`askflow hook work: ${x.message}`); process.exit(1); }
 } else if (command === "hook") {
-  if (arg !== "guard") fail("Usage: askflow hook guard|assist|files --agent claude (the agent's hooks run these, with their input on stdin).");
+  if (arg !== "guard") fail("Usage: askflow hook guard|assist|work|files --agent claude (the agent's hooks run these, with their input on stdin).");
   try { process.stdout.write(runGuard({ raw: readFileSync(0, "utf8"), agent: flags.agent || "claude", home: configHome() })); }
   catch (x) { console.error(`askflow hook guard: ${x.message}`); process.exit(1); }
 } else if (command === "assist") {
@@ -614,6 +631,46 @@ else if (command === "uninstall") {
     if (folders.length) console.log(`On for:\n${folders.map((f) => `- ${f}`).join("\n")}`);
     if (!hooksInstalled()) console.log("The hook that gives it is not installed: askflow install --hooks");
   } else fail("Usage: askflow assist on|off|status [dir]");
+} else if (command === "work") {
+  const home = configHome();
+  const dir = resolve(expand(rest[arg === "merges" ? 3 : 2] ?? process.cwd()));
+  if (!existsSync(dir)) fail(`Folder not found: ${dir}`);
+  const hooked = () => { try { return installHooks({ claudeHome: claudeHome(), home, today: today(), dryRun: true, version: "0.0.0" }).upToDate; } catch { return false; } };
+  if (arg === "on" || arg === "off") {
+    try { setWork(home, dir, arg === "on"); } catch (x) { fail(x.message); }
+    console.log(arg === "on" ? `Work control is on for ${dir}, the folders inside it and its worktrees.` : isWorkOn(dir, home) ? `${dir} is off the list, but a folder above it still has the work control on.` : `Work control is off for ${dir}.`);
+    if (arg === "on" && !projectLedger(dir, home)) console.log("This folder has no askflow ledger, so there is nothing to check yet: askflow init");
+    if (arg === "on" && !hooked()) console.log("The hook that applies it is not installed yet: askflow install --hooks");
+    if (arg === "off" && !workFolders(home).length && !hooked()) console.log("No folder has it on now. The hook is still in Claude Code's settings, doing nothing: askflow install --hooks takes it out.");
+  } else if (arg === "merges") {
+    if (!["ask", "allow"].includes(rest[2])) fail("Usage: askflow work merges ask|allow [dir]");
+    try { setMerges(home, dir, rest[2] === "allow"); } catch (x) { fail(x.message); }
+    console.log(mergesAllowed(dir, home) ? `Merges go through without asking in ${dir} and the folders inside it.` : `Each merge in ${dir} waits for the person's answer.`);
+    if (!isWorkOn(dir, home)) console.log("The work control is off here, so nothing is checked yet: askflow work on");
+  } else if (arg === "status" || !arg) {
+    const on = isWorkOn(dir, home);
+    console.log(on ? `Work control is on here (${dir}).` : `Work control is off here (${dir}). Turn it on: askflow work on`);
+    const ledger = projectLedger(dir, home);
+    if (ledger?.broken) console.log("The ledger's configuration is not valid: askflow config says why.");
+    else if (ledger) {
+      const copy = copyOf(dir), r = checkWork({ ledger, copy, home, dryRun: true });
+      console.log(`${copy.branch ? `On «${copy.branch}»: ` : ""}${r.ids.length ? r.ids.join(", ") : "no item started"}${r.ids.length && !r.problems.length ? " · ready to work" : ""}`);
+      for (const p of r.problems) console.log(`- ${p}`);
+      if (on) console.log(mergesAllowed(dir, home) ? "Merges: go through without asking." : "Merges: each one asks the person.");
+    }
+    const folders = workFolders(home);
+    if (folders.length) console.log(`On for:\n${folders.map((f) => `- ${f}`).join("\n")}`);
+    if (folders.length && !hooked()) console.log("The hook that applies it is not installed, or not up to date: askflow install --hooks");
+  } else fail("Usage: askflow work on|off|status [dir] · askflow work merges ask|allow [dir]");
+} else if (command === "start") {
+  const ids = rest.slice(1);
+  if (!ids.length) fail("Usage: askflow start <id> [<id>…]");
+  const l = open(flags);
+  let r;
+  try { r = startWork({ ledger: { dir: l.dir, config: l.config, events: l.events }, dir: process.cwd(), home: configHome(), ids }); } catch (x) { fail(x.message); }
+  console.log(`Started ${ids.join(", ")}${r.branch ? ` on «${r.branch}»` : ""}.`);
+  for (const m of r.moved) console.log(`Board: ${m}`);
+  if (r.problems.length) console.log(`Not ready to change code yet:\n${r.problems.map((p) => `- ${p}`).join("\n")}`);
 } else if (command === "prompt") {
   programMode(arg, flags);
   if (arg === "skeleton") { if (rest[2] && !CONTRACT_TYPES.includes(rest[2])) fail(`Unknown type «${rest[2]}» (one of: ${CONTRACT_TYPES.join(", ")}).`); console.log(skeleton(rest[2])); }
@@ -749,6 +806,8 @@ else if (command === "uninstall") {
     try {
       if (action === "move") {
         const r = moveTask(text, b, first, second);
+        const no = isWorkOn(dirname(l.boardFile), configHome()) ? boardRefusal(l, text, r.text) : null;
+        if (no) fail(no);
         writeFileSync(l.boardFile, r.text);
         console.log(`${r.code} moved to «${r.state}».`);
       } else {
@@ -757,6 +816,8 @@ else if (command === "uninstall") {
         if (item && !existsSync(join(l.dir, "DAY-ZERO"))) fail("Day zero has not been declared: a task cannot be linked to an item yet.");
         const r = addTask(text, b, { title: first, state: flags.state, item });
         const e = item ? l.L.log(l.events, { item, type: "linked", task: r.code }, today()) : null; // checked before anything is written
+        const no = e && isWorkOn(dirname(l.boardFile), configHome()) ? boardRefusal({ config: l.config, events: [...l.events, e] }, text, r.text) : null;
+        if (no) fail(no);
         mkdirSync(dirname(l.boardFile), { recursive: true });
         writeFileSync(l.boardFile, r.text);
         if (e) appendFileSync(join(l.dir, "events.jsonl"), JSON.stringify(e) + "\n");

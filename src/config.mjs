@@ -2,7 +2,7 @@
 // The engine reads: idPrefix, origins, protections, done.gapLabel, board.enabled/doneStates/foreign,
 // (the CLI also reads board.mode/file/states/taskPrefix to keep the Markdown board),
 // spec.enabled, gaps, backlog.marks and summary.needsInput; the security check reads guard.contacts and
-// gate 0 reads gate0.rules and the spec-clash check reads clash and gaps.missingComparison.
+// gate 0 reads gate0.rules, the work control reads work, board.workingStates, board.mcp and board.sprint, and the spec-clash check reads clash and gaps.missingComparison.
 // The rest is read by the skill and the agents.
 
 export const DEFAULTS = {
@@ -49,6 +49,7 @@ export const DEFAULTS = {
     taskPrefix: "T",        // file: task codes are T-1, T-2, …
     project: "", sprint: "", assignee: "", titleTag: "",
     doneStates: ["done"],
+    workingStates: ["In progress"], // the states that mean someone is on it (the work control reads them; "in_progress" is the same)
     storyPoints: false,
     nameInRepo: true,       // false: the board is never mentioned in the repository
     foreign: { column: 7, values: [], rule: "" }, // snapshot column that marks tasks owned by someone else
@@ -62,6 +63,9 @@ export const DEFAULTS = {
       "UNSURE": "Unsure: could not be decided from the sources at hand",
       "DEFERRED": "Explicitly deferred",
     },
+  },
+  work: {
+    exempt: ["*.md", "*.mdx", "*.txt", "docs/**"], // files the work control lets change without an item in progress
   },
   review: { rules: [] },    // product and code rules the PR reviewer enforces
   guard: {
@@ -116,6 +120,9 @@ export const checkConfig = (cfg) => {
     if (!cfg.board.file) errors.push("config: «board.file» is required for a Markdown board");
   }
   if (!["warn", "block"].includes(cfg.guard?.contacts)) errors.push("config: «guard.contacts» must be warn or block");
+  const texts = (x) => Array.isArray(x) && x.every((s) => typeof s === "string" && s.trim());
+  if (!texts(cfg.board?.workingStates) || !cfg.board.workingStates.length) errors.push("config: «board.workingStates» must be a list with at least one state");
+  if (!texts(cfg.work?.exempt)) errors.push("config: «work.exempt» must be a list of file patterns");
   const rules = cfg.gate0?.rules;
   if (!Array.isArray(rules)) errors.push("config: «gate0.rules» must be a list");
   else rules.forEach((r, i) => {

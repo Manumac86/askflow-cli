@@ -73,7 +73,8 @@ Either way the ledger rules. A task is done on the board only after gate 5.
 4. "Done" for an item that requires verification (`verify: true`; mandatory for origins with
    `requiresVerification`) means exactly `done.definition`. `done.sessionOpenedBy` opens any authenticated
    session; an agent never types credentials.
-5. Merge only on the explicit order of the merge authority.
+5. Merge only on the explicit order of the merge authority. Where the work control is on, a merge shows the
+   person a prompt: never look for another way to merge.
 6. Heavy reading (client packages, mail threads, whole specs) is a subagent's job, returning a structured
    summary; the main session does not absorb that context.
 7. Only the main session writes to the ledger and to the board. Agents read and report.
@@ -124,7 +125,11 @@ repository (code, commits, PRs).
   candidates that were not checked), or `supersedes` if one replaces the other. `askflow log` checks this
   when it logs `linked` with a spec.
 
-**Board:** task in progress.
+**Board:** task in progress. Then `askflow start <id>`: it records the item worked on in this working copy and
+branch, moves the task itself if the board is a Markdown file, and says what is missing. Where the work
+control is on (`askflow work status`), no code can change until the item is open and its task is in progress
+(and in `board.sprint`, if set); it believes the board tool's own answer, so move or read the task with that
+tool. When it refuses a change, do what it says: never make the change another way, and never turn it off.
 
 ## Gate 3 — Each unit: the test first
 
